@@ -2,9 +2,36 @@ package com.studywithlove.app.v2
 
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.ArrowBack
+import androidx.compose.material3.Button
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import com.studywithlove.app.v2.domain.study.StudyModule
 import com.studywithlove.app.v2.presentation.home.HomeScreen
 import com.studywithlove.app.v2.ui.theme.StudyWithLoveTheme
 
@@ -14,9 +41,99 @@ class MainActivity : ComponentActivity() {
         setContent {
             StudyWithLoveTheme {
                 Surface(color = MaterialTheme.colorScheme.background) {
-                    HomeScreen()
+                    StudyWithLoveApp()
                 }
             }
         }
     }
+}
+
+@Composable
+private fun StudyWithLoveApp() {
+    var selectedModuleName by rememberSaveable { mutableStateOf<String?>(null) }
+    val selectedModule = StudyModule.entries.firstOrNull { it.name == selectedModuleName }
+
+    BackHandler(enabled = selectedModule != null) {
+        selectedModuleName = null
+    }
+
+    if (selectedModule == null) {
+        HomeScreen(onModuleClick = { selectedModuleName = it.name })
+    } else {
+        ModuleDestination(
+            module = selectedModule,
+            onBack = { selectedModuleName = null }
+        )
+    }
+}
+
+@Composable
+private fun ModuleDestination(
+    module: StudyModule,
+    onBack: () -> Unit
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background)
+            .padding(horizontal = 22.dp, vertical = 18.dp),
+        verticalArrangement = Arrangement.Top
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            IconButton(onClick = onBack) {
+                Icon(
+                    imageVector = Icons.Rounded.ArrowBack,
+                    contentDescription = "Назад",
+                    tint = MaterialTheme.colorScheme.onBackground
+                )
+            }
+            Text(
+                text = module.title,
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onBackground
+            )
+        }
+        Spacer(Modifier.height(24.dp))
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(24.dp),
+            color = MaterialTheme.colorScheme.surface
+        ) {
+            Column(modifier = Modifier.padding(22.dp)) {
+                Text(
+                    text = module.shortDescription,
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+                Spacer(Modifier.height(10.dp))
+                Text(
+                    text = moduleDescription(module),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
+        Spacer(Modifier.height(20.dp))
+        Text(
+            text = "Раздел добавлен в структуру приложения. Следующий этап — реализация его функций и сохранение данных.",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        Spacer(Modifier.height(24.dp))
+        Button(onClick = onBack) {
+            Text("На главную")
+        }
+    }
+}
+
+private fun moduleDescription(module: StudyModule): String = when (module) {
+    StudyModule.QUIZ -> "Математика и английский язык. Здесь появятся уровни сложности, игровые сессии, таймер и результаты."
+    StudyModule.PLANNER -> "Планирование учебных задач, расписание и отметки о выполнении."
+    StudyModule.ACHIEVEMENTS -> "История прогресса, серии занятий, личные рекорды и награды."
+    StudyModule.ATMOSPHERE -> "Фоновые звуки и настройки атмосферы для спокойной концентрации."
+    StudyModule.STUDY -> "Учебные сессии, заметки и материалы для занятий."
 }
