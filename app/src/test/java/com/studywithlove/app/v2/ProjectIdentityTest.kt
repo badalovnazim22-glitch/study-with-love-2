@@ -12,6 +12,6 @@ class ProjectIdentityTest {
 
     @Test
     fun appRequiresAndroidTwelveOrNewer() {
-        assertEquals(31, BuildConfig.MIN_SDK_VERSION)
+        assertEquals(31, BuildConfig.MIN_SUPPORTED_SDK)
     }
 }
