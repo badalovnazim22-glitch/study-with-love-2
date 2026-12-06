@@ -1,6 +1,7 @@
 package com.studywithlove.app.v2.data.settings
 
 import android.content.Context
+import android.content.res.Configuration
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.preferencesDataStore
@@ -20,8 +21,10 @@ class SettingsStore(private val context: Context) {
     private val defaultSessionMinutesKey = androidx.datastore.preferences.core.intPreferencesKey("default_session_minutes")
     private val reminderHourKey = androidx.datastore.preferences.core.intPreferencesKey("reminder_hour")
     private val reminderMinuteKey = androidx.datastore.preferences.core.intPreferencesKey("reminder_minute")
+    private val followsSystemDarkTheme =
+        (context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
 
-    val darkTheme: Flow<Boolean> = context.settingsDataStore.data.map { it[darkThemeKey] ?: true }
+    val darkTheme: Flow<Boolean> = context.settingsDataStore.data.map { it[darkThemeKey] ?: followsSystemDarkTheme }
     val studyReminders: Flow<Boolean> = context.settingsDataStore.data.map { it[remindersKey] ?: false }
     val hapticsEnabled: Flow<Boolean> = context.settingsDataStore.data.map { it[hapticsKey] ?: true }
     val soundEffectsEnabled: Flow<Boolean> = context.settingsDataStore.data.map { it[soundEffectsKey] ?: true }
