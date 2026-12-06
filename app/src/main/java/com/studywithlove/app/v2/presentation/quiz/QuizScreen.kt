@@ -51,6 +51,7 @@ import androidx.compose.ui.Alignment
 import kotlinx.coroutines.delay
 import kotlin.random.Random
 
+import com.studywithlove.app.v2.data.database.QuizHistoryEntity
 import com.studywithlove.app.v2.presentation.dashboard.StudyDashboardViewModel
 import androidx.lifecycle.viewmodel.compose.viewModel
 
@@ -190,11 +191,14 @@ fun QuizScreen(onResultScreenChange: (Boolean) -> Unit = {}) {
     var bestStreak by rememberSaveable { mutableIntStateOf(0) }
     var mistakes by rememberSaveable { mutableIntStateOf(0) }
     var elapsedSeconds by rememberSaveable { mutableIntStateOf(0) }
+    var roundStartedAt by rememberSaveable { mutableStateOf(0L) }
+    var historySaved by rememberSaveable { mutableStateOf(false) }
     var modeName by rememberSaveable { mutableStateOf(QuizMode.CLASSIC.name) }
     val mode = QuizMode.valueOf(modeName)
 
     val dashboardViewModel: StudyDashboardViewModel = viewModel()
     val totalExperience by dashboardViewModel.quizExperience.collectAsState(initial = 0)
+    val recentQuizHistory by dashboardViewModel.recentQuizHistory.collectAsState(initial = emptyList())
     val subject = QuizSubject.valueOf(subjectName)
     val difficulty = QuizDifficulty.valueOf(difficultyName)
     val questions = remember(subject, difficulty, shuffleSeed, mode) {
@@ -257,7 +261,14 @@ fun QuizScreen(onResultScreenChange: (Boolean) -> Unit = {}) {
         }
     }
     LaunchedEffect(finished, score, subject, difficulty) {
-        if (finished) dashboardViewModel.saveBestScore(subject.name, difficulty.name, score)
+        if (finished) {
+            dashboardViewModel.saveBestScore(subject.name, difficulty.name, score)
+            if (!historySaved) {
+                historySaved = true
+                val duration = if (timedMode) elapsedSeconds else ((System.currentTimeMillis() - roundStartedAt) / 1000L).toInt().coerceAtLeast(0)
+                dashboardViewModel.saveQuizHistory(QuizHistoryEntity(subject = subject.name, mode = mode.name, difficulty = difficulty.name, score = score, totalQuestions = questions.size, correctAnswers = correctAnswers, wrongAnswers = (questions.size - correctAnswers).coerceAtLeast(0), accuracy = if (questions.isEmpty()) 0 else correctAnswers * 100 / questions.size, elapsedSeconds = duration, completedAtEpochMillis = System.currentTimeMillis()))
+            }
+        }
     }
 
     fun restart() {
@@ -269,6 +280,8 @@ fun QuizScreen(onResultScreenChange: (Boolean) -> Unit = {}) {
         bestStreak = 0
         mistakes = 0
         elapsedSeconds = 0
+        historySaved = false
+        roundStartedAt = System.currentTimeMillis()
         finished = false
         remainingSeconds = if (mode == QuizMode.SPEED) 60 else timeLimitSeconds
         if (mode == QuizMode.DAILY) shuffleSeed = (System.currentTimeMillis() / 86_400_000L).toInt()
@@ -281,6 +294,7 @@ fun QuizScreen(onResultScreenChange: (Boolean) -> Unit = {}) {
                 mathRecord = mathRecord,
                 englishRecord = englishRecord,
                 totalExperience = totalExperience,
+                history = recentQuizHistory,
                 onChooseSubject = {
                     subjectName = it.name
                     subjectSelected = true
@@ -567,6 +581,7 @@ private fun QuizLandingScreen(
     mathRecord: Int,
     englishRecord: Int,
     totalExperience: Int,
+    history: List<QuizHistoryEntity>,
     onChooseSubject: (QuizSubject) -> Unit
 ) {
     Column(
@@ -621,6 +636,22 @@ private fun QuizLandingScreen(
             Modifier.fillMaxWidth()) { onChooseSubject(QuizSubject.MATH) }
         SubjectChoiceCard("🇬🇧", "Английский", "Слова и грамматика", englishRecord,
             Modifier.fillMaxWidth()) { onChooseSubject(QuizSubject.ENGLISH) }
+        if (history.isNotEmpty()) {
+            Text("Последние прохождения", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onBackground, fontWeight = FontWeight.Bold)
+            Card(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(20.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
+                Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    history.take(5).forEach { item ->
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                Text((if (item.subject == "MATH") "Математика" else "Английский") + " · " + item.difficulty.lowercase().replaceFirstChar { it.uppercase() }, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface)
+                                Text(item.correctAnswers.toString() + "/" + item.totalQuestions + " верно · " + item.accuracy + "% · " + item.elapsedSeconds + " сек.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                            Text("+" + item.score, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
+                        }
+                    }
+                }
+            }
+        }
     }
 }
 

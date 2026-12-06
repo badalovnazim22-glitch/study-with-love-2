@@ -53,6 +53,9 @@ data class StudySessionEntity(
     val completedAtEpochMillis: Long
 )
 
+@Entity(tableName = "quiz_history", indices = [Index(value = ["completedAtEpochMillis"])])
+data class QuizHistoryEntity(@PrimaryKey(autoGenerate = true) val id: Long = 0, val subject: String, val mode: String, val difficulty: String, val score: Int, val totalQuestions: Int, val correctAnswers: Int, val wrongAnswers: Int, val accuracy: Int, val elapsedSeconds: Int, val completedAtEpochMillis: Long)
+
 @Entity(tableName = "migration_state")
 data class MigrationStateEntity(
     @PrimaryKey val key: String,
@@ -141,6 +144,13 @@ interface StudySessionDao {
 }
 
 @Dao
+interface QuizHistoryDao {
+    @Query("SELECT * FROM quiz_history ORDER BY completedAtEpochMillis DESC LIMIT 10")
+    fun observeRecent(): kotlinx.coroutines.flow.Flow<List<QuizHistoryEntity>>
+    @Insert suspend fun insert(history: QuizHistoryEntity)
+}
+
+@Dao
 interface MigrationStateDao {
     @Query("SELECT EXISTS(SELECT 1 FROM migration_state WHERE `key` = :key)")
     suspend fun isComplete(key: String): Boolean
@@ -150,8 +160,8 @@ interface MigrationStateDao {
 }
 
 @Database(
-    entities = [StudyStatsEntity::class, QuizRecordEntity::class, PlannerTaskEntity::class, StudySessionEntity::class, MigrationStateEntity::class],
-    version = 3,
+    entities = [StudyStatsEntity::class, QuizRecordEntity::class, PlannerTaskEntity::class, StudySessionEntity::class, MigrationStateEntity::class, QuizHistoryEntity::class],
+    version = 4,
     exportSchema = false
 )
 abstract class StudyDatabase : RoomDatabase() {
@@ -160,6 +170,7 @@ abstract class StudyDatabase : RoomDatabase() {
     abstract fun plannerTaskDao(): PlannerTaskDao
     abstract fun studySessionDao(): StudySessionDao
     abstract fun migrationStateDao(): MigrationStateDao
+    abstract fun quizHistoryDao(): QuizHistoryDao
 
     companion object {
         @Volatile private var INSTANCE: StudyDatabase? = null
@@ -181,12 +192,19 @@ abstract class StudyDatabase : RoomDatabase() {
             }
         }
 
+        private val MIGRATION_3_4 = object : Migration(3, 4) {
+            override fun migrate(database: SupportSQLiteDatabase) {
+                database.execSQL("CREATE TABLE IF NOT EXISTS quiz_history (id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, subject TEXT NOT NULL, mode TEXT NOT NULL, difficulty TEXT NOT NULL, score INTEGER NOT NULL, totalQuestions INTEGER NOT NULL, correctAnswers INTEGER NOT NULL, wrongAnswers INTEGER NOT NULL, accuracy INTEGER NOT NULL, elapsedSeconds INTEGER NOT NULL, completedAtEpochMillis INTEGER NOT NULL)")
+                database.execSQL("CREATE INDEX IF NOT EXISTS index_quiz_history_completedAtEpochMillis ON quiz_history(completedAtEpochMillis)")
+            }
+        }
+
         fun get(context: Context): StudyDatabase = INSTANCE ?: synchronized(this) {
             INSTANCE ?: Room.databaseBuilder(
                 context.applicationContext,
                 StudyDatabase::class.java,
                 "study_with_love_v2.db"
-            ).addMigrations(MIGRATION_1_2, MIGRATION_2_3).build().also { INSTANCE = it }
+            ).addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4).build().also { INSTANCE = it }
         }
     }
 }

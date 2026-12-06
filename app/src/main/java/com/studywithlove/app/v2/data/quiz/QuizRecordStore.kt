@@ -6,6 +6,7 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.studywithlove.app.v2.data.database.LegacyDataStoreMigrator
+import com.studywithlove.app.v2.data.database.QuizHistoryEntity
 import com.studywithlove.app.v2.data.database.QuizRecordEntity
 import com.studywithlove.app.v2.data.database.StudyDatabase
 import kotlinx.coroutines.flow.Flow
@@ -18,6 +19,9 @@ private val Context.quizProgressDataStore by preferencesDataStore(name = "quiz_p
 class QuizRecordStore(context: Context) {
     private val appContext = context.applicationContext
     private val totalExperienceKey = intPreferencesKey("total_experience")
+
+    val recentHistory: Flow<List<QuizHistoryEntity>> = database.quizHistoryDao().observeRecent()
+    suspend fun saveHistory(history: QuizHistoryEntity) { database.quizHistoryDao().insert(history) }
 
     val totalExperience: Flow<Int> = appContext.quizProgressDataStore.data.map { preferences ->
         preferences[totalExperienceKey] ?: 0

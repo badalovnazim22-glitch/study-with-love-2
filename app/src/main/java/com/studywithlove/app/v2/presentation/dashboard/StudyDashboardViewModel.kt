@@ -3,6 +3,7 @@ package com.studywithlove.app.v2.presentation.dashboard
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.studywithlove.app.v2.data.database.QuizHistoryEntity
 import com.studywithlove.app.v2.data.quiz.QuizRecordStore
 import com.studywithlove.app.v2.data.study.StudyStatsStore
 import com.studywithlove.app.v2.data.study.WeeklyStudyDay
@@ -45,6 +46,8 @@ class StudyDashboardViewModel(application: Application) : AndroidViewModel(appli
     }
 
     val quizExperience = quizRecordStore.totalExperience
+    val recentQuizHistory = quizRecordStore.recentHistory
+    fun saveQuizHistory(history: QuizHistoryEntity) { viewModelScope.launch { quizRecordStore.saveHistory(history) } }
 
     fun addQuizExperience(points: Int) {
         viewModelScope.launch { quizRecordStore.addExperience(points) }
