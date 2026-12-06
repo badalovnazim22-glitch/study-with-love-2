@@ -4,6 +4,7 @@ import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.studywithlove.app.v2.data.database.QuizHistoryEntity
+import com.studywithlove.app.v2.data.database.QuizMistakeEntity
 import com.studywithlove.app.v2.data.quiz.QuizRecordStore
 import com.studywithlove.app.v2.data.study.StudyStatsStore
 import com.studywithlove.app.v2.data.study.WeeklyStudyDay
