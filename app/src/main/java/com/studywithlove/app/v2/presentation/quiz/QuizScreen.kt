@@ -254,7 +254,17 @@ private fun questionsFor(subject: QuizSubject, difficulty: QuizDifficulty): List
                 QuizQuestion("«Всегда» по-английски", listOf("Never", "Sometimes", "Always", "Rarely"), 2),
                 QuizQuestion("Choose the correct word: I ___ coffee every morning.", listOf("drink", "drinks", "drinking", "drank"), 0),
                 QuizQuestion("«Погода» по-английски", listOf("Season", "Weather", "Nature", "Climate"), 1),
-                QuizQuestion("Opposite of «noisy»", listOf("Loud", "Quiet", "Busy", "Crowded"), 1)
+                QuizQuestion("Opposite of «noisy»", listOf("Loud", "Quiet", "Busy", "Crowded"), 1),
+                QuizQuestion("«Книга» по-английски", listOf("Pen", "Book", "Paper", "Desk"), 1),
+                QuizQuestion("Choose the correct word: We ___ at home.", listOf("am", "is", "are", "be"), 2),
+                QuizQuestion("Opposite of «hot»", listOf("Warm", "Cold", "Dry", "Soft"), 1),
+                QuizQuestion("«Семья» по-английски", listOf("Family", "Friend", "Country", "School"), 0),
+                QuizQuestion("Choose the plural of «city».", listOf("citys", "cities", "cityes", "city"), 1),
+                QuizQuestion("He ___ TV every evening.", listOf("watch", "watching", "watches", "watched"), 2),
+                QuizQuestion("«Вчера» по-английски", listOf("Tomorrow", "Today", "Yesterday", "Tonight"), 2),
+                QuizQuestion("Choose the correct article: ___ orange.", listOf("A", "An", "Thee", "No article"), 1),
+                QuizQuestion("Opposite of «young»", listOf("Old", "New", "Tall", "Short"), 0),
+                QuizQuestion("We ___ from Azerbaijan.", listOf("is", "am", "are", "be"), 2)
             )
             QuizDifficulty.MEDIUM -> listOf(
                 QuizQuestion("She ___ to school every day.", listOf("go", "goes", "going", "gone"), 1),
@@ -276,7 +286,17 @@ private fun questionsFor(subject: QuizSubject, difficulty: QuizDifficulty): List
                 QuizQuestion("Synonym of «assist»", listOf("Refuse", "Help", "Prevent", "Delay"), 1),
                 QuizQuestion("Choose the correct phrase.", listOf("Much people", "Many people", "A people", "People is"), 1),
                 QuizQuestion("Meaning of «scarce»", listOf("Rare or insufficient", "Plentiful", "Ordinary", "Accurate"), 0),
-                QuizQuestion("The manager insisted ___ seeing the report.", listOf("on", "at", "for", "to"), 0)
+                QuizQuestion("The manager insisted ___ seeing the report.", listOf("on", "at", "for", "to"), 0),
+                QuizQuestion("By the time we arrived, the film ___.", listOf("starts", "had started", "has start", "starting"), 1),
+                QuizQuestion("Choose the correct form: She suggested ___ a break.", listOf("take", "to take", "taking", "taken"), 2),
+                QuizQuestion("Synonym of «relieve»", listOf("Ease", "Increase", "Refuse", "Divide"), 0),
+                QuizQuestion("Opposite of «generous»", listOf("Kind", "Selfish", "Helpful", "Patient"), 1),
+                QuizQuestion("He is responsible ___ the final decision.", listOf("to", "of", "for", "with"), 2),
+                QuizQuestion("Neither John nor his friends ___ ready.", listOf("is", "are", "was", "be"), 1),
+                QuizQuestion("Meaning of « reluctant »", listOf("Unwilling", "Excited", "Certain", "Careless"), 0),
+                QuizQuestion("If I had known, I ___ you.", listOf("will tell", "would have told", "told", "would tell"), 1),
+                QuizQuestion("Choose the correct phrase.", listOf("Despite of the rain", "Despite the rain", "Although the rain", "In spite the rain"), 1),
+                QuizQuestion("The book is worth ___.", listOf("read", "to read", "reading", "to reading"), 2)
             )
             QuizDifficulty.HARD -> listOf(
                 QuizQuestion("If I ___ more time, I would travel.", listOf("have", "had", "will have", "has"), 1),
@@ -298,7 +318,17 @@ private fun questionsFor(subject: QuizSubject, difficulty: QuizDifficulty): List
                 QuizQuestion("Meaning of «scrupulous»", listOf("Careful and principled", "Impatient and loud", "Uncertain and vague", "Casual and careless"), 0),
                 QuizQuestion("Synonym of «exacerbate»", listOf("Worsen", "Resolve", "Explain", "Prevent"), 0),
                 QuizQuestion("Meaning of «concise»", listOf("Brief but clear", "Long and detailed", "Unclear and vague", "Formal and complex"), 0),
-                QuizQuestion("Synonym of «vindicate»", listOf("Clear from blame", "Accuse publicly", "Delay a decision", "Hide evidence"), 0)
+                QuizQuestion("Synonym of «vindicate»", listOf("Clear from blame", "Accuse publicly", "Delay a decision", "Hide evidence"), 0),
+                QuizQuestion("No sooner ___ than the lights went out.", listOf("we arrived", "had we arrived", "we had arrive", "did we arrived"), 1),
+                QuizQuestion("The findings are consistent ___ earlier research.", listOf("to", "with", "for", "at"), 1),
+                QuizQuestion("Meaning of «ambiguous»", listOf("Open to more than one interpretation", "Completely accurate", "Easy to predict", "Highly valuable"), 0),
+                QuizQuestion("Synonym of «contemplate»", listOf("Consider", "Dismiss", "Announce", "Compete"), 0),
+                QuizQuestion("Her argument was persuasive, ___?", listOf("wasn't it", "isn't she", "didn't it", "was it"), 0),
+                QuizQuestion("Had they ___ the warning, the error might have been avoided.", listOf("heed", "heeded", "heeding", "to heed"), 1),
+                QuizQuestion("Meaning of «ephemeral»", listOf("Lasting a very short time", "Extremely common", "Difficult to change", "Clearly expressed"), 0),
+                QuizQuestion("The committee demanded that he ___ present.", listOf("is", "was", "be", "being"), 2),
+                QuizQuestion("Synonym of « corroborate »", listOf("Confirm", "Contradict", "Conceal", "Complicate"), 0),
+                QuizQuestion("The policy aims to ___ the impact of rising costs.", listOf("exacerbate", "mitigate", "neglect", "provoke"), 1)
             )
         }
     }
