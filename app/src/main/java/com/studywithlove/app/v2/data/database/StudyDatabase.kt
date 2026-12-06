@@ -43,7 +43,8 @@ data class QuizRecordEntity(
 data class PlannerTaskEntity(
     @PrimaryKey val id: Long,
     val title: String,
-    val isCompleted: Boolean
+    val isCompleted: Boolean,
+    val dueAtEpochMillis: Long? = null
 )
 
 @Entity(tableName = "study_sessions", indices = [Index(value = ["completedAtEpochMillis"])])
@@ -123,7 +124,7 @@ interface MigrationStateDao {
 
 @Database(
     entities = [StudyStatsEntity::class, QuizRecordEntity::class, PlannerTaskEntity::class, StudySessionEntity::class, MigrationStateEntity::class],
-    version = 2,
+    version = 3,
     exportSchema = false
 )
 abstract class StudyDatabase : RoomDatabase() {
@@ -147,12 +148,18 @@ abstract class StudyDatabase : RoomDatabase() {
             }
         }
 
+        private val MIGRATION_2_3 = object : Migration(2, 3) {
+            override fun migrate(database: SupportSQLiteDatabase) {
+                database.execSQL("ALTER TABLE planner_tasks ADD COLUMN dueAtEpochMillis INTEGER")
+            }
+        }
+
         fun get(context: Context): StudyDatabase = INSTANCE ?: synchronized(this) {
             INSTANCE ?: Room.databaseBuilder(
                 context.applicationContext,
                 StudyDatabase::class.java,
                 "study_with_love_v2.db"
-            ).addMigrations(MIGRATION_1_2).build().also { INSTANCE = it }
+            ).addMigrations(MIGRATION_1_2, MIGRATION_2_3).build().also { INSTANCE = it }
         }
     }
 }
