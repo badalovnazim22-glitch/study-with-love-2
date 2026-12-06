@@ -105,7 +105,7 @@ private fun StudyWithLoveApp() {
                     }
                     androidx.compose.foundation.layout.Spacer(Modifier.height(16.dp))
                     val view = LocalView.current
-                    val audioManager = context.getSystemService(AUDIO_SERVICE) as AudioManager
+                    val audioManager = context.getSystemService(android.content.Context.AUDIO_SERVICE) as AudioManager
                     val remindersEnabled by settingsStore.studyReminders.collectAsState(initial = false)
                     val hapticsEnabled by settingsStore.hapticsEnabled.collectAsState(initial = true)
                     val soundEffectsEnabled by settingsStore.soundEffectsEnabled.collectAsState(initial = true)
