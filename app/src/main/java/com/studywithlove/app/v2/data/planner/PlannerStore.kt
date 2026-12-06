@@ -48,13 +48,20 @@ class PlannerStore(private val context: Context) {
         }
     }
 
-    suspend fun clearCompleted() {\n        context.plannerDataStore.edit { preferences ->\n            preferences[TASKS_KEY] = encode(decode(preferences[TASKS_KEY].orEmpty()).filterNot { it.isCompleted })\n        }\n    }\n\n    suspend fun deleteTask(id: Long) {
+    suspend fun clearCompleted() {
+        context.plannerDataStore.edit { preferences ->
+            preferences[TASKS_KEY] = encode(decode(preferences[TASKS_KEY].orEmpty()).filterNot { it.isCompleted })
+        }
+    }
+
+    suspend fun deleteTask(id: Long) {
         context.plannerDataStore.edit { preferences ->
             preferences[TASKS_KEY] = encode(decode(preferences[TASKS_KEY].orEmpty()).filterNot { it.id == id })
         }
     }
 
-    private fun encode(tasks: List<PlannerTask>): String = tasks.joinToString("\n") { task ->
+    private fun encode(tasks: List<PlannerTask>): String = tasks.joinToString("
+") { task ->
         val title = Base64.encodeToString(task.title.toByteArray(Charsets.UTF_8), Base64.NO_WRAP)
         "${task.id}\t${task.isCompleted}\t$title"
     }
