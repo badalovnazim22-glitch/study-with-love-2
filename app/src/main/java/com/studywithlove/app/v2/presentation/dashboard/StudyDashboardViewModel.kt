@@ -44,6 +44,12 @@ class StudyDashboardViewModel(application: Application) : AndroidViewModel(appli
         viewModelScope.launch { statsStore.recordCompletedSession() }
     }
 
+    val quizExperience = quizRecordStore.totalExperience
+
+    fun addQuizExperience(points: Int) {
+        viewModelScope.launch { quizRecordStore.addExperience(points) }
+    }
+
     fun bestScore(subject: String, difficulty: String) =
         quizRecordStore.bestScore(subject, difficulty)
 

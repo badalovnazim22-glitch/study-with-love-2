@@ -191,10 +191,10 @@ fun QuizScreen(onResultScreenChange: (Boolean) -> Unit = {}) {
     var mistakes by rememberSaveable { mutableIntStateOf(0) }
     var elapsedSeconds by rememberSaveable { mutableIntStateOf(0) }
     var modeName by rememberSaveable { mutableStateOf(QuizMode.CLASSIC.name) }
-    var totalExperience by rememberSaveable { mutableIntStateOf(0) }
     val mode = QuizMode.valueOf(modeName)
 
     val dashboardViewModel: StudyDashboardViewModel = viewModel()
+    val totalExperience by dashboardViewModel.quizExperience.collectAsState(initial = 0)
     val subject = QuizSubject.valueOf(subjectName)
     val difficulty = QuizDifficulty.valueOf(difficultyName)
     val questions = remember(subject, difficulty, shuffleSeed, mode) {
@@ -313,11 +313,11 @@ fun QuizScreen(onResultScreenChange: (Boolean) -> Unit = {}) {
             elapsedSeconds = elapsedSeconds,
             totalExperience = totalExperience,
             onReplay = {
-                totalExperience += score
+                dashboardViewModel.addQuizExperience(score)
                 restart()
             },
             onBack = {
-                totalExperience += score
+                dashboardViewModel.addQuizExperience(score)
                 quizStarted = false
                 finished = false
                 onResultScreenChange(false)
