@@ -1,19 +1,14 @@
 package com.studywithlove.app.v2.data.planner
 
 import android.content.Context
-import android.util.Base64
-import androidx.datastore.core.DataStore
-import androidx.datastore.preferences.core.Preferences
-import androidx.datastore.preferences.core.edit
-import androidx.datastore.preferences.core.stringPreferencesKey
-import androidx.datastore.preferences.preferencesDataStore
+import androidx.room.withTransaction
+import com.studywithlove.app.v2.data.database.LegacyDataStoreMigrator
+import com.studywithlove.app.v2.data.database.PlannerTaskEntity
+import com.studywithlove.app.v2.data.database.StudyDatabase
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
-import java.io.IOException
-
-private val Context.plannerDataStore: DataStore<Preferences> by preferencesDataStore(name = "planner_tasks")
-private val TASKS_KEY = stringPreferencesKey("tasks")
 
 data class PlannerTask(
     val id: Long,
@@ -21,58 +16,42 @@ data class PlannerTask(
     val isCompleted: Boolean
 )
 
-class PlannerStore(private val context: Context) {
-    val tasks: Flow<List<PlannerTask>> = context.plannerDataStore.data
-        .catch { error ->
-            if (error is IOException) emit(androidx.datastore.preferences.core.emptyPreferences())
-            else throw error
-        }
-        .map { preferences -> decode(preferences[TASKS_KEY].orEmpty()) }
+class PlannerStore(context: Context) {
+    private val database = StudyDatabase.get(context)
+    private val migrator = LegacyDataStoreMigrator(context.applicationContext, database)
+
+    val tasks: Flow<List<PlannerTask>> = flow {
+        migrator.migrateIfNeeded()
+        emitAll(database.plannerTaskDao().observeTasks().map { rows ->
+            rows.map { PlannerTask(it.id, it.title, it.isCompleted) }
+        })
+    }
 
     suspend fun addTask(title: String) {
         val cleanTitle = title.trim()
         if (cleanTitle.isEmpty()) return
-        context.plannerDataStore.edit { preferences ->
-            val current = decode(preferences[TASKS_KEY].orEmpty())
-            val next = current + PlannerTask(System.currentTimeMillis(), cleanTitle, false)
-            preferences[TASKS_KEY] = encode(next)
-        }
+        migrator.migrateIfNeeded()
+        database.plannerTaskDao().saveTask(
+            PlannerTaskEntity(System.currentTimeMillis(), cleanTitle, false)
+        )
     }
 
     suspend fun setCompleted(id: Long, completed: Boolean) {
-        context.plannerDataStore.edit { preferences ->
-            val updated = decode(preferences[TASKS_KEY].orEmpty()).map { task ->
-                if (task.id == id) task.copy(isCompleted = completed) else task
-            }
-            preferences[TASKS_KEY] = encode(updated)
+        migrator.migrateIfNeeded()
+        database.withTransaction {
+            val task = database.plannerTaskDao().observeTasksSnapshot().firstOrNull { it.id == id }
+                ?: return@withTransaction
+            database.plannerTaskDao().saveTask(task.copy(isCompleted = completed))
         }
     }
 
     suspend fun clearCompleted() {
-        context.plannerDataStore.edit { preferences ->
-            preferences[TASKS_KEY] = encode(decode(preferences[TASKS_KEY].orEmpty()).filterNot { it.isCompleted })
-        }
+        migrator.migrateIfNeeded()
+        database.plannerTaskDao().clearCompleted()
     }
 
     suspend fun deleteTask(id: Long) {
-        context.plannerDataStore.edit { preferences ->
-            preferences[TASKS_KEY] = encode(decode(preferences[TASKS_KEY].orEmpty()).filterNot { it.id == id })
-        }
+        migrator.migrateIfNeeded()
+        database.plannerTaskDao().deleteTask(id)
     }
-
-    private fun encode(tasks: List<PlannerTask>): String = tasks.joinToString("\n") { task ->
-        val title = Base64.encodeToString(task.title.toByteArray(Charsets.UTF_8), Base64.NO_WRAP)
-        "${task.id}\t${task.isCompleted}\t$title"
-    }
-
-    private fun decode(raw: String): List<PlannerTask> = raw.lineSequence().mapNotNull { line ->
-        val parts = line.split('\t')
-        if (parts.size != 3) return@mapNotNull null
-        val id = parts[0].toLongOrNull() ?: return@mapNotNull null
-        val completed = parts[1].toBooleanStrictOrNull() ?: return@mapNotNull null
-        val title = runCatching {
-            String(Base64.decode(parts[2], Base64.NO_WRAP), Charsets.UTF_8)
-        }.getOrNull() ?: return@mapNotNull null
-        PlannerTask(id, title, completed)
-    }.toList()
 }
