@@ -243,12 +243,10 @@ fun AtmosphereScreen() {
                             for (i in 0 until 24) {
                                 val x = (i * 53f + sin(wave * 0.65f + i * 0.7f) * 24f + size.width) % size.width
                                 val y = (i * 31f + motion * size.height * (if (i % 2 == 0) 0.42f else -0.32f) + size.height) % size.height
-                                val angle = sin(wave + i) * 0.35f
                                 drawOval(
                                     Color(0xFFDCEFC2).copy(alpha = 0.36f + (i % 3) * 0.08f),
                                     topLeft = Offset(x, y),
-                                    size = Size(13f, 6f),
-                                    rotation = angle * 57f
+                                    size = Size(13f, 6f)
                                 )
                             }
                             for (i in 0 until 9) {
