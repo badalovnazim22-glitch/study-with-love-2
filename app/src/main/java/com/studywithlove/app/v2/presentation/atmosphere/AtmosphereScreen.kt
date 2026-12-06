@@ -121,11 +121,11 @@ fun AtmosphereScreen() {
                         playbackError = true
                         true
                     }
-                    player.prepareAsync()
                     player.setOnPreparedListener { media ->
                         media.setVolume(if (created.size > 1) 0.55f else 0.82f, if (created.size > 1) 0.55f else 0.82f)
                         media.start()
                     }
+                    player.prepareAsync()
                 }
                 players = created
             } catch (_: Exception) {
