@@ -483,6 +483,7 @@ private fun ModuleDestination(
 private fun moduleDescription(module: StudyModule): String = when (module) {
     StudyModule.QUIZ -> "Математика и английский язык. Здесь появятся уровни сложности, игровые сессии, таймер и результаты."
     StudyModule.PLANNER -> "Планирование учебных задач, расписание и отметки о выполнении."
+    StudyModule.PROGRESS -> "Уровень, XP и твой учебный рост."
     StudyModule.ACHIEVEMENTS -> "История прогресса, серии занятий, личные рекорды и награды."
     StudyModule.ATMOSPHERE -> "Фоновые звуки и настройки атмосферы для спокойной концентрации."
     StudyModule.STUDY -> "Список уроков: добавляй темы и отмечай изученное."
