@@ -3,6 +3,7 @@ package com.studywithlove.app.v2
 import android.os.Bundle
 import androidx.core.view.WindowCompat
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -38,6 +39,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.runtime.rememberCoroutineScope
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.delay
 import com.studywithlove.app.v2.data.study.StudyStatsStore
 import com.studywithlove.app.v2.data.settings.SettingsStore
 import com.studywithlove.app.v2.presentation.settings.SettingsScreen
@@ -113,10 +115,6 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    override fun onResume() {
-        super.onResume()
-        AppUpdateManager.continuePendingInstallation(this)
-    }
 }
 
 @Composable
@@ -128,6 +126,13 @@ private fun StudyWithLoveApp() {
     val saveableStateHolder = rememberSaveableStateHolder()
     var selectedModuleName by rememberSaveable { mutableStateOf<String?>(null) }
     var settingsOpen by rememberSaveable { mutableStateOf(false) }
+    var updateDownloadInfo by remember(context) { mutableStateOf(AppUpdateManager.getDownloadInfo(context)) }
+    LaunchedEffect(settingsOpen) {
+        while (settingsOpen) {
+            updateDownloadInfo = AppUpdateManager.getDownloadInfo(context)
+            delay(500)
+        }
+    }
     val settingsStore = remember(context) { SettingsStore(context) }
     val darkTheme by settingsStore.darkTheme.collectAsState(initial = true)
     val defaultSessionMinutes by settingsStore.defaultSessionMinutes.collectAsState(initial = 25)
@@ -225,6 +230,7 @@ private fun StudyWithLoveApp() {
                         soundEffectsEnabled = soundEffectsEnabled,
                         defaultSessionMinutes = defaultSessionMinutes,
                         onDefaultSessionMinutesChange = { minutes -> coroutineScope.launch { settingsStore.setDefaultSessionMinutes(minutes) } },
+                        updateDownloadInfo = updateDownloadInfo,
                         onSoundEffectsChange = { enabled ->
                             if (hapticsEnabled) view.performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK)
                             if (soundEffectsEnabled) audioManager.playSoundEffect(AudioManager.FX_KEY_CLICK)
@@ -232,8 +238,12 @@ private fun StudyWithLoveApp() {
                         },
                         onCheckUpdates = {
                             AppUpdateManager.checkAndDownload(context, BuildConfig.VERSION_CODE) { message ->
+                                updateDownloadInfo = AppUpdateManager.getDownloadInfo(context)
                                 Toast.makeText(context, message, Toast.LENGTH_LONG).show()
                             }
+                        },
+                        onInstallUpdate = {
+                            AppUpdateManager.installDownloadedUpdate(context)
                         }
                     )
                 }
