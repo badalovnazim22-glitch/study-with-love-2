@@ -78,10 +78,10 @@ interface QuizRecordDao {
 
 @Dao
 interface PlannerTaskDao {
-    @Query("SELECT * FROM planner_tasks ORDER BY id DESC")
+    @Query("SELECT * FROM planner_tasks ORDER BY id ASC")
     fun observeTasks(): kotlinx.coroutines.flow.Flow<List<PlannerTaskEntity>>
 
-    @Query("SELECT * FROM planner_tasks ORDER BY id DESC")
+    @Query("SELECT * FROM planner_tasks ORDER BY id ASC")
     suspend fun observeTasksSnapshot(): List<PlannerTaskEntity>
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
