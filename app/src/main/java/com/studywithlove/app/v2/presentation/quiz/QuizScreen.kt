@@ -91,7 +91,11 @@ fun QuizScreen() {
     var score by rememberSaveable { mutableIntStateOf(0) }
     var selectedAnswer by rememberSaveable { mutableIntStateOf(-1) }
     var finished by rememberSaveable { mutableStateOf(false) }
+    var shuffleSeed by rememberSaveable { mutableIntStateOf(0) }
+    var remainingSeconds by rememberSaveable { mutableIntStateOf(60) }
 
+    val context = LocalContext.current
+    val recordStore = remember(context) { QuizRecordStore(context) }
     val subject = QuizSubject.valueOf(subjectName)
     val difficulty = QuizDifficulty.valueOf(difficultyName)
     val questions = remember(subject, difficulty, shuffleSeed) {
@@ -120,6 +124,8 @@ fun QuizScreen() {
         score = 0
         selectedAnswer = -1
         finished = false
+        remainingSeconds = 60
+        shuffleSeed += 1
     }
 
     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -165,7 +171,8 @@ fun QuizScreen() {
             ) {
                 Column(Modifier.padding(22.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Text("Викторина завершена", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-                    Text("Твой результат: $score из ${questions.size}", style = MaterialTheme.typography.titleLarge)\n                    Text("Личный рекорд: ${maxOf(bestScore, score)} из ${questions.size}", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.SemiBold)\n                    Text(if (remainingSeconds == 0) "Время закончилось" else "Время: ${remainingSeconds} сек.")
+                    Text("Твой результат: $score из ${questions.size}", style = MaterialTheme.typography.titleLarge)
+                    Text("Личный рекорд: ${maxOf(bestScore, score)} из ${questions.size}", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.SemiBold)\n                    Text(if (remainingSeconds == 0) "Время закончилось" else "Время: ${remainingSeconds} сек.")
                     Text(
                         if (score == questions.size) "Отличный результат!"
                         else "Хорошая работа. Попробуй ещё раз и улучши результат.",
@@ -175,7 +182,8 @@ fun QuizScreen() {
                 }
             }
         } else {
-            Text("Вопрос ${questionIndex + 1} из ${questions.size} · Баллы: $score", color = MaterialTheme.colorScheme.onSurfaceVariant)\n            Text("Осталось: ${remainingSeconds} сек. · Рекорд: $bestScore", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.SemiBold)
+            Text("Вопрос ${questionIndex + 1} из ${questions.size} · Баллы: $score", color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text("Осталось: ${remainingSeconds} сек. · Рекорд: $bestScore", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.SemiBold)
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(24.dp),
