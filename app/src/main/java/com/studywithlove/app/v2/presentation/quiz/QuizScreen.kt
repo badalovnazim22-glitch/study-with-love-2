@@ -65,9 +65,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.unit.roundToPx
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.Alignment
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlin.random.Random
 
 import com.studywithlove.app.v2.data.database.QuizHistoryEntity
@@ -1301,6 +1303,8 @@ private fun QuizSetupScreen(
         DifficultyOption(QuizDifficulty.HARD, "Продвинутый", "", "🔥")
     )
     var selectedLevel by rememberSaveable { mutableStateOf(QuizDifficulty.MEDIUM.name) }
+    val scrollState = rememberScrollState()
+    val scope = rememberCoroutineScope()
     Column(
         modifier = Modifier.fillMaxSize()
             .background(Brush.verticalGradient(listOf(Color(0xFF101326), Color(0xFF19152E), Color(0xFF101326))))
@@ -1313,52 +1317,67 @@ private fun QuizSetupScreen(
             }
             Text("Выберите сложность", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, color = Color.White)
         }
-        Spacer(Modifier.weight(1f))
-        Text("ПРОКРУТИТЕ И ВЫБЕРИТЕ УРОВЕНЬ", modifier = Modifier.fillMaxWidth(), color = Color(0xFFBBA8FF), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, textAlign = androidx.compose.ui.text.style.TextAlign.Center, letterSpacing = 1.sp)
-        options.forEachIndexed { index, option ->
-            val selected = selectedLevel == option.level.name
-            val scale by animateFloatAsState(if (selected) 1f else 0.94f, animationSpec = tween(260, easing = FastOutSlowInEasing), label = "difficulty-scale-$index")
-            Surface(
-                modifier = Modifier.fillMaxWidth().height(if (selected) 112.dp else 96.dp).scale(scale)
-                    .clickable {
-                        selectedLevel = option.level.name
-                        onChooseDifficulty(option.level)
+        Text(
+            "ПРОКРУТИТЕ И ВЫБЕРИТЕ УРОВЕНЬ",
+            modifier = Modifier.fillMaxWidth(),
+            color = Color(0xFFBBA8FF),
+            style = MaterialTheme.typography.labelMedium,
+            fontWeight = FontWeight.Bold,
+            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+            letterSpacing = 1.sp
+        )
+        Column(
+            modifier = Modifier.weight(1f).fillMaxWidth().verticalScroll(scrollState),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Spacer(Modifier.height(5.dp))
+            options.forEachIndexed { index, option ->
+                val selected = selectedLevel == option.level.name
+                val scale by animateFloatAsState(if (selected) 1f else 0.95f, animationSpec = tween(260, easing = FastOutSlowInEasing), label = "difficulty-scale-$index")
+                Surface(
+                    modifier = Modifier.fillMaxWidth().height(if (selected) 116.dp else 96.dp).scale(scale)
+                        .clickable {
+                            selectedLevel = option.level.name
+                            scope.launch {
+                                scrollState.animateScrollTo((index * 108).dp.roundToPx())
+                            }
+                        },
+                    shape = RoundedCornerShape(23.dp),
+                    color = when {
+                        selected && option.level == QuizDifficulty.EASY -> Color(0xFF234B43)
+                        selected && option.level == QuizDifficulty.MEDIUM -> Color(0xFF493B70)
+                        selected && option.level == QuizDifficulty.HARD -> Color(0xFF603343)
+                        else -> Color(0xFF242438)
                     },
-                shape = RoundedCornerShape(23.dp),
-                color = when {
-                    selected && option.level == QuizDifficulty.EASY -> Color(0xFF234B43)
-                    selected && option.level == QuizDifficulty.MEDIUM -> Color(0xFF493B70)
-                    selected && option.level == QuizDifficulty.HARD -> Color(0xFF603343)
-                    else -> Color(0xFF242438)
-                },
-                border = androidx.compose.foundation.BorderStroke(
-                    if (selected) 2.dp else 1.dp,
-                    if (selected) Color(0xFFC0A6FF) else Color.White.copy(alpha = 0.10f)
-                ),
-                shadowElevation = if (selected) 9.dp else 1.dp
-            ) {
-                Row(Modifier.fillMaxSize().padding(horizontal = 19.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text(option.icon, fontSize = if (selected) 31.sp else 25.sp)
-                    Column(Modifier.weight(1f).padding(start = 16.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                        Text(option.title, color = Color.White, fontSize = if (selected) 21.sp else 18.sp, fontWeight = FontWeight.Bold)
-                        Text(
-                            when (option.level) {
-                                QuizDifficulty.EASY -> "+5 очков за ответ"
-                                QuizDifficulty.MEDIUM -> "+10 очков за ответ"
-                                QuizDifficulty.HARD -> "+20 очков за ответ"
-                            },
-                            color = Color(0xFFC8C1DA),
-                            style = MaterialTheme.typography.labelMedium
-                        )
+                    border = androidx.compose.foundation.BorderStroke(
+                        if (selected) 2.dp else 1.dp,
+                        if (selected) Color(0xFFC0A6FF) else Color.White.copy(alpha = 0.10f)
+                    ),
+                    shadowElevation = if (selected) 9.dp else 1.dp
+                ) {
+                    Row(Modifier.fillMaxSize().padding(horizontal = 19.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text(option.icon, fontSize = if (selected) 31.sp else 25.sp)
+                        Column(Modifier.weight(1f).padding(start = 16.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                            Text(option.title, color = Color.White, fontSize = if (selected) 21.sp else 18.sp, fontWeight = FontWeight.Bold)
+                            Text(
+                                when (option.level) {
+                                    QuizDifficulty.EASY -> "+5 очков за ответ"
+                                    QuizDifficulty.MEDIUM -> "+10 очков за ответ"
+                                    QuizDifficulty.HARD -> "+20 очков за ответ"
+                                },
+                                color = Color(0xFFC8C1DA),
+                                style = MaterialTheme.typography.labelMedium
+                            )
+                        }
+                        if (selected) Text("✓", color = Color(0xFFD0BCFF), fontWeight = FontWeight.ExtraBold, fontSize = 22.sp)
                     }
-                    if (selected) Text("✓", color = Color(0xFFD0BCFF), fontWeight = FontWeight.ExtraBold, fontSize = 22.sp)
                 }
             }
+            Spacer(Modifier.height(5.dp))
         }
-        Spacer(Modifier.weight(1f))
         Text(
             when (selectedMode) {
-                QuizMode.SPEED -> "Режим «Скорость»: 60 секунд на весь раунд"
+                QuizMode.SPEED -> "Режим «Скорость»"
                 QuizMode.SURVIVAL -> "Режим «Выживание»: три ошибки — конец игры"
                 QuizMode.MARATHON -> "Марафон: 20 вопросов подряд"
                 QuizMode.DAILY -> "Ежедневный вызов: 10 вопросов"
@@ -1369,7 +1388,12 @@ private fun QuizSetupScreen(
             style = MaterialTheme.typography.bodySmall,
             textAlign = androidx.compose.ui.text.style.TextAlign.Center
         )
-        Spacer(Modifier.height(8.dp))
+        Button(
+            onClick = { onChooseDifficulty(QuizDifficulty.valueOf(selectedLevel)) },
+            modifier = Modifier.fillMaxWidth().height(54.dp)
+        ) {
+            Text("Начать игру", fontWeight = FontWeight.Bold)
+        }
     }
 }
 
