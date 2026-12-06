@@ -30,9 +30,9 @@ import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
 
 @Composable
-fun StudySessionScreen(completedSessions: Int, onSessionCompleted: () -> Unit) {
-    var selectedMinutes by rememberSaveable { mutableIntStateOf(25) }
-    var remainingSeconds by rememberSaveable { mutableIntStateOf(25 * 60) }
+fun StudySessionScreen(completedSessions: Int, defaultMinutes: Int = 25, onSessionCompleted: () -> Unit) {
+    var selectedMinutes by rememberSaveable(defaultMinutes) { mutableIntStateOf(defaultMinutes.coerceIn(15, 45)) }
+    var remainingSeconds by rememberSaveable(defaultMinutes) { mutableIntStateOf(defaultMinutes.coerceIn(15, 45) * 60) }
     var isRunning by rememberSaveable { mutableStateOf(false) }
 
     LaunchedEffect(isRunning, remainingSeconds) {
