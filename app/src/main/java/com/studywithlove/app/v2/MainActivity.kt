@@ -89,6 +89,7 @@ private fun StudyWithLoveApp() {
     var settingsOpen by rememberSaveable { mutableStateOf(false) }
     val settingsStore = remember(context) { SettingsStore(context) }
     val darkTheme by settingsStore.darkTheme.collectAsState(initial = true)
+    val defaultSessionMinutes by settingsStore.defaultSessionMinutes.collectAsState(initial = 25)
     val selectedModule = StudyModule.entries.firstOrNull { it.name == selectedModuleName }
 
     BackHandler(enabled = settingsOpen || selectedModule != null) {
@@ -129,6 +130,8 @@ private fun StudyWithLoveApp() {
                             coroutineScope.launch { settingsStore.setHapticsEnabled(enabled) }
                         },
                         soundEffectsEnabled = soundEffectsEnabled,
+                        defaultSessionMinutes = defaultSessionMinutes,
+                        onDefaultSessionMinutesChange = { minutes -> coroutineScope.launch { settingsStore.setDefaultSessionMinutes(minutes) } },
                         onSoundEffectsChange = { enabled ->
                             if (hapticsEnabled) view.performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK)
                             if (soundEffectsEnabled) audioManager.playSoundEffect(SoundEffectConstants.CLICK)
@@ -147,6 +150,7 @@ private fun StudyWithLoveApp() {
                     module = selectedModule,
                     onBack = { selectedModuleName = null },
                     completedSessions = completedSessions,
+                    defaultSessionMinutes = defaultSessionMinutes,
                     onSessionCompleted = { coroutineScope.launch { statsStore.recordCompletedSession() } }
                 )
             }
@@ -207,6 +211,7 @@ private fun ModuleDestination(
     module: StudyModule,
     onBack: () -> Unit,
     completedSessions: Int,
+    defaultSessionMinutes: Int,
     onSessionCompleted: () -> Unit
 ) {
     Column(
@@ -244,6 +249,7 @@ private fun ModuleDestination(
         } else if (module == StudyModule.STUDY) {
             StudySessionScreen(
                 completedSessions = completedSessions,
+                defaultMinutes = defaultSessionMinutes,
                 onSessionCompleted = onSessionCompleted
             )
         } else if (module == StudyModule.ATMOSPHERE) {
