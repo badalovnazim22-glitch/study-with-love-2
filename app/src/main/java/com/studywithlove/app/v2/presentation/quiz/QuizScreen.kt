@@ -441,13 +441,13 @@ fun QuizScreen(onResultScreenChange: (Boolean) -> Unit = {}, onModePickerScreenC
     }
 
     LaunchedEffect(finished, remainingSeconds, timedMode, quizStarted, questionIndex, difficulty, mode, selectedAnswer) {
-        if (quizStarted && timedMode && !finished && selectedAnswer == -1 && remainingSeconds > 0) {
+        if (quizStarted && timedMode && !finished && (selectedAnswer == -1 || mode == QuizMode.SPEED) && remainingSeconds > 0) {
             delay(1_000)
-            if (quizStarted && !finished && selectedAnswer == -1) {
+            if (quizStarted && !finished && (selectedAnswer == -1 || mode == QuizMode.SPEED)) {
                 remainingSeconds -= 1
                 elapsedSeconds += 1
             }
-        } else if (quizStarted && timedMode && !finished && selectedAnswer == -1 && remainingSeconds == 0) {
+        } else if (quizStarted && timedMode && !finished && (selectedAnswer == -1 || mode == QuizMode.SPEED) && remainingSeconds == 0) {
             if (mode == QuizMode.SPEED) {
                 finished = true
             } else {
