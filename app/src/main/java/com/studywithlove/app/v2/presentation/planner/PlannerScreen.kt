@@ -41,7 +41,7 @@ fun PlannerScreen() {
 
     Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
         Text(
-            "ТВОЙ ПЛАН",
+            "МОИ УРОКИ",
             color = MaterialTheme.colorScheme.primary,
             style = MaterialTheme.typography.labelLarge,
             fontWeight = FontWeight.Bold
@@ -52,9 +52,9 @@ fun PlannerScreen() {
             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
         ) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text("Задачи на сегодня", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                Text("Список уроков", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                 Text(
-                    "Выполнено: $completedCount из ${tasks.size}",
+                    "Изучено: $completedCount из ${tasks.size}",
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 OutlinedTextField(
@@ -62,8 +62,8 @@ fun PlannerScreen() {
                     onValueChange = { newTask = it },
                     modifier = Modifier.fillMaxWidth(),
                     singleLine = true,
-                    label = { Text("Новая задача") },
-                    placeholder = { Text("Например, повторить английские слова") }
+                    label = { Text("Название урока") },
+                    placeholder = { Text("Например, основы английской грамматики") }
                 )
                 Button(
                     onClick = {
@@ -76,7 +76,7 @@ fun PlannerScreen() {
                     enabled = newTask.isNotBlank(),
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Text("Добавить задачу")
+                    Text("Добавить урок")
                 }
             }
         }
@@ -88,13 +88,13 @@ fun PlannerScreen() {
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
             ) {
                 Text(
-                    "Пока задач нет. Добавь первую — и план будет здесь.",
+                    "Пока уроков нет. Добавь первый урок, который хочешь изучить.",
                     modifier = Modifier.padding(18.dp),
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
         } else {
-            Text("СПИСОК ЗАДАЧ", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text("МОИ УРОКИ", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 items(tasks, key = { it.id }) { task ->
                     Card(
@@ -123,7 +123,7 @@ fun PlannerScreen() {
                             IconButton(onClick = { plannerViewModel.deleteTask(task.id) }) {
                                 Icon(
                                     Icons.Rounded.DeleteOutline,
-                                    contentDescription = "Удалить задачу",
+                                    contentDescription = "Удалить урок",
                                     tint = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             }
