@@ -448,8 +448,8 @@ private fun ModuleDestination(
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
             .padding(
-                horizontal = if (module == StudyModule.QUIZ) 8.dp else 22.dp,
-                vertical = if (module == StudyModule.QUIZ) 8.dp else 18.dp
+                horizontal = if (module == StudyModule.QUIZ) 0.dp else 22.dp,
+                vertical = if (module == StudyModule.QUIZ) 0.dp else 18.dp
             )
             .then(
                 if (module == StudyModule.ACHIEVEMENTS || module == StudyModule.ATMOSPHERE) {
