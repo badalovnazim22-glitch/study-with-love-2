@@ -46,7 +46,7 @@ import com.studywithlove.app.v2.ui.theme.TextSecondary
 import com.studywithlove.app.v2.ui.theme.Violet
 
 @Composable
-fun HomeScreen(onModuleClick: (StudyModule) -> Unit = {}, completedSessions: Int = 0) {
+fun HomeScreen(onModuleClick: (StudyModule) -> Unit = {}, completedSessions: Int = 0, onSettingsClick: () -> Unit = {}) {
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -69,9 +69,9 @@ fun HomeScreen(onModuleClick: (StudyModule) -> Unit = {}, completedSessions: Int
                     fontWeight = FontWeight.Bold
                 )
             }
-            Surface(shape = CircleShape, color = SurfaceElevated, modifier = Modifier.size(42.dp)) {
+            Surface(shape = CircleShape, color = SurfaceElevated, modifier = Modifier.size(42.dp).clickable(onClick = onSettingsClick)) {
                 Box(contentAlignment = Alignment.Center) {
-                    Text("☼", color = Violet, fontSize = 21.sp)
+                    Text("⚙", color = Violet, fontSize = 21.sp)
                 }
             }
         }
