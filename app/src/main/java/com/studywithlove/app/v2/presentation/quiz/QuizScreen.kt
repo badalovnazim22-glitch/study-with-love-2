@@ -253,6 +253,15 @@ fun QuizScreen() {
                 }
             )
         }
+    } else if (finished) {
+        QuizResultScreen(
+            correctAnswers = correctAnswers,
+            totalQuestions = questions.size,
+            score = score,
+            bestScore = bestScore,
+            onReplay = { restart() },
+            onBack = { quizStarted = false }
+        )
     } else {
         val question = questions[questionIndex]
         Column(
@@ -260,25 +269,25 @@ fun QuizScreen() {
                 .padding(horizontal = 8.dp, vertical = 10.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                TextButton(onClick = { quizStarted = false }) { Text("‹  Предметы") }
-                Spacer(Modifier.weight(1f))
-                Surface(shape = RoundedCornerShape(50), color = MaterialTheme.colorScheme.secondaryContainer) {
-                    Text(if (subject == QuizSubject.MATH) "🧮  Математика" else "🇬🇧  English",
-                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 9.dp),
-                        color = MaterialTheme.colorScheme.onSecondaryContainer,
-                        fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.labelLarge)
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(22.dp),
+                color = MaterialTheme.colorScheme.primaryContainer
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 14.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(Modifier.weight(1f)) {
+                        Text("ОСТАЛОСЬ ВРЕМЕНИ", color = MaterialTheme.colorScheme.onPrimaryContainer,
+                            style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
+                        Text(if (timedMode) remainingSeconds.toString() + " сек." else "Без таймера",
+                            color = MaterialTheme.colorScheme.onPrimaryContainer,
+                            style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+                    }
+                    Text(if (timedMode) "◷" else "∞", color = MaterialTheme.colorScheme.onPrimaryContainer,
+                        style = MaterialTheme.typography.headlineLarge)
                 }
-            }
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text("ТВОЯ ВИКТОРИНА", color = MaterialTheme.colorScheme.primary,
-                    style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
-                Text(if (subject == QuizSubject.MATH) "Математика" else "Английский язык",
-                    style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onBackground)
-                Text(if (subject == QuizSubject.MATH) "Решай задания и улучшай свой результат"
-                    else "Проверяй слова, грамматику и понимание языка",
-                    color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
             }
             Card(
                 modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(22.dp),
@@ -312,9 +321,6 @@ fun QuizScreen() {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(score.toString() + " баллов · " + correctAnswers + " верных", modifier = Modifier.weight(1f),
                             color = MaterialTheme.colorScheme.onPrimaryContainer, style = MaterialTheme.typography.bodySmall)
-                        Text(if (timedMode) "◷  " + remainingSeconds + " сек." else "◷  Без таймера",
-                            color = MaterialTheme.colorScheme.onPrimaryContainer,
-                            fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.labelLarge)
                     }
                 }
             }
@@ -433,6 +439,65 @@ fun QuizScreen() {
     }
 }
 
+
+@Composable
+private fun QuizResultScreen(
+    correctAnswers: Int,
+    totalQuestions: Int,
+    score: Int,
+    bestScore: Int,
+    onReplay: () -> Unit,
+    onBack: () -> Unit
+) {
+    Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.primaryContainer) {
+        Column(
+            modifier = Modifier.fillMaxSize().padding(horizontal = 22.dp, vertical = 18.dp),
+            verticalArrangement = Arrangement.Center,
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Text("🏆", style = MaterialTheme.typography.displayLarge)
+            Spacer(Modifier.height(16.dp))
+            Text("Викторина завершена!", style = MaterialTheme.typography.headlineMedium,
+                fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onPrimaryContainer)
+            Spacer(Modifier.height(18.dp))
+            Text(correctAnswers.toString() + " из " + totalQuestions,
+                style = MaterialTheme.typography.displayMedium, fontWeight = FontWeight.ExtraBold,
+                color = MaterialTheme.colorScheme.onPrimaryContainer)
+            Text("правильных ответов", color = MaterialTheme.colorScheme.onPrimaryContainer,
+                style = MaterialTheme.typography.bodyLarge)
+            Spacer(Modifier.height(14.dp))
+            Surface(shape = RoundedCornerShape(18.dp),
+                color = MaterialTheme.colorScheme.surface.copy(alpha = 0.62f)) {
+                Column(modifier = Modifier.fillMaxWidth().padding(16.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text("ЛИЧНЫЙ РЕКОРД", color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
+                    Text(maxOf(bestScore, score).toString() + " очков",
+                        color = MaterialTheme.colorScheme.onSurface,
+                        style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                }
+            }
+            Spacer(Modifier.height(18.dp))
+            Text(
+                when {
+                    correctAnswers == totalQuestions -> "Прекрасный результат! Продолжай развиваться — у тебя всё получается."
+                    correctAnswers * 2 >= totalQuestions -> "Хорошая работа! Каждый новый раунд помогает стать увереннее."
+                    else -> "Не останавливайся: практика шаг за шагом приближает тебя к цели."
+                },
+                color = MaterialTheme.colorScheme.onPrimaryContainer,
+                style = MaterialTheme.typography.bodyLarge
+            )
+            Spacer(Modifier.height(26.dp))
+            Button(onClick = onReplay, modifier = Modifier.fillMaxWidth()) {
+                Text("Повторить викторину")
+            }
+            OutlinedButton(onClick = onBack, modifier = Modifier.fillMaxWidth()) {
+                Text("Вернуться к предметам")
+            }
+        }
+    }
+}
+
 @Composable
 private fun QuizLandingScreen(
     mathRecord: Int,
@@ -494,6 +559,13 @@ private fun QuizSetupScreen(
             .padding(horizontal = 8.dp, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
+        Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            TextButton(onClick = onBack) { Text("‹  Назад") }
+            Spacer(Modifier.width(8.dp))
+            Text(if (subject == QuizSubject.MATH) "Математика" else "Английский",
+                style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.primary)
+        }
         Card(
             modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(24.dp),
             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)
