@@ -550,15 +550,8 @@ fun QuizScreen(onResultScreenChange: (Boolean) -> Unit = {}, onModePickerScreenC
                 subjectExperience = subjectExperience,
                 mistakeCount = if (subject == QuizSubject.MATH) mathMistakes.size else englishMistakes.size,
                 onRepeatMistakes = { startMistakeReview(subject) },
-                onBack = {
-                    if (subject == QuizSubject.MATH) showMathModePicker = true
-                    else subjectSelected = false
-                },
+                onBack = { showMathModePicker = true },
                 selectedMode = mode,
-                onModeChange = {
-                    modeName = it.name
-                    timedMode = true
-                },
                 onChooseDifficulty = {
                     difficultyName = it.name
                     quizStarted = true
@@ -1172,6 +1165,26 @@ private fun QuizSetupScreen(
                 Text("Выбери сложность, чтобы начать раунд",
                     color = MaterialTheme.colorScheme.onPrimaryContainer,
                     style = MaterialTheme.typography.bodySmall)
+            }
+        }
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(18.dp),
+            color = MaterialTheme.colorScheme.primaryContainer
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(selectedMode.icon, style = MaterialTheme.typography.headlineSmall)
+                Spacer(Modifier.width(12.dp))
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(selectedMode.title, color = MaterialTheme.colorScheme.onPrimaryContainer,
+                        fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
+                    Text(selectedMode.subtitle, color = MaterialTheme.colorScheme.onPrimaryContainer,
+                        style = MaterialTheme.typography.bodySmall)
+                }
+                TextButton(onClick = onBack) { Text("Изменить") }
             }
         }
         Text("ВЫБЕРИ СЛОЖНОСТЬ", color = accent, style = MaterialTheme.typography.labelMedium,
