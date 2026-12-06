@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   verify:
@@ -95,3 +95,18 @@ jobs:
           name: Study-with-Love-2-release
           path: app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error
+
+      - name: Publish latest in-app update
+        if: ${{ env.ANDROID_KEYSTORE_BASE64 != '' && env.ANDROID_KEYSTORE_PASSWORD != '' && env.ANDROID_KEY_ALIAS != '' && env.ANDROID_KEY_PASSWORD != '' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          if ! gh release view latest >/dev/null 2>&1; then
+            gh release create latest app/build/outputs/apk/release/app-release.apk \
+              --title "Study with Love 2 — latest" \
+              --notes "Последняя стабильная версия Study with Love 2. Скачайте APK и подтвердите установку на устройстве." \
+              --latest
+          else
+            gh release upload latest app/build/outputs/apk/release/app-release.apk --clobber
+          fi
