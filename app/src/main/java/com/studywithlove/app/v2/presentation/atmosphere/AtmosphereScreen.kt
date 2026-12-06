@@ -4,6 +4,20 @@ import android.media.AudioAttributes
 import android.media.AudioFormat
 import android.media.AudioTrack
 import androidx.compose.foundation.clickable
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -129,26 +143,76 @@ fun AtmosphereScreen() {
     LaunchedEffect(volume) { track?.setVolume(volume) }
 
     Column(verticalArrangement = Arrangement.spacedBy(18.dp)) {
-        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text("Создай свою атмосферу", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onBackground)
-            Text("Ненавязчивый звуковой фон для спокойной учёбы.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-        Card(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(28.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
-            Column(modifier = Modifier.fillMaxWidth().padding(22.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Icon(presets[selectedPreset].icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-                Text(if (playing) "Звучит сейчас" else "Готово к запуску", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface)
-                Text(presets[selectedPreset].title, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                FilledTonalButton(onClick = { playing = !playing }, shape = RoundedCornerShape(18.dp)) {
-                    Icon(if (playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, contentDescription = null)
-                    Text(if (playing) "Пауза" else "Воспроизвести")
+        val rainTransition = rememberInfiniteTransition(label = "ambient-rain")
+        val rainOffset by rainTransition.animateFloat(
+            initialValue = 0f, targetValue = 1f,
+            animationSpec = infiniteRepeatable(tween(1250, easing = LinearEasing), RepeatMode.Restart),
+            label = "rain-offset"
+        )
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(25.dp),
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+        ) {
+            Box(
+                modifier = Modifier.fillMaxWidth().background(
+                    Brush.linearGradient(
+                        when (selectedPreset) {
+                            1 -> listOf(Color(0xFF27445F), Color(0xFF527D9B), Color(0xFF8CAFC0))
+                            2 -> listOf(Color(0xFF26334A), Color(0xFF455A78), Color(0xFF71849D))
+                            else -> listOf(Color(0xFF536C9C), Color(0xFF829CC4), Color(0xFFB6C9DF))
+                        }
+                    )
+                )
+            ) {
+                if (selectedPreset == 1) {
+                    Canvas(Modifier.fillMaxSize()) {
+                        for (i in 0 until 44) {
+                            val x = i * 71f % size.width
+                            val y = (i * 97f + rainOffset * size.height * 1.7f) % size.height
+                            drawLine(Color.White.copy(alpha = 0.23f), Offset(x, y), Offset(x - 5f, y + 17f), 1.5f)
+                        }
+                    }
+                } else if (selectedPreset == 2) {
+                    Canvas(Modifier.fillMaxSize()) {
+                        for (i in 0 until 5) {
+                            val y = size.height * (0.35f + i * 0.13f)
+                            drawLine(Color.White.copy(alpha = 0.07f), Offset(0f, y), Offset(size.width, y + 8f), 2f)
+                        }
+                    }
                 }
-                Text("Громкость · " + (volume * 100).toInt() + "%", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurface)
-                Slider(value = volume, onValueChange = { volume = it }, valueRange = 0f..0.65f)
+                Column(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 15.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(7.dp)
+                ) {
+                    Text("Создай свою атмосферу", style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.Bold, color = Color.White)
+                    Text("Ненавязчивый звуковой фон для спокойной учёбы.",
+                        style = MaterialTheme.typography.bodySmall, color = Color.White.copy(alpha = 0.82f))
+                    Icon(presets[selectedPreset].icon, contentDescription = null,
+                        tint = Color.White, modifier = Modifier.size(27.dp))
+                    Text(if (playing) "Звучит сейчас" else "Выбери звуковой режим ниже",
+                        style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold,
+                        color = Color.White)
+                    Text(presets[selectedPreset].title, style = MaterialTheme.typography.bodyMedium,
+                        color = Color.White.copy(alpha = 0.86f))
+                    Text("Громкость · " + (volume * 100).toInt() + "%",
+                        style = MaterialTheme.typography.labelLarge, color = Color.White)
+                    Slider(value = volume, onValueChange = { volume = it }, valueRange = 0f..0.65f)
+                }
             }
         }
         Text("ЗВУКОВЫЕ РЕЖИМЫ", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
         presets.forEachIndexed { index, preset ->
-            Card(modifier = Modifier.fillMaxWidth().clickable { selectedPreset = index; if (playing) playing = false }, shape = RoundedCornerShape(20.dp), colors = CardDefaults.cardColors(containerColor = if (selectedPreset == index) MaterialTheme.colorScheme.primary.copy(alpha = 0.13f) else MaterialTheme.colorScheme.surface)) {
+            Card(modifier = Modifier.fillMaxWidth().clickable {
+                if (selectedPreset == index && playing) {
+                    playing = false
+                } else {
+                    selectedPreset = index
+                    playing = true
+                }
+            }, shape = RoundedCornerShape(20.dp), colors = CardDefaults.cardColors(containerColor = if (selectedPreset == index) MaterialTheme.colorScheme.primary.copy(alpha = 0.13f) else MaterialTheme.colorScheme.surface)) {
                 Row(modifier = Modifier.fillMaxWidth().padding(18.dp), verticalAlignment = Alignment.CenterVertically) {
                     Icon(preset.icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                     Column(modifier = Modifier.weight(1f).padding(horizontal = 14.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
