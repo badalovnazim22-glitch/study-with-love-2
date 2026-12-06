@@ -309,11 +309,12 @@ private fun CompactBottomBar(
 ) {
     Surface(
         modifier = modifier
+            .widthIn(max = 390.dp)
             .fillMaxWidth()
             .navigationBarsPadding()
-            .padding(horizontal = 18.dp)
+            .padding(horizontal = 12.dp)
             .padding(top = 8.dp, bottom = 16.dp)
-            .height(68.dp),
+            .height(64.dp),
         shape = RoundedCornerShape(36.dp),
         color = MaterialTheme.colorScheme.surface.copy(alpha = 0.78f),
         tonalElevation = 3.dp,
