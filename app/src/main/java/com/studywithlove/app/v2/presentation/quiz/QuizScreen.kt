@@ -410,7 +410,6 @@ fun QuizScreen(onResultScreenChange: (Boolean) -> Unit = {}) {
                 mathRecord = mathRecord,
                 englishRecord = englishRecord,
                 totalExperience = totalExperience,
-                history = recentQuizHistory,
                 mathMistakeCount = mathMistakes.size,
                 englishMistakeCount = englishMistakes.size,
                 onRepeatMistakes = { selectedSubject ->
@@ -792,7 +791,6 @@ private fun QuizLandingScreen(
     mathRecord: Int,
     englishRecord: Int,
     totalExperience: Int,
-    history: List<QuizHistoryEntity>,
     mathMistakeCount: Int,
     englishMistakeCount: Int,
     onRepeatMistakes: (QuizSubject) -> Unit,
@@ -860,22 +858,6 @@ private fun QuizLandingScreen(
                 Text("↻  Повторить ошибки по английскому · $englishMistakeCount")
             }
         }
-        if (history.isNotEmpty()) {
-            Text("Последние прохождения", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onBackground, fontWeight = FontWeight.Bold)
-            Card(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(20.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
-                Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    history.take(5).forEach { item ->
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                Text((if (item.subject == "MATH") "Математика" else "Английский") + " · " + item.difficulty.lowercase().replaceFirstChar { it.uppercase() }, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface)
-                                Text(item.correctAnswers.toString() + "/" + item.totalQuestions + " верно · " + item.accuracy + "% · " + item.elapsedSeconds + " сек.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            }
-                            Text("+" + item.score, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
-                        }
-                    }
-                }
-            }
-        }
     }
 }
 
@@ -930,23 +912,70 @@ private fun QuizSetupScreen(
         }
         Text("ИГРОВОЙ РЕЖИМ", color = accent, style = MaterialTheme.typography.labelMedium,
             fontWeight = FontWeight.Bold)
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            QuizMode.values().filter { it != QuizMode.REVIEW }.forEach { option ->
-                val active = selectedMode == option
-                Surface(
-                    modifier = Modifier.fillMaxWidth().clickable { onModeChange(option) },
-                    shape = RoundedCornerShape(16.dp),
-                    color = if (active) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface,
-                    border = if (active) androidx.compose.foundation.BorderStroke(1.dp, accent) else null
-                ) {
-                    Row(Modifier.padding(13.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Text(option.icon, style = MaterialTheme.typography.titleLarge)
-                        Spacer(Modifier.width(12.dp))
-                        Column(Modifier.weight(1f)) {
-                            Text(option.title, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
-                            Text(option.subtitle, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+        if (subject == QuizSubject.MATH) {
+            Text("Листай карточки и выбери, как хочешь играть",
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = MaterialTheme.typography.bodySmall)
+            Row(
+                modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                QuizMode.values().filter { it != QuizMode.REVIEW }.forEach { option ->
+                    val active = selectedMode == option
+                    Surface(
+                        modifier = Modifier.width(270.dp).height(184.dp).clickable { onModeChange(option) },
+                        shape = RoundedCornerShape(24.dp),
+                        color = if (active) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface,
+                        border = if (active) androidx.compose.foundation.BorderStroke(2.dp, accent) else null,
+                        shadowElevation = if (active) 5.dp else 1.dp
+                    ) {
+                        Column(
+                            modifier = Modifier.fillMaxSize().padding(18.dp),
+                            verticalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text(option.icon, style = MaterialTheme.typography.displaySmall)
+                                Spacer(Modifier.weight(1f))
+                                if (active) {
+                                    Surface(shape = RoundedCornerShape(50), color = accent.copy(alpha = 0.14f)) {
+                                        Text("ВЫБРАНО", modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                                            color = accent, style = MaterialTheme.typography.labelSmall,
+                                            fontWeight = FontWeight.Bold)
+                                    }
+                                }
+                            }
+                            Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                                Text(option.title, color = MaterialTheme.colorScheme.onSurface,
+                                    style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                                Text(option.subtitle, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    style = MaterialTheme.typography.bodyMedium)
+                            }
+                            Text(if (active) "Режим выбран ✓" else "Нажми, чтобы выбрать",
+                                color = accent, style = MaterialTheme.typography.labelMedium,
+                                fontWeight = FontWeight.SemiBold)
                         }
-                        if (active) Text("✓", color = accent, fontWeight = FontWeight.Bold)
+                    }
+                }
+            }
+        } else {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                QuizMode.values().filter { it != QuizMode.REVIEW }.forEach { option ->
+                    val active = selectedMode == option
+                    Surface(
+                        modifier = Modifier.fillMaxWidth().clickable { onModeChange(option) },
+                        shape = RoundedCornerShape(16.dp),
+                        color = if (active) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface,
+                        border = if (active) androidx.compose.foundation.BorderStroke(1.dp, accent) else null
+                    ) {
+                        Row(Modifier.padding(13.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Text(option.icon, style = MaterialTheme.typography.titleLarge)
+                            Spacer(Modifier.width(12.dp))
+                            Column(Modifier.weight(1f)) {
+                                Text(option.title, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
+                                Text(option.subtitle, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+                            }
+                            if (active) Text("✓", color = accent, fontWeight = FontWeight.Bold)
+                        }
                     }
                 }
             }
