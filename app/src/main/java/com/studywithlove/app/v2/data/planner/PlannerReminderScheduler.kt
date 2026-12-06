@@ -1,0 +1,77 @@
+package com.studywithlove.app.v2.data.planner
+
+import android.app.AlarmManager
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.os.Build
+import androidx.core.app.NotificationCompat
+import androidx.core.app.NotificationManagerCompat
+import androidx.core.content.ContextCompat
+import com.studywithlove.app.v2.MainActivity
+import com.studywithlove.app.v2.R
+import java.time.Instant
+import java.time.ZoneId
+
+object PlannerReminderScheduler {
+    private const val CHANNEL_ID = "planner_due_dates"
+
+    fun schedule(context: Context, taskId: Long, title: String, dueAtEpochMillis: Long?) {
+        cancel(context, taskId)
+        if (dueAtEpochMillis == null) return
+        val dueDate = Instant.ofEpochMilli(dueAtEpochMillis).atZone(ZoneId.systemDefault()).toLocalDate()
+        val reminderTime = dueDate.atTime(9, 0).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
+        if (reminderTime <= System.currentTimeMillis()) return
+        val intent = Intent(context, PlannerReminderReceiver::class.java)
+            .putExtra("task_id", taskId)
+            .putExtra("task_title", title)
+        val pending = PendingIntent.getBroadcast(
+            context, taskId.hashCode(), intent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+        val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+        alarmManager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, reminderTime, pending)
+    }
+
+    fun cancel(context: Context, taskId: Long) {
+        val intent = Intent(context, PlannerReminderReceiver::class.java)
+        val pending = PendingIntent.getBroadcast(
+            context, taskId.hashCode(), intent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+        (context.getSystemService(Context.ALARM_SERVICE) as AlarmManager).cancel(pending)
+    }
+}
+
+class PlannerReminderReceiver : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent?) {
+        if (Build.VERSION.SDK_INT >= 33 &&
+            ContextCompat.checkSelfPermission(context, android.Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+        ) return
+        val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        if (Build.VERSION.SDK_INT >= 26) {
+            manager.createNotificationChannel(
+                NotificationChannel(CHANNEL_ID, "Сроки уроков", NotificationManager.IMPORTANCE_DEFAULT)
+            )
+        }
+        val taskId = intent?.getLongExtra("task_id", 0L) ?: 0L
+        val openApp = PendingIntent.getActivity(
+            context, taskId.hashCode(),
+            Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+        val notification = NotificationCompat.Builder(context, CHANNEL_ID)
+            .setSmallIcon(R.drawable.ic_notification_study)
+            .setContentTitle("Сегодня запланирован урок")
+            .setContentText(intent?.getStringExtra("task_title") ?: "Проверь свой учебный план")
+            .setContentIntent(openApp)
+            .setAutoCancel(true)
+            .setPriority(NotificationCompat.PRIORITY_DEFAULT)
+            .build()
+        NotificationManagerCompat.from(context).notify(taskId.hashCode(), notification)
+    }
+}
