@@ -147,6 +147,13 @@ object AppUpdateManager {
         prefs.edit().putBoolean(KEY_PENDING_INSTALL, true).apply()
     }
 
+    fun resumePendingInstallation(context: Context) {
+        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        if (!prefs.getBoolean(KEY_PENDING_INSTALL, false)) return
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && !context.packageManager.canRequestPackageInstalls()) return
+        continueInstallation(context)
+    }
+
     fun installDownloadedUpdate(context: Context) {
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         val id = prefs.getLong(KEY_DOWNLOAD_ID, -1L)
