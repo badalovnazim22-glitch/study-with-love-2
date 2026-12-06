@@ -87,15 +87,6 @@ private data class DifficultyOption(val level: QuizDifficulty, val title: String
 
 private fun questionExplanation(subject: QuizSubject, prompt: String, answer: String): String {
     if (subject == QuizSubject.MATH) {
-        if (prompt.contains("96 ÷ 8 + 7")) {
-            return "Сначала выполни деление: 96 ÷ 8 = 12. Затем прибавь 7: получится $answer."
-        }
-        if (prompt.contains("2/5 от 150")) {
-            return "Найди одну пятую: 150 ÷ 5 = 30. Умножь на 2 — получится $answer."
-        }
-        if (prompt.contains("3/4 от 40")) {
-            return "Раздели 40 на 4, затем умножь на 3: 10 × 3 = $answer."
-        }
         Regex("""(-?\d+)\s*\+\s*(-?\d+)""").find(prompt)?.let {
             return "Сложи два числа: ${it.groupValues[1]} + ${it.groupValues[2]} = $answer."
         }
@@ -1281,7 +1272,7 @@ private fun QuizSetupScreen(
                 }
             }
         }
-        Text("ВЫБЕРИ УРОВЕНЬ", color = accent, style = MaterialTheme.typography.labelMedium,
+        Text("ВЫБЕРИ СЛОЖНОСТЬ", color = accent, style = MaterialTheme.typography.labelMedium,
             fontWeight = FontWeight.Bold)
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             listOf(
