@@ -1,13 +1,9 @@
 package com.studywithlove.app.v2.presentation.quiz
 
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
@@ -590,47 +586,61 @@ fun QuizScreen(onResultScreenChange: (Boolean) -> Unit = {}, onModePickerScreenC
     }
 
     if (!quizStarted) {
-        if (!subjectSelected) {
-            QuizLandingScreen(
-                mathRecord = mathRecord,
-                englishRecord = englishRecord,
-                recentHistory = recentQuizHistory,
-                onBack = onExit,
-                onChooseSubject = {
-                    subjectName = it.name
-                    subjectSelected = true
-                    showMathModePicker = true
-                    reviewMode = false
-                    modeName = QuizMode.CLASSIC.name
-                }
-            )
-        } else if (showMathModePicker) {
-            QuizModeSelectionScreen(
-                onBack = { subjectSelected = false; showMathModePicker = false },
-                subjectExperience = subjectExperience,
-                subjectRecord = if (subject == QuizSubject.MATH) mathRecord else englishRecord,
-                dailyCompleted = dailyCompleted,
-                onChooseMode = {
-                    if (it != QuizMode.DAILY || !dailyCompleted) {
-                        modeName = it.name
-                        timedMode = true
-                        showMathModePicker = false
+        AnimatedContent(
+            targetState = when {
+                !subjectSelected -> "landing"
+                showMathModePicker -> "mode"
+                else -> "difficulty"
+            },
+            transitionSpec = {
+                (fadeIn(tween(260)) + slideInVertically(
+                    initialOffsetY = { it / 12 },
+                    animationSpec = tween(320, easing = FastOutSlowInEasing)
+                )) togetherWith (fadeOut(tween(180)) + slideOutVertically(
+                    targetOffsetY = { -it / 16 },
+                    animationSpec = tween(180)
+                ))
+            },
+            label = "quiz-selection-navigation"
+        ) { screen ->
+            when (screen) {
+                "landing" -> QuizLandingScreen(
+                    mathRecord = mathRecord,
+                    englishRecord = englishRecord,
+                    recentHistory = recentQuizHistory,
+                    onBack = onExit,
+                    onChooseSubject = {
+                        subjectName = it.name
+                        subjectSelected = true
+                        showMathModePicker = true
+                        reviewMode = false
+                        modeName = QuizMode.CLASSIC.name
                     }
-                }
-            )
-        } else {
-            QuizSetupScreen(
-                subject = subject,
-                mistakeCount = if (subject == QuizSubject.MATH) mathMistakes.size else englishMistakes.size,
-                onRepeatMistakes = { startMistakeReview(subject) },
-                onBack = { showMathModePicker = true },
-                selectedMode = mode,
-                onChooseDifficulty = {
-                    difficultyName = it.name
-                    quizStarted = true
-                    restart()
-                }
-            )
+                )
+                "mode" -> QuizModeSelectionScreen(
+                    onBack = { subjectSelected = false; showMathModePicker = false },
+                    subjectExperience = subjectExperience,
+                    subjectRecord = if (subject == QuizSubject.MATH) mathRecord else englishRecord,
+                    dailyCompleted = dailyCompleted,
+                    mistakeCount = if (subject == QuizSubject.MATH) mathMistakes.size else englishMistakes.size,
+                    onRepeatMistakes = { startMistakeReview(subject) },
+                    onChooseMode = {
+                        if (it != QuizMode.DAILY || !dailyCompleted) {
+                            modeName = it.name
+                            timedMode = true
+                            showMathModePicker = false
+                        }
+                    }
+                )
+                else -> QuizSetupScreen(
+                    onBack = { showMathModePicker = true },
+                    onChooseDifficulty = {
+                        difficultyName = it.name
+                        quizStarted = true
+                        restart()
+                    }
+                )
+            }
         }
     } else if (finished) {
         QuizResultScreen(
@@ -1131,9 +1141,10 @@ private fun QuizModeSelectionScreen(
     subjectExperience: Int,
     subjectRecord: Int,
     dailyCompleted: Boolean,
+    mistakeCount: Int,
+    onRepeatMistakes: () -> Unit,
     onChooseMode: (QuizMode) -> Unit
 ) {
-    val modes = QuizMode.values().filter { it != QuizMode.REVIEW }
     val colors = listOf(
         listOf(Color(0xFF5478F5), Color(0xFF7895FF)),
         listOf(Color(0xFF8A61E8), Color(0xFFB18BFF)),
@@ -1152,8 +1163,8 @@ private fun QuizModeSelectionScreen(
                     )
                 )
             )
-            .padding(horizontal = 18.dp, vertical = 18.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp)
+            .padding(horizontal = 18.dp, vertical = 14.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -1172,47 +1183,51 @@ private fun QuizModeSelectionScreen(
         }
         Card(
             modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(28.dp),
+            shape = RoundedCornerShape(22.dp),
             colors = CardDefaults.cardColors(containerColor = Color(0xFF563A91))
         ) {
             Column(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 18.dp),
-                verticalArrangement = Arrangement.spacedBy(11.dp)
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 11.dp),
+                verticalArrangement = Arrangement.spacedBy(7.dp)
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                        Text("ЛИЧНЫЙ РЕКОРД", color = Color.White.copy(alpha = 0.88f),
-                            style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                        Text("ЛИЧНЫЙ РЕКОРД", color = Color.White.copy(alpha = 0.84f),
+                            style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
                         Text("$subjectRecord очков", color = Color.White,
-                            style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.ExtraBold)
+                            fontSize = 23.sp, fontWeight = FontWeight.ExtraBold)
                     }
-                    Text("🏆", style = MaterialTheme.typography.displayMedium)
+                    Text("🏆", fontSize = 27.sp)
                 }
-                Text("УРОВЕНЬ ${1 + subjectExperience / 250} · $subjectExperience XP",
-                    color = Color.White, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("УРОВЕНЬ ${1 + subjectExperience / 250} · $subjectExperience XP",
+                        modifier = Modifier.weight(1f), color = Color.White,
+                        style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
+                    Text("${listOf(subjectExperience >= 250, subjectExperience >= 750, subjectRecord >= 100).count { it }} / 3",
+                        color = Color.White.copy(alpha = 0.88f), style = MaterialTheme.typography.labelSmall)
+                }
                 LinearProgressIndicator(
                     progress = (subjectExperience % 250) / 250f,
-                    modifier = Modifier.fillMaxWidth().height(8.dp),
+                    modifier = Modifier.fillMaxWidth().height(5.dp),
                     color = Color(0xFFB69AFF),
                     trackColor = Color(0xFF30204F)
                 )
-                val achievementCount = listOf(
-                    subjectExperience >= 250,
-                    subjectExperience >= 750,
-                    subjectRecord >= 100
-                ).count { it }
-                Text("Достижения предмета: $achievementCount / 3",
-                    color = Color.White.copy(alpha = 0.9f), style = MaterialTheme.typography.bodyLarge)
-                Text("Выбери режим, чтобы продолжить",
-                    color = Color.White.copy(alpha = 0.9f), style = MaterialTheme.typography.bodyLarge)
             }
+        }
+        Button(
+            onClick = onRepeatMistakes,
+            enabled = mistakeCount > 0,
+            modifier = Modifier.fillMaxWidth().height(46.dp),
+            shape = RoundedCornerShape(15.dp)
+        ) {
+            Text(if (mistakeCount > 0) "↻  Повторить ошибки · $mistakeCount" else "Повторить ошибки · пока нет ошибок")
         }
         Column(
             modifier = Modifier.fillMaxWidth()
                 .weight(1f)
                 .verticalScroll(rememberScrollState())
-                .padding(top = 4.dp, bottom = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+                .padding(top = 2.dp, bottom = 10.dp),
+            verticalArrangement = Arrangement.spacedBy(11.dp)
         ) {
             Text(
                 "БЫСТРЫЙ СТАРТ",
@@ -1231,7 +1246,7 @@ private fun QuizModeSelectionScreen(
             }
             Text(
                 "ИСПЫТАНИЯ",
-                modifier = Modifier.padding(start = 4.dp, top = 6.dp),
+                modifier = Modifier.padding(start = 4.dp, top = 4.dp),
                 color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.68f),
                 style = MaterialTheme.typography.labelLarge,
                 fontWeight = FontWeight.Bold,
@@ -1248,7 +1263,6 @@ private fun QuizModeSelectionScreen(
         }
     }
 }
-
 
 @Composable
 private fun QuizModeCard(
@@ -1272,20 +1286,9 @@ private fun QuizModeCard(
             scaleIn(initialScale = 0.82f, animationSpec = tween(480, easing = FastOutSlowInEasing)) +
             slideInVertically(initialOffsetY = { it / 5 }, animationSpec = tween(480))
     ) {
-        val floatPhase = rememberInfiniteTransition(label = "mode-float-$index")
-        val floatY by floatPhase.animateFloat(
-            initialValue = 0f,
-            targetValue = -5f,
-            animationSpec = infiniteRepeatable(
-                animation = tween(1900 + index * 140, easing = FastOutSlowInEasing),
-                repeatMode = RepeatMode.Reverse
-            ),
-            label = "mode-float-offset-$index"
-        )
         Surface(
             modifier = Modifier.fillMaxWidth()
-                .height(if (compact) 132.dp else 140.dp)
-                .graphicsLayer { translationY = floatY },
+                .height(if (compact) 132.dp else 140.dp),
             shape = RoundedCornerShape(24.dp),
             color = Color.Transparent,
             shadowElevation = if (disabled) 1.dp else 7.dp,
@@ -1360,92 +1363,112 @@ private fun QuizModeCard(
 
 @Composable
 private fun QuizSetupScreen(
-    subject: QuizSubject,
-    mistakeCount: Int,
-    onRepeatMistakes: () -> Unit,
     onBack: () -> Unit,
-    selectedMode: QuizMode,
     onChooseDifficulty: (QuizDifficulty) -> Unit
 ) {
     val accent = MaterialTheme.colorScheme.primary
+    val options = listOf(
+        DifficultyOption(QuizDifficulty.EASY, "Лёгкий", "15 секунд на вопрос", "🌱"),
+        DifficultyOption(QuizDifficulty.MEDIUM, "Средний", "9 секунд на вопрос", "⚡"),
+        DifficultyOption(QuizDifficulty.HARD, "Продвинутый", "5 секунд на вопрос", "🔥")
+    )
     Column(
-        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())
-            .padding(horizontal = 8.dp, vertical = 8.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp)
+        modifier = Modifier.fillMaxSize()
+            .background(
+                Brush.verticalGradient(
+                    listOf(
+                        MaterialTheme.colorScheme.background,
+                        MaterialTheme.colorScheme.primary.copy(alpha = 0.08f),
+                        MaterialTheme.colorScheme.background
+                    )
+                )
+            )
+            .padding(horizontal = 18.dp, vertical = 12.dp)
     ) {
         Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onBack) {
-                Icon(Icons.Rounded.ArrowBack, contentDescription = "Назад")
+                Icon(Icons.Rounded.ArrowBack, contentDescription = "Назад",
+                    tint = MaterialTheme.colorScheme.onBackground)
             }
-            Spacer(Modifier.width(8.dp))
-            Text(if (subject == QuizSubject.MATH) "Математика" else "Английский",
-                style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.primary)
+            Text(
+                "Выберите сложность",
+                style = MaterialTheme.typography.headlineSmall,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onBackground
+            )
         }
-        Surface(
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(18.dp),
-            color = MaterialTheme.colorScheme.primaryContainer
+        Column(
+            modifier = Modifier.fillMaxWidth()
+                .weight(1f)
+                .verticalScroll(rememberScrollState())
+                .padding(top = 10.dp, bottom = 18.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(selectedMode.icon, style = MaterialTheme.typography.headlineSmall)
-                Spacer(Modifier.width(12.dp))
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text(selectedMode.title, color = MaterialTheme.colorScheme.onPrimaryContainer,
-                        fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
-                    Text(selectedMode.subtitle, color = MaterialTheme.colorScheme.onPrimaryContainer,
-                        style = MaterialTheme.typography.bodySmall)
+            options.forEachIndexed { index, option ->
+                var visible by remember(option.level) { mutableStateOf(false) }
+                LaunchedEffect(option.level) {
+                    delay(index * 110L)
+                    visible = true
                 }
-                TextButton(onClick = onBack) { Text("Изменить") }
-            }
-        }
-        Text("ВЫБЕРИ СЛОЖНОСТЬ", color = accent, style = MaterialTheme.typography.labelMedium,
-            fontWeight = FontWeight.Bold)
-        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            listOf(
-                DifficultyOption(QuizDifficulty.EASY, "Лёгкий", "15 сек.", "🌱"),
-                DifficultyOption(QuizDifficulty.MEDIUM, "Средний", "9 сек.", "⚡"),
-                DifficultyOption(QuizDifficulty.HARD, "Продвинутый", "5 сек.", "🔥")
-            ).forEach { (level, title, time, icon) ->
-                Card(
-                    modifier = Modifier.fillMaxWidth().height(82.dp).clickable { onChooseDifficulty(level) },
-                    shape = RoundedCornerShape(18.dp),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+                AnimatedVisibility(
+                    visible = visible,
+                    enter = fadeIn(tween(300)) +
+                        scaleIn(initialScale = 0.94f, animationSpec = tween(340)) +
+                        slideInVertically(initialOffsetY = { it / 7 }, animationSpec = tween(340))
                 ) {
-                    Row(
-                        modifier = Modifier.fillMaxSize().padding(horizontal = 14.dp, vertical = 10.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(13.dp)
+                    Card(
+                        modifier = Modifier.fillMaxWidth().height(154.dp)
+                            .clickable { onChooseDifficulty(option.level) },
+                        shape = RoundedCornerShape(26.dp),
+                        colors = CardDefaults.cardColors(
+                            containerColor = when (option.level) {
+                                QuizDifficulty.EASY -> Color(0xFFE6F5E9)
+                                QuizDifficulty.MEDIUM -> Color(0xFFFFF1D9)
+                                QuizDifficulty.HARD -> Color(0xFFFBE4E6)
+                            }
+                        ),
+                        elevation = CardDefaults.cardElevation(defaultElevation = 3.dp)
                     ) {
-                        Surface(shape = RoundedCornerShape(13.dp),
-                            color = MaterialTheme.colorScheme.primaryContainer) {
-                            Text(icon, modifier = Modifier.padding(10.dp),
-                                style = MaterialTheme.typography.titleLarge)
+                        Row(
+                            modifier = Modifier.fillMaxSize().padding(horizontal = 22.dp, vertical = 18.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(18.dp)
+                        ) {
+                            Surface(
+                                shape = RoundedCornerShape(22.dp),
+                                color = Color.White.copy(alpha = 0.78f)
+                            ) {
+                                Text(option.icon, modifier = Modifier.padding(18.dp), fontSize = 36.sp)
+                            }
+                            Column(
+                                modifier = Modifier.weight(1f),
+                                verticalArrangement = Arrangement.spacedBy(7.dp)
+                            ) {
+                                Text(option.title, color = Color(0xFF252525),
+                                    fontSize = 23.sp, fontWeight = FontWeight.ExtraBold)
+                                Text(option.time, color = Color(0xFF555555),
+                                    style = MaterialTheme.typography.bodyMedium)
+                                Text(
+                                    when (option.level) {
+                                        QuizDifficulty.EASY -> "+5 очков за ответ"
+                                        QuizDifficulty.MEDIUM -> "+10 очков за ответ"
+                                        QuizDifficulty.HARD -> "+20 очков за ответ"
+                                    },
+                                    color = Color(0xFF49405F),
+                                    style = MaterialTheme.typography.labelLarge,
+                                    fontWeight = FontWeight.Bold
+                                )
+                            }
+                            Icon(
+                                imageVector = Icons.Rounded.ArrowBack,
+                                contentDescription = null,
+                                modifier = Modifier.size(22.dp).scale(0.72f),
+                                tint = Color(0xFF51456B)
+                            )
                         }
-                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                            Text(title, color = MaterialTheme.colorScheme.onSurface,
-                                fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
-                            Text(if (selectedMode == QuizMode.SPEED) "60 секунд на весь раунд" else time,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                style = MaterialTheme.typography.bodySmall)
-                        }
-                        Text(when (level) {
-                            QuizDifficulty.EASY -> "+5 очков"
-                            QuizDifficulty.MEDIUM -> "+10 очков"
-                            QuizDifficulty.HARD -> "+20 очков"
-                        }, color = accent, fontWeight = FontWeight.Bold,
-                            style = MaterialTheme.typography.labelLarge)
                     }
                 }
             }
-        if (mistakeCount > 0) {
-            TextButton(onClick = onRepeatMistakes, modifier = Modifier.fillMaxWidth()) {
-                Text("↻  Повторить ошибки · $mistakeCount")
-            }
-        }
         }
     }
 }
