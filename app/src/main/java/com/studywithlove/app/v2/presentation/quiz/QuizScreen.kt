@@ -529,7 +529,7 @@ fun QuizScreen(onResultScreenChange: (Boolean) -> Unit = {}, onModePickerScreenC
                 onChooseSubject = {
                     subjectName = it.name
                     subjectSelected = true
-                    showMathModePicker = it == QuizSubject.MATH
+                    showMathModePicker = true
                     reviewMode = false
                     modeName = QuizMode.CLASSIC.name
                 }
@@ -539,7 +539,7 @@ fun QuizScreen(onResultScreenChange: (Boolean) -> Unit = {}, onModePickerScreenC
                 onBack = { subjectSelected = false; showMathModePicker = false },
                 onChooseMode = {
                     modeName = it.name
-                    if (it == QuizMode.SPEED) timedMode = true
+                    timedMode = true
                     showMathModePicker = false
                 }
             )
@@ -548,7 +548,6 @@ fun QuizScreen(onResultScreenChange: (Boolean) -> Unit = {}, onModePickerScreenC
                 subject = subject,
                 bestScore = bestScore,
                 subjectExperience = subjectExperience,
-                timedMode = timedMode,
                 mistakeCount = if (subject == QuizSubject.MATH) mathMistakes.size else englishMistakes.size,
                 onRepeatMistakes = { startMistakeReview(subject) },
                 onBack = {
@@ -558,9 +557,8 @@ fun QuizScreen(onResultScreenChange: (Boolean) -> Unit = {}, onModePickerScreenC
                 selectedMode = mode,
                 onModeChange = {
                     modeName = it.name
-                    if (it == QuizMode.SPEED) timedMode = true
+                    timedMode = true
                 },
-                onTimedModeChange = { timedMode = it },
                 onChooseDifficulty = {
                     difficultyName = it.name
                     quizStarted = true
@@ -1126,13 +1124,10 @@ private fun QuizSetupScreen(
     subject: QuizSubject,
     bestScore: Int,
     subjectExperience: Int,
-    timedMode: Boolean,
     mistakeCount: Int,
     onRepeatMistakes: () -> Unit,
     onBack: () -> Unit,
     selectedMode: QuizMode,
-    onModeChange: (QuizMode) -> Unit,
-    onTimedModeChange: (Boolean) -> Unit,
     onChooseDifficulty: (QuizDifficulty) -> Unit
 ) {
     val accent = MaterialTheme.colorScheme.primary
@@ -1179,99 +1174,6 @@ private fun QuizSetupScreen(
                     style = MaterialTheme.typography.bodySmall)
             }
         }
-        if (subject == QuizSubject.ENGLISH) {
-            Text("ИГРОВОЙ РЕЖИМ", color = accent, style = MaterialTheme.typography.labelMedium,
-                fontWeight = FontWeight.Bold)
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                QuizMode.values().filter { it != QuizMode.REVIEW }.forEach { option ->
-                    val active = selectedMode == option
-                    Surface(
-                        modifier = Modifier.fillMaxWidth().clickable { onModeChange(option) },
-                        shape = RoundedCornerShape(16.dp),
-                        color = if (active) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface,
-                        border = if (active) androidx.compose.foundation.BorderStroke(1.dp, accent) else null
-                    ) {
-                        Row(Modifier.padding(13.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Text(option.icon, style = MaterialTheme.typography.titleLarge)
-                            Spacer(Modifier.width(12.dp))
-                            Column(Modifier.weight(1f)) {
-                                Text(option.title, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
-                                Text(option.subtitle, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
-                            }
-                            if (active) Text("✓", color = accent, fontWeight = FontWeight.Bold)
-                        }
-                    }
-                }
-            }
-        }
-        if (selectedMode == QuizMode.SPEED) {
-            Surface(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(16.dp),
-                color = MaterialTheme.colorScheme.primaryContainer
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth().padding(14.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text("⏱️", style = MaterialTheme.typography.titleLarge)
-                    Spacer(Modifier.width(10.dp))
-                    Text(
-                        "В режиме «Скорость» на весь раунд даётся 60 секунд.",
-                        color = MaterialTheme.colorScheme.onPrimaryContainer,
-                        style = MaterialTheme.typography.bodyMedium,
-                        fontWeight = FontWeight.SemiBold
-                    )
-                }
-            }
-        } else {
-            if (subject == QuizSubject.MATH) {
-            Surface(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(18.dp),
-                color = MaterialTheme.colorScheme.primaryContainer
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(selectedMode.icon, style = MaterialTheme.typography.headlineSmall)
-                    Spacer(Modifier.width(12.dp))
-                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        Text(selectedMode.title, color = MaterialTheme.colorScheme.onPrimaryContainer,
-                            fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
-                        Text(selectedMode.subtitle, color = MaterialTheme.colorScheme.onPrimaryContainer,
-                            style = MaterialTheme.typography.bodySmall)
-                    }
-                    TextButton(onClick = onBack) { Text("Изменить") }
-                }
-            }
-        }
-        Text("РЕЖИМ ТАЙМЕРА", color = accent, style = MaterialTheme.typography.labelMedium,
-                fontWeight = FontWeight.Bold)
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                listOf(true to "С таймером", false to "Без времени").forEach { (timed, label) ->
-                    val selected = timedMode == timed
-                    Surface(
-                        modifier = Modifier.weight(1f).clickable { onTimedModeChange(timed) },
-                        shape = RoundedCornerShape(16.dp),
-                        color = if (selected) MaterialTheme.colorScheme.primaryContainer
-                            else MaterialTheme.colorScheme.surfaceVariant,
-                        border = if (selected) androidx.compose.foundation.BorderStroke(1.dp, accent) else null
-                    ) {
-                        Row(Modifier.padding(vertical = 9.dp, horizontal = 10.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.Center) {
-                            Text(if (timed) "◷" else "∞", style = MaterialTheme.typography.titleMedium,
-                                color = if (selected) accent else MaterialTheme.colorScheme.onSurfaceVariant)
-                            Spacer(Modifier.width(7.dp))
-                            Text(label, color = if (selected) accent else MaterialTheme.colorScheme.onSurfaceVariant,
-                                fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.labelMedium)
-                        }
-                    }
-                }
-            }
-        }
         Text("ВЫБЕРИ СЛОЖНОСТЬ", color = accent, style = MaterialTheme.typography.labelMedium,
             fontWeight = FontWeight.Bold)
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -1298,7 +1200,7 @@ private fun QuizSetupScreen(
                         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                             Text(title, color = MaterialTheme.colorScheme.onSurface,
                                 fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
-                            Text(if (timedMode) time else "Без таймера",
+                            Text(if (selectedMode == QuizMode.SPEED) "60 секунд на весь раунд" else time,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 style = MaterialTheme.typography.bodySmall)
                         }
