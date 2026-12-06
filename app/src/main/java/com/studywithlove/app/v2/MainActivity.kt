@@ -99,7 +99,16 @@ private fun StudyWithLoveApp() {
                         Text("Настройки", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                     }
                     androidx.compose.foundation.layout.Spacer(Modifier.height(16.dp))
-                    SettingsScreen(darkTheme = darkTheme, onDarkThemeChange = { enabled -> coroutineScope.launch { settingsStore.setDarkTheme(enabled) } })
+                    SettingsScreen(
+                        darkTheme = darkTheme,
+                        onDarkThemeChange = { enabled -> coroutineScope.launch { settingsStore.setDarkTheme(enabled) } },
+                        studyReminders = settingsStore.studyReminders.collectAsState(initial = false).value,
+                        onStudyRemindersChange = { enabled -> coroutineScope.launch { settingsStore.setStudyReminders(enabled) } },
+                        hapticsEnabled = settingsStore.hapticsEnabled.collectAsState(initial = true).value,
+                        onHapticsChange = { enabled -> coroutineScope.launch { settingsStore.setHapticsEnabled(enabled) } },
+                        soundEffectsEnabled = settingsStore.soundEffectsEnabled.collectAsState(initial = true).value,
+                        onSoundEffectsChange = { enabled -> coroutineScope.launch { settingsStore.setSoundEffectsEnabled(enabled) } }
+                    )
                 }
             } else if (selectedModule == null) {
                 HomeScreen(
