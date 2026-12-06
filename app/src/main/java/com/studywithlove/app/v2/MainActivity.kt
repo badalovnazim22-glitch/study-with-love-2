@@ -1,6 +1,27 @@
 package com.studywithlove.app.v2
 
 import android.os.Bundle
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
+import androidx.compose.animation.core.animateColorAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.draw.scale
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.Role
 import android.app.TimePickerDialog
 import android.os.Build
 import android.content.pm.PackageManager
@@ -45,8 +66,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -56,7 +75,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -99,14 +117,38 @@ private fun StudyWithLoveApp() {
     val darkTheme by settingsStore.darkTheme.collectAsState(initial = true)
     val defaultSessionMinutes by settingsStore.defaultSessionMinutes.collectAsState(initial = 25)
     val selectedModule = StudyModule.entries.firstOrNull { it.name == selectedModuleName }
+    val destinationKey = when {
+        settingsOpen -> "settings"
+        selectedModuleName != null -> selectedModuleName!!
+        else -> "home"
+    }
 
     BackHandler(enabled = settingsOpen || selectedModule != null) {
         if (settingsOpen) settingsOpen = false else selectedModuleName = null
     }
 
     Column(modifier = Modifier.fillMaxSize()) {
-        androidx.compose.foundation.layout.Box(modifier = Modifier.weight(1f)) {
-            if (settingsOpen) {
+        AnimatedContent(
+            targetState = destinationKey,
+            modifier = Modifier.weight(1f).fillMaxWidth(),
+            transitionSpec = {
+                (fadeIn(animationSpec = tween(190)) +
+                    slideInVertically(
+                        initialOffsetY = { height -> height / 22 },
+                        animationSpec = tween(230)
+                    )) togetherWith
+                    (fadeOut(animationSpec = tween(140)) +
+                        slideOutVertically(
+                            targetOffsetY = { height -> -height / 28 },
+                            animationSpec = tween(180)
+                        ))
+            },
+            contentAlignment = Alignment.TopStart,
+            label = "screen-transition"
+        ) { destination ->
+            saveableStateHolder.SaveableStateProvider(key = destination) {
+                when (destination) {
+                    "settings" -> {
                 Column(modifier = Modifier.fillMaxSize().padding(horizontal = 22.dp, vertical = 18.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         IconButton(onClick = { settingsOpen = false }) { Icon(Icons.Rounded.ArrowBack, contentDescription = "Назад") }
@@ -175,72 +217,110 @@ private fun StudyWithLoveApp() {
                         }
                     )
                 }
-            } else if (selectedModule == null) {
-                HomeScreen(
-                    onModuleClick = { selectedModuleName = it.name },
-                    completedSessions = completedSessions,
-                    onSettingsClick = { settingsOpen = true }
-                )
-            } else {
-                saveableStateHolder.SaveableStateProvider(key = selectedModule.name) {
-                    ModuleDestination(
-                        module = selectedModule,
-                        onBack = { selectedModuleName = null },
+                    }
+                    "home" -> HomeScreen(
+                        onModuleClick = { selectedModuleName = it.name },
                         completedSessions = completedSessions,
-                        defaultSessionMinutes = defaultSessionMinutes,
-                        onSessionCompleted = { coroutineScope.launch { statsStore.recordCompletedSession() } }
+                        onSettingsClick = { settingsOpen = true }
                     )
+                    else -> {
+                        val destinationModule = StudyModule.entries.firstOrNull { it.name == destination }
+                        if (destinationModule != null) {
+                            ModuleDestination(
+                                module = destinationModule,
+                                onBack = { selectedModuleName = null },
+                                completedSessions = completedSessions,
+                                defaultSessionMinutes = defaultSessionMinutes,
+                                onSessionCompleted = {
+                                    coroutineScope.launch { statsStore.recordCompletedSession() }
+                                }
+                            )
+                        }
+                    }
                 }
             }
         }
-        Surface(
-            modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
-            shape = RoundedCornerShape(36.dp),
-            color = MaterialTheme.colorScheme.surface,
-            shadowElevation = 8.dp
+
+        CompactBottomBar(
+            selectedDestination = if (settingsOpen) null else selectedModuleName ?: "home",
+            onDestinationSelected = { destination ->
+                settingsOpen = false
+                selectedModuleName = if (destination == "home") null else destination
+            }
+        )
+    }
+}
+
+@Composable
+private fun CompactBottomBar(
+    selectedDestination: String?,
+    onDestinationSelected: (String) -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .navigationBarsPadding()
+            .height(54.dp)
+            .padding(horizontal = 12.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        CompactNavigationItem("home", Icons.Rounded.Home, "Главная", selectedDestination, onDestinationSelected)
+        CompactNavigationItem("STUDY", Icons.Rounded.MenuBook, "Учёба", selectedDestination, onDestinationSelected)
+        CompactNavigationItem("ACHIEVEMENTS", Icons.Rounded.TrendingUp, "Прогресс", selectedDestination, onDestinationSelected)
+        CompactNavigationItem("PLANNER", Icons.Rounded.Checklist, "План", selectedDestination, onDestinationSelected)
+        CompactNavigationItem("QUIZ", Icons.Rounded.Article, "Викторина", selectedDestination, onDestinationSelected)
+        CompactNavigationItem("ATMOSPHERE", Icons.Rounded.Headphones, "Атмосфера", selectedDestination, onDestinationSelected)
+    }
+}
+
+@Composable
+private fun CompactNavigationItem(
+    destination: String,
+    icon: ImageVector,
+    description: String,
+    selectedDestination: String?,
+    onDestinationSelected: (String) -> Unit
+) {
+    val selected = selectedDestination == destination
+    val tint by animateColorAsState(
+        targetValue = if (selected) MaterialTheme.colorScheme.primary
+        else MaterialTheme.colorScheme.onSurfaceVariant,
+        animationSpec = tween(180),
+        label = "navigation-icon-tint"
+    )
+    val iconScale by animateFloatAsState(
+        targetValue = if (selected) 1.08f else 1f,
+        animationSpec = tween(180),
+        label = "navigation-icon-scale"
+    )
+
+    Box(
+        modifier = Modifier
+            .weight(1f)
+            .fillMaxHeight()
+            .clickable(role = Role.Tab) { onDestinationSelected(destination) },
+        contentAlignment = Alignment.Center
+    ) {
+        AnimatedVisibility(
+            visible = selected,
+            enter = fadeIn(tween(150)) + scaleIn(initialScale = 0.72f, animationSpec = tween(180)),
+            exit = fadeOut(tween(120)) + scaleOut(targetScale = 0.82f, animationSpec = tween(120))
         ) {
-        NavigationBar(
-            containerColor = Color.Transparent,
-            contentColor = MaterialTheme.colorScheme.onSurface
-        ) {
-            NavigationBarItem(
-                selected = selectedModule == null && !settingsOpen,
-                onClick = { selectedModuleName = null },
-                icon = { Icon(Icons.Rounded.Home, contentDescription = "Главная") },
-                label = null
-            )
-            NavigationBarItem(
-                selected = selectedModule == StudyModule.STUDY,
-                onClick = { selectedModuleName = StudyModule.STUDY.name },
-                icon = { Icon(Icons.Rounded.MenuBook, contentDescription = "Учёба") },
-                label = null
-            )
-            NavigationBarItem(
-                selected = selectedModule == StudyModule.ACHIEVEMENTS,
-                onClick = { selectedModuleName = StudyModule.ACHIEVEMENTS.name },
-                icon = { Icon(Icons.Rounded.TrendingUp, contentDescription = "Прогресс") },
-                label = null
-            )
-            NavigationBarItem(
-                selected = selectedModule == StudyModule.PLANNER,
-                onClick = { selectedModuleName = StudyModule.PLANNER.name },
-                icon = { Icon(Icons.Rounded.Checklist, contentDescription = "План") },
-                label = null
-            )
-            NavigationBarItem(
-                selected = selectedModule == StudyModule.QUIZ,
-                onClick = { selectedModuleName = StudyModule.QUIZ.name },
-                icon = { Icon(Icons.Rounded.Article, contentDescription = "Викторина") },
-                label = null
-            )
-            NavigationBarItem(
-                selected = selectedModule == StudyModule.ATMOSPHERE,
-                onClick = { selectedModuleName = StudyModule.ATMOSPHERE.name },
-                icon = { Icon(Icons.Rounded.Headphones, contentDescription = "Атмосфера") },
-                label = null
+            Box(
+                modifier = Modifier
+                    .size(36.dp)
+                    .background(
+                        color = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f),
+                        shape = CircleShape
+                    )
             )
         }
-        }
+        Icon(
+            imageVector = icon,
+            contentDescription = description,
+            tint = tint,
+            modifier = Modifier.size(22.dp).scale(iconScale)
+        )
     }
 }
 
