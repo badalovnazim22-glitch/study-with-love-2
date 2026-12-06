@@ -62,7 +62,7 @@ fun SettingsScreen(
         SettingsCard {
             SettingSwitch(
                 title = "Напоминания о занятиях",
-                subtitle = "Сохранить предпочтение для будущего расписания уведомлений",
+                subtitle = "Сохранить желание получать напоминания; расписание уведомлений будет добавлено отдельно",
                 checked = studyReminders,
                 onCheckedChange = onStudyRemindersChange
             )
