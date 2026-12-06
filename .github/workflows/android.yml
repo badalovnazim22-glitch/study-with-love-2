@@ -22,6 +22,15 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v5
 
+      - name: Verify standalone package ID
+        shell: bash
+        run: |
+          grep -F 'applicationId = "com.studywithlove.app.v2"' app/build.gradle.kts
+          if grep -F 'applicationId = "com.studywithlove.app"' app/build.gradle.kts; then
+            echo "::error::Study with Love 2 must not share the Study with Love 3 application ID."
+            exit 1
+          fi
+
       - name: Set up JDK 17
         uses: actions/setup-java@v5
         with:
