@@ -49,6 +49,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -106,7 +107,7 @@ class MainActivity : ComponentActivity() {
         setContent {
             val context = LocalContext.current
             val settingsStore = remember(context) { SettingsStore(context) }
-            val darkTheme by settingsStore.darkTheme.collectAsState(initial = true)
+            val darkTheme by settingsStore.darkTheme.collectAsState(initial = isSystemInDarkTheme())
             SideEffect {
                 val systemBarColor = if (darkTheme) android.graphics.Color.rgb(9, 11, 18) else android.graphics.Color.rgb(247, 246, 252)
                 window.statusBarColor = android.graphics.Color.TRANSPARENT
