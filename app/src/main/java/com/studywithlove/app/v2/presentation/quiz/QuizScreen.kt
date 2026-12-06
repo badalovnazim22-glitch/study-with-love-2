@@ -156,12 +156,12 @@ fun QuizScreen() {
     // every recomposition caused by the countdown and answer selection.
     val mathRecordFlow = remember(dashboardViewModel) {
         kotlinx.coroutines.flow.combine(
-            listOf("EASY", "MEDIUM", "HARD").map { recordStore.bestScore("MATH", it) }
+            listOf("EASY", "MEDIUM", "HARD").map { dashboardViewModel.bestScore("MATH", it) }
         ) { values -> values.maxOrNull() ?: 0 }
     }
-    val englishRecordFlow = remember(recordStore) {
+    val englishRecordFlow = remember(dashboardViewModel) {
         kotlinx.coroutines.flow.combine(
-            listOf("EASY", "MEDIUM", "HARD").map { recordStore.bestScore("ENGLISH", it) }
+            listOf("EASY", "MEDIUM", "HARD").map { dashboardViewModel.bestScore("ENGLISH", it) }
         ) { values -> values.maxOrNull() ?: 0 }
     }
     val mathRecord by mathRecordFlow.collectAsState(initial = 0)
