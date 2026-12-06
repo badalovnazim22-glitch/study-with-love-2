@@ -43,6 +43,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -95,46 +96,53 @@ private fun StudyWithLoveApp() {
                 )
             }
         }
+        Surface(
+            modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
+            shape = RoundedCornerShape(36.dp),
+            color = MaterialTheme.colorScheme.surface,
+            shadowElevation = 8.dp
+        ) {
         NavigationBar(
-            containerColor = MaterialTheme.colorScheme.surface,
+            containerColor = Color.Transparent,
             contentColor = MaterialTheme.colorScheme.onSurface
         ) {
             NavigationBarItem(
                 selected = selectedModule == null,
                 onClick = { selectedModuleName = null },
                 icon = { Icon(Icons.Rounded.Home, contentDescription = "Главная") },
-                label = { Text("Главная") }
+                label = null
             )
             NavigationBarItem(
                 selected = selectedModule == StudyModule.STUDY,
                 onClick = { selectedModuleName = StudyModule.STUDY.name },
                 icon = { Icon(Icons.Rounded.MenuBook, contentDescription = "Учёба") },
-                label = { Text("Учёба") }
+                label = null
             )
             NavigationBarItem(
                 selected = selectedModule == StudyModule.ACHIEVEMENTS,
                 onClick = { selectedModuleName = StudyModule.ACHIEVEMENTS.name },
                 icon = { Icon(Icons.Rounded.TrendingUp, contentDescription = "Прогресс") },
-                label = { Text("Прогресс") }
+                label = null
             )
             NavigationBarItem(
                 selected = selectedModule == StudyModule.PLANNER,
                 onClick = { selectedModuleName = StudyModule.PLANNER.name },
                 icon = { Icon(Icons.Rounded.Checklist, contentDescription = "План") },
-                label = { Text("План") }
+                label = null
             )
             NavigationBarItem(
                 selected = selectedModule == StudyModule.QUIZ,
                 onClick = { selectedModuleName = StudyModule.QUIZ.name },
                 icon = { Icon(Icons.Rounded.Article, contentDescription = "Викторина") },
-                label = { Text("Викторина") }
+                label = null
             )
             NavigationBarItem(
                 selected = selectedModule == StudyModule.ATMOSPHERE,
                 onClick = { selectedModuleName = StudyModule.ATMOSPHERE.name },
                 icon = { Icon(Icons.Rounded.Headphones, contentDescription = "Атмосфера") },
-                label = { Text("Атмосфера") }
+                label = null
             )
+        }
         }
     }
 }
