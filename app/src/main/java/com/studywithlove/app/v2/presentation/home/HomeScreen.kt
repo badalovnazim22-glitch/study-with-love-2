@@ -33,24 +33,19 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.studywithlove.app.v2.domain.study.StudyModule
 import com.studywithlove.app.v2.domain.study.StudyModuleCatalog
-import com.studywithlove.app.v2.ui.theme.IceBlue
-import com.studywithlove.app.v2.ui.theme.SurfaceDark
-import com.studywithlove.app.v2.ui.theme.SurfaceElevated
-import com.studywithlove.app.v2.ui.theme.TextSecondary
-import com.studywithlove.app.v2.ui.theme.Violet
 
 @Composable
 fun HomeScreen(onModuleClick: (StudyModule) -> Unit = {}, completedSessions: Int = 0, onSettingsClick: () -> Unit = {}) {
+    val colors = MaterialTheme.colorScheme
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
+            .background(colors.background)
             .verticalScroll(rememberScrollState())
             .padding(horizontal = 22.dp, vertical = 20.dp)
     ) {
@@ -59,19 +54,19 @@ fun HomeScreen(onModuleClick: (StudyModule) -> Unit = {}, completedSessions: Int
                 modifier = Modifier.weight(1f),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text("✿", color = Violet, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+                Text("✿", color = colors.primary, fontSize = 22.sp, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.width(9.dp))
                 Text(
                     "STUDY WITH LOVE",
-                    color = IceBlue,
+                    color = colors.secondary,
                     style = MaterialTheme.typography.labelLarge,
                     letterSpacing = 2.sp,
                     fontWeight = FontWeight.Bold
                 )
             }
-            Surface(shape = CircleShape, color = SurfaceElevated, modifier = Modifier.size(42.dp).clickable(onClick = onSettingsClick)) {
+            Surface(shape = CircleShape, color = colors.surface, modifier = Modifier.size(42.dp).clickable(onClick = onSettingsClick)) {
                 Box(contentAlignment = Alignment.Center) {
-                    Text("⚙", color = Violet, fontSize = 21.sp)
+                    Text("⚙", color = colors.primary, fontSize = 21.sp)
                 }
             }
         }
@@ -79,14 +74,14 @@ fun HomeScreen(onModuleClick: (StudyModule) -> Unit = {}, completedSessions: Int
         Spacer(Modifier.height(25.dp))
         Text(
             "Добро пожаловать!",
-            color = MaterialTheme.colorScheme.onBackground,
+            color = colors.onBackground,
             style = MaterialTheme.typography.headlineMedium,
             fontWeight = FontWeight.Bold
         )
         Spacer(Modifier.height(6.dp))
         Text(
             "Начни с малого и двигайся к своей цели в удобном темпе.",
-            color = TextSecondary,
+            color = colors.onSurfaceVariant,
             style = MaterialTheme.typography.bodyMedium
         )
 
@@ -94,7 +89,7 @@ fun HomeScreen(onModuleClick: (StudyModule) -> Unit = {}, completedSessions: Int
         Card(
             modifier = Modifier.fillMaxWidth().clickable { onModuleClick(StudyModule.STUDY) },
             shape = RoundedCornerShape(26.dp),
-            colors = CardDefaults.cardColors(containerColor = SurfaceDark)
+            colors = CardDefaults.cardColors(containerColor = colors.surface)
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth().padding(20.dp),
@@ -103,7 +98,7 @@ fun HomeScreen(onModuleClick: (StudyModule) -> Unit = {}, completedSessions: Int
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         "ТВОЙ ПРОГРЕСС",
-                        color = IceBlue,
+                        color = colors.secondary,
                         style = MaterialTheme.typography.labelMedium,
                         letterSpacing = 1.2.sp,
                         fontWeight = FontWeight.Bold
@@ -111,28 +106,28 @@ fun HomeScreen(onModuleClick: (StudyModule) -> Unit = {}, completedSessions: Int
                     Spacer(Modifier.height(10.dp))
                     Text(
                         "Учебные сессии",
-                        color = MaterialTheme.colorScheme.onSurface,
+                        color = colors.onSurface,
                         style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.Bold
                     )
                     Spacer(Modifier.height(5.dp))
                     Text(
                         "Завершено занятий: $completedSessions",
-                        color = TextSecondary,
+                        color = colors.onSurfaceVariant,
                         style = MaterialTheme.typography.bodyMedium
                     )
                     Spacer(Modifier.height(12.dp))
                     Text(
                         "Открыть таймер  ›",
-                        color = Violet,
+                        color = colors.primary,
                         fontWeight = FontWeight.SemiBold
                     )
                 }
-                Surface(shape = CircleShape, color = Violet.copy(alpha = 0.14f)) {
+                Surface(shape = CircleShape, color = colors.primary.copy(alpha = 0.12f)) {
                     Icon(
                         Icons.Rounded.Timer,
                         contentDescription = null,
-                        tint = Violet,
+                        tint = colors.primary,
                         modifier = Modifier.padding(15.dp).size(34.dp)
                     )
                 }
@@ -150,13 +145,13 @@ fun HomeScreen(onModuleClick: (StudyModule) -> Unit = {}, completedSessions: Int
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
                 "БЫСТРЫЙ ДОСТУП",
-                color = TextSecondary,
+                color = colors.onSurfaceVariant,
                 style = MaterialTheme.typography.labelLarge,
                 letterSpacing = 1.5.sp,
                 fontWeight = FontWeight.Bold,
                 modifier = Modifier.weight(1f)
             )
-            Text("Все разделы", color = IceBlue, style = MaterialTheme.typography.labelMedium)
+            Text("Все разделы", color = colors.secondary, style = MaterialTheme.typography.labelMedium)
         }
         Spacer(Modifier.height(13.dp))
 
@@ -185,7 +180,7 @@ private fun SummaryCard(emoji: String, value: String, label: String, modifier: M
     Card(
         modifier = modifier,
         shape = RoundedCornerShape(21.dp),
-        colors = CardDefaults.cardColors(containerColor = SurfaceElevated)
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
     ) {
         Column(
             modifier = Modifier.fillMaxWidth().padding(vertical = 15.dp, horizontal = 9.dp),
@@ -194,7 +189,7 @@ private fun SummaryCard(emoji: String, value: String, label: String, modifier: M
             Text(emoji, fontSize = 23.sp)
             Spacer(Modifier.height(5.dp))
             Text(value, color = MaterialTheme.colorScheme.onSurface, fontSize = 21.sp, fontWeight = FontWeight.Bold)
-            Text(label, color = TextSecondary, style = MaterialTheme.typography.labelSmall)
+            Text(label, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelSmall)
         }
     }
 }
@@ -205,37 +200,38 @@ private fun QuickAccessTile(
     modifier: Modifier = Modifier,
     onClick: () -> Unit
 ) {
+    val colors = MaterialTheme.colorScheme
     val (icon, tint) = when (module) {
-        StudyModule.QUIZ -> Icons.Rounded.Psychology to Violet
-        StudyModule.PLANNER -> Icons.Rounded.CalendarMonth to IceBlue
-        StudyModule.ACHIEVEMENTS -> Icons.Rounded.EmojiEvents to Violet
-        StudyModule.ATMOSPHERE -> Icons.Rounded.Headphones to IceBlue
-        StudyModule.STUDY -> Icons.Rounded.AutoStories to Violet
+        StudyModule.QUIZ -> Icons.Rounded.Psychology to colors.primary
+        StudyModule.PLANNER -> Icons.Rounded.CalendarMonth to colors.secondary
+        StudyModule.ACHIEVEMENTS -> Icons.Rounded.EmojiEvents to colors.primary
+        StudyModule.ATMOSPHERE -> Icons.Rounded.Headphones to colors.secondary
+        StudyModule.STUDY -> Icons.Rounded.AutoStories to colors.primary
     }
     Card(
         modifier = modifier.height(112.dp).clickable(onClick = onClick),
         shape = RoundedCornerShape(22.dp),
-        colors = CardDefaults.cardColors(containerColor = SurfaceElevated)
+        colors = CardDefaults.cardColors(containerColor = colors.surface)
     ) {
         Row(
             modifier = Modifier.fillMaxSize().padding(15.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Surface(shape = RoundedCornerShape(15.dp), color = tint.copy(alpha = 0.14f)) {
+            Surface(shape = RoundedCornerShape(15.dp), color = tint.copy(alpha = 0.12f)) {
                 Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.padding(10.dp).size(25.dp))
             }
             Spacer(Modifier.width(11.dp))
             Column {
                 Text(
                     module.title,
-                    color = MaterialTheme.colorScheme.onSurface,
+                    color = colors.onSurface,
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.SemiBold
                 )
                 Spacer(Modifier.height(3.dp))
                 Text(
                     module.shortDescription,
-                    color = TextSecondary,
+                    color = colors.onSurfaceVariant,
                     style = MaterialTheme.typography.labelSmall
                 )
             }
