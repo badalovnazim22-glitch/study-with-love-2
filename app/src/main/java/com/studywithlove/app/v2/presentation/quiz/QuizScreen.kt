@@ -13,6 +13,10 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
+import android.content.Context
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -23,6 +27,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.delay
+import kotlin.random.Random
+import com.studywithlove.app.v2.data.quiz.QuizRecordStore
 
 private enum class QuizSubject { MATH, ENGLISH }
 private enum class QuizDifficulty { EASY, MEDIUM, HARD }
@@ -88,7 +95,25 @@ fun QuizScreen() {
 
     val subject = QuizSubject.valueOf(subjectName)
     val difficulty = QuizDifficulty.valueOf(difficultyName)
-    val questions = remember(subject, difficulty) { questionsFor(subject, difficulty) }
+    val questions = remember(subject, difficulty, shuffleSeed) {
+        questionsFor(subject, difficulty).shuffled(Random(shuffleSeed)).map { item ->
+            val shuffledOptions = item.options.shuffled(Random(shuffleSeed + item.prompt.hashCode()))
+            item.copy(options = shuffledOptions, answerIndex = shuffledOptions.indexOf(item.options[item.answerIndex]))
+        }
+    }
+    val bestScore by recordStore.bestScore(subject.name, difficulty.name).collectAsState(initial = 0)
+
+    LaunchedEffect(finished, remainingSeconds) {
+        if (!finished && remainingSeconds > 0) {
+            delay(1_000)
+            remainingSeconds -= 1
+        } else if (!finished && remainingSeconds == 0) {
+            finished = true
+        }
+    }
+    LaunchedEffect(finished, score, subject, difficulty) {
+        if (finished) recordStore.saveBestScore(subject.name, difficulty.name, score)
+    }
     val question = questions[questionIndex]
 
     fun restart() {
@@ -141,7 +166,7 @@ fun QuizScreen() {
             ) {
                 Column(Modifier.padding(22.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Text("Викторина завершена", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-                    Text("Твой результат: $score из ${questions.size}", style = MaterialTheme.typography.titleLarge)
+                    Text("Твой результат: $score из ${questions.size}", style = MaterialTheme.typography.titleLarge)\n                    Text("Личный рекорд: ${maxOf(bestScore, score)} из ${questions.size}", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.SemiBold)\n                    Text(if (remainingSeconds == 0) "Время закончилось" else "Время: ${remainingSeconds} сек.")
                     Text(
                         if (score == questions.size) "Отличный результат!"
                         else "Хорошая работа. Попробуй ещё раз и улучши результат.",
@@ -151,7 +176,7 @@ fun QuizScreen() {
                 }
             }
         } else {
-            Text("Вопрос ${questionIndex + 1} из ${questions.size} · Баллы: $score", color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text("Вопрос ${questionIndex + 1} из ${questions.size} · Баллы: $score", color = MaterialTheme.colorScheme.onSurfaceVariant)\n            Text("Осталось: ${remainingSeconds} сек. · Рекорд: $bestScore", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.SemiBold)
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(24.dp),
