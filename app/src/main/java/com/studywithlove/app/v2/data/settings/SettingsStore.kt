@@ -4,10 +4,13 @@ import android.content.Context
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.preferencesDataStore
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
 private val Context.settingsDataStore by preferencesDataStore(name = "app_settings")
+
+data class ReminderSettings(val enabled: Boolean, val hour: Int, val minute: Int)
 
 class SettingsStore(private val context: Context) {
     private val darkThemeKey = booleanPreferencesKey("dark_theme")
@@ -25,6 +28,15 @@ class SettingsStore(private val context: Context) {
     val defaultSessionMinutes: Flow<Int> = context.settingsDataStore.data.map { it[defaultSessionMinutesKey] ?: 25 }
     val reminderHour: Flow<Int> = context.settingsDataStore.data.map { it[reminderHourKey] ?: 18 }
     val reminderMinute: Flow<Int> = context.settingsDataStore.data.map { it[reminderMinuteKey] ?: 0 }
+
+    suspend fun readReminderSettings(): ReminderSettings {
+        val preferences = context.settingsDataStore.data.first()
+        return ReminderSettings(
+            enabled = preferences[remindersKey] ?: false,
+            hour = preferences[reminderHourKey] ?: 18,
+            minute = preferences[reminderMinuteKey] ?: 0
+        )
+    }
 
     suspend fun setDarkTheme(enabled: Boolean) {
         context.settingsDataStore.edit { it[darkThemeKey] = enabled }
