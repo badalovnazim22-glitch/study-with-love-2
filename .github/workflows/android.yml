@@ -55,14 +55,8 @@ jobs:
       - name: Install Android platform
         run: sdkmanager "platforms;android-36" "build-tools;36.0.0"
 
-      - name: Run unit tests
-        run: gradle :app:testDebugUnitTest
-
-      - name: Run Android Lint
-        run: gradle :app:lintDebug
-
-      - name: Build debug APK for UI verification
-        run: gradle :app:assembleDebug
+      - name: Run tests, Android Lint, and build debug APK
+        run: gradle :app:testDebugUnitTest :app:lintDebug :app:assembleDebug
 
       - name: Upload debug APK for UI verification
         uses: actions/upload-artifact@v5
