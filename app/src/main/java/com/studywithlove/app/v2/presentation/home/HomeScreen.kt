@@ -375,19 +375,19 @@ private fun AiAssistantHomeCard() {
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
     ) {
         Box(
-            modifier = Modifier.fillMaxWidth().height(132.dp)
+            modifier = Modifier.fillMaxWidth().height(116.dp)
                 .background(colors.primary.copy(alpha = 0.035f))
         ) {
             Column(
                 modifier = Modifier.align(Alignment.CenterStart).fillMaxWidth(0.64f)
-                    .padding(start = 16.dp, top = 13.dp, bottom = 13.dp),
+                    .padding(start = 15.dp, top = 11.dp, bottom = 11.dp),
                 verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
                 Text("ТВОЙ AI-ПАРТНЁР", color = colors.primary,
                     style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.ExtraBold,
                     letterSpacing = 1.1.sp)
                 Text("ИИ-помощник", color = colors.onPrimaryContainer,
-                    style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                    style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                 Text("Объяснит сложное и поможет разобраться в заданиях",
                     color = colors.onPrimaryContainer.copy(alpha = 0.82f),
                     style = MaterialTheme.typography.bodySmall, maxLines = 3,
@@ -397,7 +397,7 @@ private fun AiAssistantHomeCard() {
                 painter = painterResource(R.drawable.ai_assistant),
                 contentDescription = "Виртуальный ИИ-помощник",
                 contentScale = ContentScale.Crop,
-                modifier = Modifier.align(Alignment.BottomEnd).size(width = 128.dp, height = 132.dp)
+                modifier = Modifier.align(Alignment.BottomEnd).size(width = 112.dp, height = 116.dp)
                     .clip(RoundedCornerShape(topStart = 28.dp, bottomEnd = 24.dp))
             )
         }
