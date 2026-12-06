@@ -908,7 +908,7 @@ private fun QuizResultScreen(
                 when {
                     totalQuestions > 0 && correctAnswers == totalQuestions -> "🏅 Достижение: Без ошибок"
                     bestStreak >= 10 -> "🔥 Достижение: Огненная серия"
-                    elapsedSeconds in 1..60 && correctAnswers >= totalQuestions / 2 -> "⚡ Достижение: Молниеносный"
+                    totalQuestions > 0 && elapsedSeconds in 1..60 && correctAnswers >= totalQuestions / 2 -> "⚡ Достижение: Молниеносный"
                     correctAnswers * 100 / totalQuestions.coerceAtLeast(1) >= 80 -> "🎓 Достижение: Знаток"
                     else -> "✨ Продолжай тренироваться — впереди новые достижения"
                 },
@@ -1183,12 +1183,8 @@ private fun QuizSetupScreen(
                 Text("Достижения предмета: $achievementCount / 3",
                     color = MaterialTheme.colorScheme.onPrimaryContainer,
                     style = MaterialTheme.typography.bodySmall)
-                Text("Прогресс раунда", color = MaterialTheme.colorScheme.onPrimaryContainer,
-                    style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold)
-                LinearProgressIndicator(progress = 0f,
-                    modifier = Modifier.fillMaxWidth().height(7.dp),
-                    color = accent, trackColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.55f))
-                Text("Выбери уровень, чтобы начать", color = MaterialTheme.colorScheme.onPrimaryContainer,
+                Text("Выбери сложность, чтобы начать раунд",
+                    color = MaterialTheme.colorScheme.onPrimaryContainer,
                     style = MaterialTheme.typography.bodySmall)
             }
         }
