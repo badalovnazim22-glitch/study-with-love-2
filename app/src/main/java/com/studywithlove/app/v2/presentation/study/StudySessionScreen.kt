@@ -19,6 +19,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -29,19 +30,52 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
 
-@Composable
-fun StudySessionScreen(completedSessions: Int, defaultMinutes: Int = 25, onSessionCompleted: () -> Unit) {
-    var selectedMinutes by rememberSaveable(defaultMinutes) { mutableIntStateOf(defaultMinutes.coerceIn(15, 45)) }
-    var remainingSeconds by rememberSaveable(defaultMinutes) { mutableIntStateOf(defaultMinutes.coerceIn(15, 45) * 60) }
-    var isRunning by rememberSaveable { mutableStateOf(false) }
+/**
+ * Returns a ceiling-rounded countdown in seconds. Using an absolute deadline keeps the timer
+ * accurate when Android pauses composition while the app is in the background.
+ */
+internal fun remainingStudySeconds(deadlineMillis: Long, nowMillis: Long): Int {
+    val remainingMillis = (deadlineMillis - nowMillis).coerceAtLeast(0L)
+    return ((remainingMillis + 999L) / 1_000L)
+        .coerceAtMost(Int.MAX_VALUE.toLong())
+        .toInt()
+}
 
-    LaunchedEffect(isRunning, remainingSeconds) {
-        if (isRunning && remainingSeconds > 0) {
-            delay(1_000)
-            remainingSeconds -= 1
-        } else if (isRunning && remainingSeconds == 0) {
-            isRunning = false
-            onSessionCompleted()
+@Composable
+fun StudySessionScreen(
+    completedSessions: Int,
+    defaultMinutes: Int = 25,
+    onSessionCompleted: () -> Unit
+) {
+    var selectedMinutes by rememberSaveable(defaultMinutes) {
+        mutableIntStateOf(defaultMinutes.coerceIn(15, 45))
+    }
+    var remainingSeconds by rememberSaveable(defaultMinutes) {
+        mutableIntStateOf(defaultMinutes.coerceIn(15, 45) * 60)
+    }
+    var endTimeMillis by rememberSaveable(defaultMinutes) {
+        mutableLongStateOf(0L)
+    }
+    var isRunning by rememberSaveable {
+        mutableStateOf(false)
+    }
+
+    LaunchedEffect(isRunning, endTimeMillis) {
+        if (isRunning && endTimeMillis > 0L) {
+            while (true) {
+                val remaining = remainingStudySeconds(
+                    deadlineMillis = endTimeMillis,
+                    nowMillis = System.currentTimeMillis()
+                )
+                remainingSeconds = remaining
+                if (remaining == 0) {
+                    isRunning = false
+                    endTimeMillis = 0L
+                    onSessionCompleted()
+                    break
+                }
+                delay(200L)
+            }
         }
     }
 
@@ -96,6 +130,7 @@ fun StudySessionScreen(completedSessions: Int, defaultMinutes: Int = 25, onSessi
                                 onClick = {
                                     selectedMinutes = duration
                                     remainingSeconds = duration * 60
+                                    endTimeMillis = 0L
                                     isRunning = false
                                 },
                                 modifier = Modifier.weight(1f),
@@ -109,6 +144,7 @@ fun StudySessionScreen(completedSessions: Int, defaultMinutes: Int = 25, onSessi
                                 onClick = {
                                     selectedMinutes = duration
                                     remainingSeconds = duration * 60
+                                    endTimeMillis = 0L
                                     isRunning = false
                                 },
                                 modifier = Modifier.weight(1f),
@@ -126,10 +162,23 @@ fun StudySessionScreen(completedSessions: Int, defaultMinutes: Int = 25, onSessi
                 ) {
                     Button(
                         onClick = {
-                            if (remainingSeconds == 0) {
-                                remainingSeconds = selectedMinutes * 60
+                            if (isRunning) {
+                                val remaining = remainingStudySeconds(
+                                    deadlineMillis = endTimeMillis,
+                                    nowMillis = System.currentTimeMillis()
+                                )
+                                remainingSeconds = remaining
+                                endTimeMillis = 0L
+                                isRunning = false
+                                if (remaining == 0) onSessionCompleted()
+                            } else {
+                                if (remainingSeconds == 0) {
+                                    remainingSeconds = selectedMinutes * 60
+                                }
+                                endTimeMillis = System.currentTimeMillis() +
+                                    remainingSeconds * 1_000L
+                                isRunning = true
                             }
-                            isRunning = !isRunning
                         },
                         modifier = Modifier.weight(1f)
                     ) {
@@ -138,6 +187,7 @@ fun StudySessionScreen(completedSessions: Int, defaultMinutes: Int = 25, onSessi
                     OutlinedButton(
                         onClick = {
                             isRunning = false
+                            endTimeMillis = 0L
                             remainingSeconds = selectedMinutes * 60
                         },
                         modifier = Modifier.weight(1f)
