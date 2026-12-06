@@ -1,5 +1,7 @@
 package com.studywithlove.app.v2.presentation.settings
 
+import androidx.activity.compose.BackHandler
+import androidx.compose.ui.window.Dialog
 import com.studywithlove.app.v2.BuildConfig
 import com.studywithlove.app.v2.data.update.UpdateDownloadInfo
 import androidx.compose.foundation.layout.Arrangement
@@ -61,6 +63,7 @@ fun SettingsScreen(
     onInstallUpdate: () -> Unit
 ) {
     var selectedCategory by rememberSaveable { mutableStateOf<String?>(null) }
+    BackHandler(enabled = selectedCategory != null) { selectedCategory = null }
     val categories = listOf(
         Triple("appearance", "Внешний вид", "Тема и оформление"),
         Triple("study", "Учёба", "Занятия, звук и управление"),
@@ -136,6 +139,36 @@ fun SettingsScreen(
             }
         }
         Spacer(Modifier.height(8.dp))
+    }
+    if (updateDownloadInfo?.isDownloading == true) {
+        Dialog(onDismissRequest = {}) {
+            Card(
+                shape = RoundedCornerShape(24.dp),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                elevation = CardDefaults.cardElevation(defaultElevation = 10.dp)
+            ) {
+                Column(
+                    Modifier.fillMaxWidth().padding(22.dp),
+                    verticalArrangement = Arrangement.spacedBy(13.dp)
+                ) {
+                    Text("Загрузка обновления", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                    Text(
+                        "Приложение загружает новую версию. Не закрывайте это окно до завершения.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Text("Загрузка APK", modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+                        Text("${updateDownloadInfo.progress}%", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
+                    }
+                    LinearProgressIndicator(
+                        progress = { updateDownloadInfo.progress.coerceIn(0, 100) / 100f },
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    Text("После загрузки здесь появится кнопка установки.", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+        }
     }
 }
 
