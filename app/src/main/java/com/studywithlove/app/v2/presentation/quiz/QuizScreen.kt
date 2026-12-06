@@ -1,0 +1,204 @@
+package com.studywithlove.app.v2.presentation.quiz
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+
+private enum class QuizSubject { MATH, ENGLISH }
+private enum class QuizDifficulty { EASY, MEDIUM, HARD }
+
+private data class QuizQuestion(
+    val prompt: String,
+    val options: List<String>,
+    val answerIndex: Int
+)
+
+private fun questionsFor(subject: QuizSubject, difficulty: QuizDifficulty): List<QuizQuestion> =
+    when (subject) {
+        QuizSubject.MATH -> when (difficulty) {
+            QuizDifficulty.EASY -> listOf(
+                QuizQuestion("7 + 5 = ?", listOf("10", "12", "13", "14"), 1),
+                QuizQuestion("9 × 3 = ?", listOf("18", "21", "27", "36"), 2),
+                QuizQuestion("20 − 8 = ?", listOf("10", "11", "12", "14"), 2),
+                QuizQuestion("36 ÷ 6 = ?", listOf("5", "6", "7", "8"), 1)
+            )
+            QuizDifficulty.MEDIUM -> listOf(
+                QuizQuestion("12 × 8 = ?", listOf("86", "92", "96", "108"), 2),
+                QuizQuestion("144 ÷ 12 = ?", listOf("10", "11", "12", "14"), 2),
+                QuizQuestion("15² = ?", listOf("125", "200", "225", "250"), 2),
+                QuizQuestion("3/4 от 40 = ?", listOf("20", "25", "30", "35"), 2)
+            )
+            QuizDifficulty.HARD -> listOf(
+                QuizQuestion("Реши: 3x + 7 = 22", listOf("3", "4", "5", "6"), 2),
+                QuizQuestion("√196 = ?", listOf("12", "13", "14", "16"), 2),
+                QuizQuestion("2⁵ × 2² = ?", listOf("64", "96", "128", "256"), 2),
+                QuizQuestion("Если x² = 81 и x > 0, то x = ?", listOf("7", "8", "9", "10"), 2)
+            )
+        }
+        QuizSubject.ENGLISH -> when (difficulty) {
+            QuizDifficulty.EASY -> listOf(
+                QuizQuestion("Choose the correct translation: «яблоко»", listOf("Apple", "Orange", "Bread", "Water"), 0),
+                QuizQuestion("I ___ a student.", listOf("am", "is", "are", "be"), 0),
+                QuizQuestion("Plural of «book»", listOf("bookes", "books", "bookies", "book"), 1),
+                QuizQuestion("Opposite of «big»", listOf("long", "small", "tall", "wide"), 1)
+            )
+            QuizDifficulty.MEDIUM -> listOf(
+                QuizQuestion("She ___ to school every day.", listOf("go", "goes", "going", "gone"), 1),
+                QuizQuestion("Past form of «write»", listOf("writed", "written", "wrote", "writes"), 2),
+                QuizQuestion("Choose the correct phrase.", listOf("There is many", "There are many", "There be many", "There am many"), 1),
+                QuizQuestion("Synonym of «begin»", listOf("finish", "start", "close", "leave"), 1)
+            )
+            QuizDifficulty.HARD -> listOf(
+                QuizQuestion("If I ___ more time, I would travel.", listOf("have", "had", "will have", "has"), 1),
+                QuizQuestion("Choose the correct form: «The report ___ yesterday.»", listOf("finished", "was finished", "is finish", "has finish"), 1),
+                QuizQuestion("Synonym of «reluctant»", listOf("eager", "unwilling", "certain", "careless"), 1),
+                QuizQuestion("Neither of the answers ___ correct.", listOf("are", "were", "is", "be"), 2)
+            )
+        }
+    }
+
+@Composable
+fun QuizScreen() {
+    var subjectName by rememberSaveable { mutableStateOf(QuizSubject.MATH.name) }
+    var difficultyName by rememberSaveable { mutableStateOf(QuizDifficulty.EASY.name) }
+    var questionIndex by rememberSaveable { mutableIntStateOf(0) }
+    var score by rememberSaveable { mutableIntStateOf(0) }
+    var selectedAnswer by rememberSaveable { mutableIntStateOf(-1) }
+    var finished by rememberSaveable { mutableStateOf(false) }
+
+    val subject = QuizSubject.valueOf(subjectName)
+    val difficulty = QuizDifficulty.valueOf(difficultyName)
+    val questions = remember(subject, difficulty) { questionsFor(subject, difficulty) }
+    val question = questions[questionIndex]
+
+    fun restart() {
+        questionIndex = 0
+        score = 0
+        selectedAnswer = -1
+        finished = false
+    }
+
+    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        Text(
+            "ПРОВЕРЬ СЕБЯ",
+            color = MaterialTheme.colorScheme.primary,
+            style = MaterialTheme.typography.labelLarge,
+            fontWeight = FontWeight.Bold
+        )
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (subject == QuizSubject.MATH) {
+                Button(onClick = { subjectName = QuizSubject.MATH.name; restart() }, modifier = Modifier.weight(1f)) { Text("Математика") }
+            } else {
+                OutlinedButton(onClick = { subjectName = QuizSubject.MATH.name; restart() }, modifier = Modifier.weight(1f)) { Text("Математика") }
+            }
+            if (subject == QuizSubject.ENGLISH) {
+                Button(onClick = { subjectName = QuizSubject.ENGLISH.name; restart() }, modifier = Modifier.weight(1f)) { Text("English") }
+            } else {
+                OutlinedButton(onClick = { subjectName = QuizSubject.ENGLISH.name; restart() }, modifier = Modifier.weight(1f)) { Text("English") }
+            }
+        }
+        Text("Сложность", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            QuizDifficulty.entries.forEach { level ->
+                val label = when (level) {
+                    QuizDifficulty.EASY -> "Легко"
+                    QuizDifficulty.MEDIUM -> "Средне"
+                    QuizDifficulty.HARD -> "Сложно"
+                }
+                if (difficulty == level) {
+                    Button(onClick = { difficultyName = level.name; restart() }, modifier = Modifier.weight(1f)) { Text(label) }
+                } else {
+                    OutlinedButton(onClick = { difficultyName = level.name; restart() }, modifier = Modifier.weight(1f)) { Text(label) }
+                }
+            }
+        }
+
+        if (finished) {
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(24.dp),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+            ) {
+                Column(Modifier.padding(22.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text("Викторина завершена", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                    Text("Твой результат: $score из ${questions.size}", style = MaterialTheme.typography.titleLarge)
+                    Text(
+                        if (score == questions.size) "Отличный результат!"
+                        else "Хорошая работа. Попробуй ещё раз и улучши результат.",
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Button(onClick = { restart() }, modifier = Modifier.fillMaxWidth()) { Text("Пройти ещё раз") }
+                }
+            }
+        } else {
+            Text("Вопрос ${questionIndex + 1} из ${questions.size} · Баллы: $score", color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(24.dp),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+            ) {
+                Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text(question.prompt, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                    question.options.forEachIndexed { index, option ->
+                        val label = when {
+                            selectedAnswer == index && index == question.answerIndex -> "✓ $option"
+                            selectedAnswer == index -> "Выбрано: $option"
+                            selectedAnswer >= 0 && index == question.answerIndex -> "Правильный ответ: $option"
+                            else -> option
+                        }
+                        OutlinedButton(
+                            onClick = {
+                                if (selectedAnswer == -1) {
+                                    selectedAnswer = index
+                                    if (index == question.answerIndex) score += 1
+                                }
+                            },
+                            enabled = selectedAnswer == -1,
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text(label)
+                        }
+                    }
+                    if (selectedAnswer >= 0) {
+                        Text(
+                            if (selectedAnswer == question.answerIndex) "Верно!"
+                            else "Правильный ответ: ${question.options[question.answerIndex]}",
+                            color = MaterialTheme.colorScheme.primary,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                        Button(
+                            onClick = {
+                                if (questionIndex == questions.lastIndex) finished = true
+                                else questionIndex += 1
+                                selectedAnswer = -1
+                            },
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text(if (questionIndex == questions.lastIndex) "Результат" else "Следующий вопрос")
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
