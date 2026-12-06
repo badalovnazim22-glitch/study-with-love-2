@@ -5,7 +5,6 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
-import androidx.compose.animation.animateContentSize
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -391,7 +390,7 @@ private fun QuickAccessTile(
         StudyModule.STUDY -> Icons.Rounded.AutoStories to colors.primary
     }
     Card(
-        modifier = modifier.height(100.dp).animateContentSize().clickable(onClick = onClick),
+        modifier = modifier.height(100.dp).clickable(onClick = onClick),
         shape = RoundedCornerShape(21.dp),
         colors = CardDefaults.cardColors(containerColor = colors.surface),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
