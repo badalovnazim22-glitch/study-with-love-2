@@ -18,15 +18,12 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.ArrowForward
 import androidx.compose.material.icons.rounded.AutoStories
 import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.rounded.EmojiEvents
 import androidx.compose.material.icons.rounded.Headphones
 import androidx.compose.material.icons.rounded.Psychology
 import androidx.compose.material.icons.rounded.Timer
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
@@ -36,9 +33,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -57,61 +52,121 @@ fun HomeScreen(onModuleClick: (StudyModule) -> Unit = {}, completedSessions: Int
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = 22.dp, vertical = 24.dp)
+            .padding(horizontal = 22.dp, vertical = 20.dp)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Column(modifier = Modifier.weight(1f)) {
+            Row(
+                modifier = Modifier.weight(1f),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text("✿", color = Violet, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+                Spacer(Modifier.width(9.dp))
                 Text(
-                    text = "STUDY WITH LOVE",
+                    "STUDY WITH LOVE",
                     color = IceBlue,
-                    style = MaterialTheme.typography.labelMedium,
-                    letterSpacing = 2.2.sp,
-                    fontWeight = FontWeight.SemiBold
-                )
-                Spacer(Modifier.height(7.dp))
-                Text(
-                    text = "Твой фокус.\nТвой темп.",
-                    color = MaterialTheme.colorScheme.onBackground,
-                    style = MaterialTheme.typography.headlineLarge,
-                    fontWeight = FontWeight.Bold,
-                    lineHeight = 36.sp
+                    style = MaterialTheme.typography.labelLarge,
+                    letterSpacing = 2.sp,
+                    fontWeight = FontWeight.Bold
                 )
             }
-            Surface(
-                shape = CircleShape,
-                color = SurfaceElevated,
-                modifier = Modifier.size(48.dp)
-            ) {
+            Surface(shape = CircleShape, color = SurfaceElevated, modifier = Modifier.size(42.dp)) {
                 Box(contentAlignment = Alignment.Center) {
-                    Text("SL", color = Violet, fontWeight = FontWeight.Bold)
+                    Text("☼", color = Violet, fontSize = 21.sp)
                 }
             }
         }
 
-        Spacer(Modifier.height(26.dp))
-        FocusCard(onStart = { onModuleClick(StudyModule.STUDY) })
         Spacer(Modifier.height(25.dp))
+        Text(
+            "Добро пожаловать!",
+            color = MaterialTheme.colorScheme.onBackground,
+            style = MaterialTheme.typography.headlineMedium,
+            fontWeight = FontWeight.Bold
+        )
+        Spacer(Modifier.height(6.dp))
+        Text(
+            "Начни с малого и двигайся к своей цели в удобном темпе.",
+            color = TextSecondary,
+            style = MaterialTheme.typography.bodyMedium
+        )
 
+        Spacer(Modifier.height(22.dp))
+        Card(
+            modifier = Modifier.fillMaxWidth().clickable { onModuleClick(StudyModule.STUDY) },
+            shape = RoundedCornerShape(26.dp),
+            colors = CardDefaults.cardColors(containerColor = SurfaceDark)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(20.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        "ТВОЙ ПРОГРЕСС",
+                        color = IceBlue,
+                        style = MaterialTheme.typography.labelMedium,
+                        letterSpacing = 1.2.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Spacer(Modifier.height(10.dp))
+                    Text(
+                        "Учебные сессии",
+                        color = MaterialTheme.colorScheme.onSurface,
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Spacer(Modifier.height(5.dp))
+                    Text(
+                        "Завершено занятий: $completedSessions",
+                        color = TextSecondary,
+                        style = MaterialTheme.typography.bodyMedium
+                    )
+                    Spacer(Modifier.height(12.dp))
+                    Text(
+                        "Открыть таймер  ›",
+                        color = Violet,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                }
+                Surface(shape = CircleShape, color = Violet.copy(alpha = 0.14f)) {
+                    Icon(
+                        Icons.Rounded.Timer,
+                        contentDescription = null,
+                        tint = Violet,
+                        modifier = Modifier.padding(15.dp).size(34.dp)
+                    )
+                }
+            }
+        }
+
+        Spacer(Modifier.height(18.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            SummaryCard("🔥", completedSessions.toString(), "занятий", Modifier.weight(1f))
+            SummaryCard("📚", "5", "разделов", Modifier.weight(1f))
+            SummaryCard("🏆", "—", "рекорды", Modifier.weight(1f))
+        }
+
+        Spacer(Modifier.height(26.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
-                "ТВОЯ УЧЁБА",
+                "БЫСТРЫЙ ДОСТУП",
                 color = TextSecondary,
-                style = MaterialTheme.typography.labelMedium,
-                letterSpacing = 1.8.sp,
+                style = MaterialTheme.typography.labelLarge,
+                letterSpacing = 1.5.sp,
+                fontWeight = FontWeight.Bold,
                 modifier = Modifier.weight(1f)
             )
-            Text("Все направления", color = IceBlue, style = MaterialTheme.typography.labelMedium)
+            Text("Все разделы", color = IceBlue, style = MaterialTheme.typography.labelMedium)
         }
         Spacer(Modifier.height(13.dp))
 
-        val modules = StudyModuleCatalog.modules
-        modules.chunked(2).forEach { pair ->
+        StudyModuleCatalog.modules.chunked(2).forEach { pair ->
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 pair.forEach { module ->
-                    ModuleTile(
+                    QuickAccessTile(
                         module = module,
                         modifier = Modifier.weight(1f),
                         onClick = { onModuleClick(module) }
@@ -121,138 +176,69 @@ fun HomeScreen(onModuleClick: (StudyModule) -> Unit = {}, completedSessions: Int
             }
             Spacer(Modifier.height(12.dp))
         }
-
-        Spacer(Modifier.height(8.dp))
-        Text(
-            "ТВОЯ СТАТИСТИКА",
-            color = TextSecondary,
-            style = MaterialTheme.typography.labelMedium,
-            letterSpacing = 1.8.sp
-        )
-        Spacer(Modifier.height(12.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            MetricCard("0", "дней серии", Modifier.weight(1f))
-            MetricCard(completedSessions.toString(), "занятий", Modifier.weight(1f))
-            MetricCard("0", "достижений", Modifier.weight(1f))
-        }
-        Spacer(Modifier.height(24.dp))
+        Spacer(Modifier.height(18.dp))
     }
 }
 
 @Composable
-private fun FocusCard(onStart: () -> Unit) {
+private fun SummaryCard(emoji: String, value: String, label: String, modifier: Modifier = Modifier) {
     Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(28.dp),
-        colors = CardDefaults.cardColors(containerColor = SurfaceDark)
-    ) {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .background(
-                    Brush.linearGradient(
-                        listOf(Color(0xFF24213D), Color(0xFF171D2C), SurfaceDark)
-                    )
-                )
-                .padding(20.dp)
-        ) {
-            Column {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Surface(color = Violet.copy(alpha = 0.16f), shape = CircleShape) {
-                        Icon(
-                            Icons.Rounded.Timer,
-                            contentDescription = null,
-                            tint = Violet,
-                            modifier = Modifier.padding(9.dp).size(19.dp)
-                        )
-                    }
-                    Spacer(Modifier.width(9.dp))
-                    Text(
-                        "СЕССИЯ ФОКУСА",
-                        color = IceBlue,
-                        style = MaterialTheme.typography.labelSmall,
-                        letterSpacing = 1.4.sp
-                    )
-                }
-                Spacer(Modifier.height(18.dp))
-                Text(
-                    "Каждый шаг\\nприближает к цели",
-                    color = Color.White,
-                    style = MaterialTheme.typography.headlineSmall,
-                    fontWeight = FontWeight.Bold,
-                    lineHeight = 29.sp
-                )
-                Spacer(Modifier.height(7.dp))
-                Text(
-                    "Выбери направление и начни короткую учебную сессию.",
-                    color = TextSecondary,
-                    style = MaterialTheme.typography.bodyMedium
-                )
-                Spacer(Modifier.height(18.dp))
-                Button(
-                    onClick = onStart,
-                    shape = RoundedCornerShape(15.dp),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = Violet,
-                        contentColor = Color(0xFF11111A)
-                    )
-                ) {
-                    Text("Начать занятие", fontWeight = FontWeight.SemiBold)
-                    Spacer(Modifier.width(8.dp))
-                    Icon(Icons.Rounded.ArrowForward, contentDescription = null)
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun ModuleTile(module: StudyModule, modifier: Modifier = Modifier, onClick: () -> Unit) {
-    val icon = when (module) {
-        StudyModule.QUIZ -> Icons.Rounded.Psychology
-        StudyModule.PLANNER -> Icons.Rounded.CalendarMonth
-        StudyModule.ACHIEVEMENTS -> Icons.Rounded.EmojiEvents
-        StudyModule.ATMOSPHERE -> Icons.Rounded.Headphones
-        StudyModule.STUDY -> Icons.Rounded.AutoStories
-    }
-    Card(
-        modifier = modifier.height(126.dp).clickable(onClick = onClick),
-        shape = RoundedCornerShape(22.dp),
+        modifier = modifier,
+        shape = RoundedCornerShape(21.dp),
         colors = CardDefaults.cardColors(containerColor = SurfaceElevated)
     ) {
         Column(
-            modifier = Modifier.fillMaxSize().padding(15.dp),
-            verticalArrangement = Arrangement.SpaceBetween
+            modifier = Modifier.fillMaxWidth().padding(vertical = 15.dp, horizontal = 9.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Icon(icon, contentDescription = null, tint = if (module == StudyModule.QUIZ) Violet else IceBlue)
+            Text(emoji, fontSize = 23.sp)
+            Spacer(Modifier.height(5.dp))
+            Text(value, color = MaterialTheme.colorScheme.onSurface, fontSize = 21.sp, fontWeight = FontWeight.Bold)
+            Text(label, color = TextSecondary, style = MaterialTheme.typography.labelSmall)
+        }
+    }
+}
+
+@Composable
+private fun QuickAccessTile(
+    module: StudyModule,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit
+) {
+    val (icon, tint) = when (module) {
+        StudyModule.QUIZ -> Icons.Rounded.Psychology to Violet
+        StudyModule.PLANNER -> Icons.Rounded.CalendarMonth to IceBlue
+        StudyModule.ACHIEVEMENTS -> Icons.Rounded.EmojiEvents to Violet
+        StudyModule.ATMOSPHERE -> Icons.Rounded.Headphones to IceBlue
+        StudyModule.STUDY -> Icons.Rounded.AutoStories to Violet
+    }
+    Card(
+        modifier = modifier.height(112.dp).clickable(onClick = onClick),
+        shape = RoundedCornerShape(22.dp),
+        colors = CardDefaults.cardColors(containerColor = SurfaceElevated)
+    ) {
+        Row(
+            modifier = Modifier.fillMaxSize().padding(15.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Surface(shape = RoundedCornerShape(15.dp), color = tint.copy(alpha = 0.14f)) {
+                Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.padding(10.dp).size(25.dp))
+            }
+            Spacer(Modifier.width(11.dp))
             Column {
                 Text(
                     module.title,
                     color = MaterialTheme.colorScheme.onSurface,
-                    style = MaterialTheme.typography.titleMedium,
+                    style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.SemiBold
                 )
+                Spacer(Modifier.height(3.dp))
                 Text(
                     module.shortDescription,
                     color = TextSecondary,
                     style = MaterialTheme.typography.labelSmall
                 )
             }
-        }
-    }
-}
-
-@Composable
-private fun MetricCard(value: String, label: String, modifier: Modifier = Modifier) {
-    Card(
-        modifier = modifier,
-        shape = RoundedCornerShape(18.dp),
-        colors = CardDefaults.cardColors(containerColor = SurfaceDark)
-    ) {
-        Column(Modifier.padding(horizontal = 13.dp, vertical = 15.dp)) {
-            Text(value, color = MaterialTheme.colorScheme.onSurface, fontSize = 23.sp, fontWeight = FontWeight.Bold)
-            Spacer(Modifier.height(3.dp))
-            Text(label, color = TextSecondary, style = MaterialTheme.typography.labelSmall)
         }
     }
 }
