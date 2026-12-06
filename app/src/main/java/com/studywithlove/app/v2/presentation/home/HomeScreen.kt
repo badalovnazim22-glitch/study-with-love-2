@@ -383,6 +383,7 @@ private fun QuickAccessTile(
         StudyModule.ACHIEVEMENTS -> Icons.Rounded.EmojiEvents to colors.primary
         StudyModule.ATMOSPHERE -> Icons.Rounded.Headphones to colors.secondary
         StudyModule.STUDY -> Icons.Rounded.AutoStories to colors.primary
+        StudyModule.EXAM -> Icons.Rounded.CalendarMonth to colors.secondary
     }
     Card(
         modifier = modifier.heightIn(min = 100.dp).clickable(onClick = onClick),
