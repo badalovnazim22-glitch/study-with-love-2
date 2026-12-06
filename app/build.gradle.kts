@@ -9,19 +9,30 @@ android {
     compileSdk = 36
 
     defaultConfig {
-        applicationId = "com.studywithlove.app.v2"
+        applicationId = "com.studywithlove.app"
         minSdk = 31
         buildConfigField("int", "MIN_SUPPORTED_SDK", "31")
         targetSdk = 36
-        versionCode = 1
-        versionName = "2.0.0"
+        versionCode = 461
+        versionName = "6.0.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+    }
+
+    signingConfigs {
+        create("permanent") {
+            val keystorePath = System.getenv("ANDROID_KEYSTORE_PATH")
+            if (!keystorePath.isNullOrBlank()) {
+                storeFile = file(keystorePath)
+                storePassword = System.getenv("ANDROID_KEYSTORE_PASSWORD")
+                keyAlias = System.getenv("ANDROID_KEY_ALIAS")
+                keyPassword = System.getenv("ANDROID_KEY_PASSWORD")
+            }
+        }
     }
 
     buildTypes {
         release {
-            // Optimized, installable CI build. Debug signing is only for test distribution.
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.getByName("permanent")
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(
