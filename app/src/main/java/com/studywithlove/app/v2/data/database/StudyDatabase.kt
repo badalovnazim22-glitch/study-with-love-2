@@ -81,6 +81,9 @@ interface PlannerTaskDao {
     @Query("SELECT * FROM planner_tasks ORDER BY id DESC")
     fun observeTasks(): kotlinx.coroutines.flow.Flow<List<PlannerTaskEntity>>
 
+    @Query("SELECT * FROM planner_tasks ORDER BY id DESC")
+    suspend fun observeTasksSnapshot(): List<PlannerTaskEntity>
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun saveTask(task: PlannerTaskEntity)
 
