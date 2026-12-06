@@ -6,6 +6,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Card
@@ -27,7 +29,7 @@ fun ProgressScreen(completedSessions: Int) {
     val progress = if (next == previous) 1f else
         ((completedSessions - previous).toFloat() / (next - previous).toFloat()).coerceIn(0f, 1f)
 
-    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+    Column(modifier = Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         Column {
             Text("ТВОЙ ПУТЬ", color = MaterialTheme.colorScheme.primary,
                 style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
@@ -65,20 +67,19 @@ fun ProgressScreen(completedSessions: Int) {
         }
         Text("ТВОИ НАГРАДЫ", color = MaterialTheme.colorScheme.primary,
             style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
+        data class Reward(val emoji: String, val title: String, val description: String, val target: Int)
         val rewards = listOf(
-            Triple("🌱", "Первый шаг", "Заверши первое занятие", 1),
-            Triple("🔥", "В ритме", "Заверши 5 занятий", 5),
-            Triple("⭐", "Уверенный старт", "Заверши 10 занятий", 10),
-            Triple("🏅", "Настойчивость", "Заверши 25 занятий", 25),
-            Triple("💎", "Мастер фокуса", "Заверши 50 занятий", 50),
-            Triple("👑", "Легенда учёбы", "Заверши 100 занятий", 100)
+            Reward("🌱", "Первый шаг", "Заверши первое занятие", 1),
+            Reward("🔥", "В ритме", "Заверши 5 занятий", 5),
+            Reward("⭐", "Уверенный старт", "Заверши 10 занятий", 10),
+            Reward("🏅", "Настойчивость", "Заверши 25 занятий", 25),
+            Reward("💎", "Мастер фокуса", "Заверши 50 занятий", 50),
+            Reward("👑", "Легенда учёбы", "Заверши 100 занятий", 100)
         )
         rewards.chunked(2).forEach { row ->
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 row.forEach { reward ->
-                    val unlocked = completedSessions >= reward.third.let {
-                        rewards.first { r -> r.second == reward.second }.fourth
-                    }
+                    val unlocked = completedSessions >= reward.target
                     Card(
                         modifier = Modifier.weight(1f),
                         shape = RoundedCornerShape(20.dp),
@@ -88,10 +89,10 @@ fun ProgressScreen(completedSessions: Int) {
                         )
                     ) {
                         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                            Text(reward.first, style = MaterialTheme.typography.headlineMedium)
-                            Text(reward.second, color = MaterialTheme.colorScheme.onSurface,
+                            Text(reward.emoji, style = MaterialTheme.typography.headlineMedium)
+                            Text(reward.title, color = MaterialTheme.colorScheme.onSurface,
                                 fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleSmall)
-                            Text(reward.third, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            Text(reward.description, color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 style = MaterialTheme.typography.labelSmall)
                             Text(if (unlocked) "Открыто" else "Пока закрыто",
                                 color = if (unlocked) MaterialTheme.colorScheme.primary
