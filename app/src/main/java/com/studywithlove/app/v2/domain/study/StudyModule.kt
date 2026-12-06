@@ -17,5 +17,5 @@ enum class StudyModule(
 }
 
 object StudyModuleCatalog {
-    val modules: List<StudyModule> = StudyModule.entries.filter { it != StudyModule.PLANNER }
+    val modules: List<StudyModule> = listOf(StudyModule.ACHIEVEMENTS, StudyModule.ATMOSPHERE)
 }

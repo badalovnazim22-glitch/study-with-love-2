@@ -14,6 +14,8 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -65,7 +67,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.MenuBook
-import androidx.compose.material.icons.rounded.Psychology
+import androidx.compose.material.icons.rounded.Quiz
 import androidx.compose.material.icons.rounded.Article
 import androidx.compose.material.icons.rounded.Timer
 import androidx.compose.material.icons.rounded.School
@@ -252,7 +254,6 @@ private fun StudyWithLoveApp(settingsViewModel: SettingsViewModel) {
                         completedSessions = completedSessions,
                         currentStreak = currentStreak,
                         bestQuizScore = bestQuizScore,
-                        heatmapActivity = dashboardState.heatmapActivity,
                         onSettingsClick = { settingsOpen = true },
                         onTimerClick = { selectedModuleName = "TIMER" }
                     )
@@ -334,7 +335,7 @@ private fun CompactBottomBar(
         ) {
             CompactNavigationItem("home", Icons.Rounded.Home, "Главная", selectedDestination, onDestinationSelected)
             CompactNavigationItem("STUDY", Icons.Rounded.MenuBook, "Уроки", selectedDestination, onDestinationSelected)
-            CompactNavigationItem("QUIZ", Icons.Rounded.Psychology, "Викторина", selectedDestination, onDestinationSelected)
+            CompactNavigationItem("QUIZ", Icons.Rounded.Quiz, "Викторина", selectedDestination, onDestinationSelected)
             CompactNavigationItem("EXAM", Icons.Rounded.School, "Мой экзамен", selectedDestination, onDestinationSelected)
             CompactNavigationItem("TIMER", Icons.Rounded.Timer, "Таймер", selectedDestination, onDestinationSelected)
         }
@@ -386,7 +387,7 @@ private fun RowScope.CompactNavigationItem(
                 imageVector = icon,
                 contentDescription = description,
                 tint = tint,
-                modifier = Modifier.size(27.dp)
+                modifier = Modifier.size(30.dp)
             )
         }
     }
@@ -406,7 +407,12 @@ private fun ModuleDestination(
         modifier = Modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
-            .padding(horizontal = 22.dp, vertical = 18.dp),
+            .padding(horizontal = 22.dp, vertical = 18.dp)
+            .then(
+                if (module == StudyModule.ACHIEVEMENTS || module == StudyModule.ATMOSPHERE) {
+                    Modifier.verticalScroll(rememberScrollState())
+                } else Modifier
+            ),
         verticalArrangement = Arrangement.Top
     ) {
         Row(
