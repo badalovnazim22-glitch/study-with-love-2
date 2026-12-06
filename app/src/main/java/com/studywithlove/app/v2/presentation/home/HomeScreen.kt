@@ -1,6 +1,12 @@
 package com.studywithlove.app.v2.presentation.home
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.animateContentSize
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -19,11 +25,13 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AutoStories
+import androidx.compose.material.icons.rounded.ArrowForwardIos
 import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.rounded.EmojiEvents
 import androidx.compose.material.icons.rounded.Headphones
 import androidx.compose.material.icons.rounded.Psychology
 import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.material.icons.rounded.School
 import androidx.compose.material.icons.rounded.Timer
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -46,7 +54,8 @@ import com.studywithlove.app.v2.domain.study.StudyModuleCatalog
 fun HomeScreen(
     onModuleClick: (StudyModule) -> Unit = {},
     completedSessions: Int = 0,
-    onSettingsClick: () -> Unit = {}
+    onSettingsClick: () -> Unit = {},
+    onExamClick: () -> Unit = {}
 ) {
     val colors = MaterialTheme.colorScheme
     Column(
@@ -83,16 +92,34 @@ fun HomeScreen(
                     fontWeight = FontWeight.Bold
                 )
             }
-            IconButton(onClick = onSettingsClick) {
-                Icon(
-                    Icons.Rounded.Settings,
-                    contentDescription = "Настройки",
-                    tint = colors.onSurfaceVariant
-                )
+            Surface(
+                shape = CircleShape,
+                color = colors.surface,
+                tonalElevation = 2.dp,
+                shadowElevation = 3.dp
+            ) {
+                IconButton(onClick = onSettingsClick, modifier = Modifier.size(44.dp)) {
+                    Icon(
+                        Icons.Rounded.Settings,
+                        contentDescription = "Настройки",
+                        tint = colors.onSurfaceVariant
+                    )
+                }
             }
         }
 
-        Spacer(Modifier.height(22.dp))
+        Spacer(Modifier.height(16.dp))
+        AnimatedVisibility(
+            visible = true,
+            enter = fadeIn(tween(420)) + slideInVertically(
+                initialOffsetY = { it / 5 },
+                animationSpec = tween(420)
+            )
+        ) {
+            WelcomeCard(onExamClick = onExamClick)
+        }
+
+        Spacer(Modifier.height(18.dp))
         Text(
             "Твой прогресс",
             color = colors.onBackground,
@@ -130,6 +157,17 @@ fun HomeScreen(
             )
         }
 
+        Spacer(Modifier.height(18.dp))
+        AnimatedVisibility(
+            visible = true,
+            enter = fadeIn(tween(520, delayMillis = 100)) + slideInVertically(
+                initialOffsetY = { it / 7 },
+                animationSpec = tween(520, delayMillis = 100)
+            )
+        ) {
+            ExamHomeCard(onClick = onExamClick)
+        }
+
         Spacer(Modifier.height(25.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
@@ -164,6 +202,124 @@ fun HomeScreen(
             Spacer(Modifier.height(11.dp))
         }
         Spacer(Modifier.height(12.dp))
+    }
+}
+
+@Composable
+private fun WelcomeCard(onExamClick: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(158.dp)
+            .background(
+                Brush.linearGradient(
+                    listOf(colors.primary, colors.secondary)
+                ),
+                RoundedCornerShape(26.dp)
+            )
+            .padding(horizontal = 20.dp, vertical = 18.dp)
+    ) {
+        Column(
+            modifier = Modifier.fillMaxWidth(0.78f),
+            verticalArrangement = Arrangement.Center
+        ) {
+            Text(
+                "С возвращением!",
+                color = colors.onPrimary,
+                style = MaterialTheme.typography.headlineSmall,
+                fontWeight = FontWeight.Bold
+            )
+            Spacer(Modifier.height(7.dp))
+            Text(
+                "Каждый день — новая возможность стать ближе к своей цели.",
+                color = colors.onPrimary.copy(alpha = 0.88f),
+                style = MaterialTheme.typography.bodyMedium
+            )
+            Spacer(Modifier.height(12.dp))
+            Surface(
+                shape = RoundedCornerShape(50.dp),
+                color = colors.onPrimary.copy(alpha = 0.18f),
+                modifier = Modifier.clickable(onClick = onExamClick)
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 13.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        "Подготовка к экзамену",
+                        color = colors.onPrimary,
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                    Spacer(Modifier.width(6.dp))
+                    Icon(
+                        Icons.Rounded.School,
+                        contentDescription = null,
+                        tint = colors.onPrimary,
+                        modifier = Modifier.size(17.dp)
+                    )
+                }
+            }
+        }
+        Icon(
+            Icons.Rounded.AutoStories,
+            contentDescription = null,
+            tint = colors.onPrimary.copy(alpha = 0.18f),
+            modifier = Modifier
+                .align(Alignment.BottomEnd)
+                .size(82.dp)
+        )
+    }
+}
+
+@Composable
+private fun ExamHomeCard(onClick: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    Card(
+        modifier = Modifier.fillMaxWidth().clickable(onClick = onClick),
+        shape = RoundedCornerShape(22.dp),
+        colors = CardDefaults.cardColors(containerColor = colors.primary.copy(alpha = 0.08f)),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Surface(
+                shape = CircleShape,
+                color = colors.primary.copy(alpha = 0.13f)
+            ) {
+                Icon(
+                    Icons.Rounded.School,
+                    contentDescription = null,
+                    tint = colors.primary,
+                    modifier = Modifier.padding(11.dp).size(25.dp)
+                )
+            }
+            Column(
+                modifier = Modifier.weight(1f).padding(start = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(3.dp)
+            ) {
+                Text(
+                    "Мой экзамен",
+                    color = colors.onSurface,
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold
+                )
+                Text(
+                    "Планируй подготовку и следи за задачами",
+                    color = colors.onSurfaceVariant,
+                    style = MaterialTheme.typography.bodySmall
+                )
+            }
+            Icon(
+                Icons.Rounded.ArrowForwardIos,
+                contentDescription = "Открыть экзамен",
+                tint = colors.primary,
+                modifier = Modifier.size(17.dp)
+            )
+        }
     }
 }
 
@@ -235,7 +391,7 @@ private fun QuickAccessTile(
         StudyModule.STUDY -> Icons.Rounded.AutoStories to colors.primary
     }
     Card(
-        modifier = modifier.height(100.dp).clickable(onClick = onClick),
+        modifier = modifier.height(100.dp).animateContentSize().clickable(onClick = onClick),
         shape = RoundedCornerShape(21.dp),
         colors = CardDefaults.cardColors(containerColor = colors.surface),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
