@@ -508,9 +508,11 @@ private fun ModuleDestination(
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
-        Spacer(Modifier.height(24.dp))
-        Button(onClick = onBack) {
-            Text("На главную")
+        if (module != StudyModule.QUIZ) {
+            Spacer(Modifier.height(24.dp))
+            Button(onClick = onBack) {
+                Text("На главную")
+            }
         }
     }
 }
