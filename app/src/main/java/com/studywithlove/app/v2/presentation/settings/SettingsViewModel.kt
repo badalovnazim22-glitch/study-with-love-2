@@ -15,6 +15,8 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
         Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
 
     val darkTheme = store.darkTheme.stateIn(viewModelScope, SharingStarted.Eagerly, systemDark)
+    val accentTheme = store.accentTheme.stateIn(viewModelScope, SharingStarted.Eagerly, "blue")
+    val reminderWeekdaysOnly = store.reminderWeekdaysOnly.stateIn(viewModelScope, SharingStarted.Eagerly, false)
     val studyReminders = store.studyReminders.stateIn(viewModelScope, SharingStarted.Eagerly, false)
     val hapticsEnabled = store.hapticsEnabled.stateIn(viewModelScope, SharingStarted.Eagerly, true)
     val soundEffectsEnabled = store.soundEffectsEnabled.stateIn(viewModelScope, SharingStarted.Eagerly, true)
@@ -23,6 +25,8 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
     val reminderMinute = store.reminderMinute.stateIn(viewModelScope, SharingStarted.Eagerly, 0)
 
     fun setDarkTheme(enabled: Boolean) = viewModelScope.launch { store.setDarkTheme(enabled) }
+    fun setAccentTheme(value: String) = viewModelScope.launch { store.setAccentTheme(value) }
+    fun setReminderWeekdaysOnly(enabled: Boolean) = viewModelScope.launch { store.setReminderWeekdaysOnly(enabled) }
     fun setStudyReminders(enabled: Boolean) = viewModelScope.launch { store.setStudyReminders(enabled) }
     fun setHapticsEnabled(enabled: Boolean) = viewModelScope.launch { store.setHapticsEnabled(enabled) }
     fun setSoundEffectsEnabled(enabled: Boolean) = viewModelScope.launch { store.setSoundEffectsEnabled(enabled) }

@@ -49,10 +49,14 @@ fun SettingsScreen(
     onBack: () -> Unit,
     darkTheme: Boolean,
     onDarkThemeChange: (Boolean) -> Unit,
+    accentTheme: String,
+    onAccentThemeChange: (String) -> Unit,
     studyReminders: Boolean,
     onStudyRemindersChange: (Boolean) -> Unit,
     reminderTime: String,
     onReminderTimeClick: () -> Unit,
+    weekdaysOnly: Boolean,
+    onWeekdaysOnlyChange: (Boolean) -> Unit,
     hapticsEnabled: Boolean,
     onHapticsChange: (Boolean) -> Unit,
     soundEffectsEnabled: Boolean,
@@ -108,9 +112,30 @@ fun SettingsScreen(
                 "appearance" -> SettingsGroup {
                     SettingSwitch("Тёмная тема", "Комфортное оформление при слабом освещении", darkTheme, onDarkThemeChange)
                     SettingsDivider()
-                    SettingInfo("Цвет интерфейса", "Акцентные цвета адаптируются к выбранной теме.")
+                    Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Text("Цветовая палитра", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                        Text("Акцент меняет кнопки, значки, выделения и заголовок на главной.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        val palettes = listOf(
+                            "blue" to "Голубой", "violet" to "Фиолетовый", "mint" to "Мятный",
+                            "rose" to "Розовый", "peach" to "Персиковый", "gold" to "Золотой"
+                        )
+                        palettes.chunked(3).forEach { line ->
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                                line.forEach { (key, label) ->
+                                    FilterChip(
+                                        selected = accentTheme == key,
+                                        onClick = { onAccentThemeChange(key) },
+                                        label = { Text(label, maxLines = 1) },
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                }
+                            }
+                        }
+                    }
                     SettingsDivider()
-                    SettingInfo("Оформление карточек", "Единые скругления и компактные отступы.")
+                    SettingInfo("Оформление карточек", "Скругления и отступы сохраняют единый стиль во всех разделах.")
+                    SettingsDivider()
+                    SettingInfo("Цвет текста и значков", "Контраст автоматически подстраивается под светлую или тёмную тему.")
                 }
                 "study" -> SettingsGroup {
                     Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
@@ -137,6 +162,10 @@ fun SettingsScreen(
                         }
                         OutlinedButton(onClick = onReminderTimeClick) { Text(reminderTime) }
                     }
+                    SettingsDivider()
+                    SettingSwitch("Только по будням", "Не отправлять учебные напоминания в субботу и воскресенье", weekdaysOnly, onWeekdaysOnlyChange)
+                    SettingsDivider()
+                    SettingInfo("Расписание", if (weekdaysOnly) "Уведомления приходят с понедельника по пятницу." else "Уведомления приходят ежедневно, включая выходные.")
                     SettingsDivider()
                     SettingInfo("Разрешения", "Для уведомлений Android может запросить отдельное разрешение.")
                 }

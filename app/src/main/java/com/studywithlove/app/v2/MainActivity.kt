@@ -113,6 +113,7 @@ class MainActivity : ComponentActivity() {
             val context = LocalContext.current
             val settingsViewModel: SettingsViewModel = viewModel()
             val darkTheme by settingsViewModel.darkTheme.collectAsState()
+            val accentTheme by settingsViewModel.accentTheme.collectAsState()
             SideEffect {
                 window.statusBarColor = android.graphics.Color.TRANSPARENT
                 window.navigationBarColor = android.graphics.Color.TRANSPARENT
@@ -121,7 +122,7 @@ class MainActivity : ComponentActivity() {
                     isAppearanceLightNavigationBars = !darkTheme
                 }
             }
-            StudyWithLoveTheme(darkTheme = darkTheme) {
+            StudyWithLoveTheme(darkTheme = darkTheme, accentTheme = accentTheme) {
                 Surface(color = MaterialTheme.colorScheme.background) {
                     StudyWithLoveApp(settingsViewModel)
                 }
@@ -176,6 +177,8 @@ private fun StudyWithLoveApp(settingsViewModel: SettingsViewModel) {
         }
     }
     val darkTheme by settingsViewModel.darkTheme.collectAsState()
+    val accentTheme by settingsViewModel.accentTheme.collectAsState()
+    val weekdaysOnly by settingsViewModel.reminderWeekdaysOnly.collectAsState()
     val defaultSessionMinutes by settingsViewModel.defaultSessionMinutes.collectAsState()
     val selectedModule = StudyModule.entries.firstOrNull { it.name == selectedModuleName }
     val destinationKey = when {
@@ -220,9 +223,10 @@ private fun StudyWithLoveApp(settingsViewModel: SettingsViewModel) {
                     val remindersEnabled by settingsViewModel.studyReminders.collectAsState()
                     val reminderHour by settingsViewModel.reminderHour.collectAsState()
                     val reminderMinute by settingsViewModel.reminderMinute.collectAsState()
+                    val reminderWeekdaysOnly by settingsViewModel.reminderWeekdaysOnly.collectAsState()
                     val notificationPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
                         if (granted) {
-                            if (remindersEnabled) StudyReminderScheduler.schedule(context, reminderHour, reminderMinute)
+                            if (remindersEnabled) StudyReminderScheduler.schedule(context, reminderHour, reminderMinute, reminderWeekdaysOnly)
                         } else {
                             settingsViewModel.setStudyReminders(false)
                             StudyReminderScheduler.cancel(context)
@@ -233,6 +237,8 @@ private fun StudyWithLoveApp(settingsViewModel: SettingsViewModel) {
                     SettingsScreen(
                         onBack = { settingsOpen = false },
                         darkTheme = darkTheme,
+                        accentTheme = accentTheme,
+                        onAccentThemeChange = { settingsViewModel.setAccentTheme(it) },
                         onDarkThemeChange = { enabled ->
                             if (hapticsEnabled) view.performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK)
                             if (soundEffectsEnabled) audioManager.playSoundEffect(AudioManager.FX_KEY_CLICK)
@@ -240,10 +246,15 @@ private fun StudyWithLoveApp(settingsViewModel: SettingsViewModel) {
                         },
                         studyReminders = remindersEnabled,
                         reminderTime = "%02d:%02d".format(reminderHour, reminderMinute),
+                        weekdaysOnly = weekdaysOnly,
+                        onWeekdaysOnlyChange = { enabled ->
+                            settingsViewModel.setReminderWeekdaysOnly(enabled)
+                            if (remindersEnabled) StudyReminderScheduler.schedule(context, reminderHour, reminderMinute, enabled)
+                        },
                         onReminderTimeClick = {
                             TimePickerDialog(context, { _, hour, minute ->
                                 settingsViewModel.setReminderTime(hour, minute)
-                                if (remindersEnabled) StudyReminderScheduler.schedule(context, hour, minute)
+                                if (remindersEnabled) StudyReminderScheduler.schedule(context, hour, minute, weekdaysOnly)
                             }, reminderHour, reminderMinute, true).show()
                         },
                         onStudyRemindersChange = { enabled ->
@@ -253,7 +264,7 @@ private fun StudyWithLoveApp(settingsViewModel: SettingsViewModel) {
                             if (enabled) {
                                 if (Build.VERSION.SDK_INT >= 33 && ContextCompat.checkSelfPermission(context, android.Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
                                     notificationPermission.launch(android.Manifest.permission.POST_NOTIFICATIONS)
-                                } else StudyReminderScheduler.schedule(context, reminderHour, reminderMinute)
+                                } else StudyReminderScheduler.schedule(context, reminderHour, reminderMinute, weekdaysOnly)
                             } else StudyReminderScheduler.cancel(context)
                         },
                         hapticsEnabled = hapticsEnabled,

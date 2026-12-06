@@ -22,7 +22,7 @@ object StudyReminderScheduler {
     private const val REQUEST_CODE = 461
     private const val CHANNEL_ID = "study_reminders"
 
-    fun schedule(context: Context, hour: Int, minute: Int) {
+    fun schedule(context: Context, hour: Int, minute: Int, weekdaysOnly: Boolean = false) {
         val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
         val intent = Intent(context, StudyReminderReceiver::class.java)
         val pending = PendingIntent.getBroadcast(
@@ -35,6 +35,11 @@ object StudyReminderScheduler {
             set(Calendar.SECOND, 0)
             set(Calendar.MILLISECOND, 0)
             if (timeInMillis <= System.currentTimeMillis()) add(Calendar.DAY_OF_YEAR, 1)
+            if (weekdaysOnly) {
+                while (get(Calendar.DAY_OF_WEEK) == Calendar.SATURDAY || get(Calendar.DAY_OF_WEEK) == Calendar.SUNDAY) {
+                    add(Calendar.DAY_OF_YEAR, 1)
+                }
+            }
         }
         alarmManager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, next.timeInMillis, pending)
     }
@@ -92,7 +97,7 @@ class StudyReminderReceiver : BroadcastReceiver() {
                     Intent.ACTION_BOOT_COMPLETED,
                     Intent.ACTION_MY_PACKAGE_REPLACED,
                     Intent.ACTION_TIMEZONE_CHANGED -> {
-                        StudyReminderScheduler.schedule(context, reminder.hour, reminder.minute)
+                        StudyReminderScheduler.schedule(context, reminder.hour, reminder.minute, reminder.weekdaysOnly)
                     }
                     else -> {
                         StudyReminderScheduler.showNotification(context)

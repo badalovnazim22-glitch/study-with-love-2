@@ -3,6 +3,7 @@ package com.studywithlove.app.v2.data.settings
 import android.content.Context
 import android.content.res.Configuration
 import androidx.datastore.preferences.core.booleanPreferencesKey
+import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.flow.first
@@ -11,10 +12,12 @@ import kotlinx.coroutines.flow.map
 
 private val Context.settingsDataStore by preferencesDataStore(name = "app_settings")
 
-data class ReminderSettings(val enabled: Boolean, val hour: Int, val minute: Int)
+data class ReminderSettings(val enabled: Boolean, val hour: Int, val minute: Int, val weekdaysOnly: Boolean)
 
 class SettingsStore(private val context: Context) {
     private val darkThemeKey = booleanPreferencesKey("dark_theme")
+    private val accentThemeKey = stringPreferencesKey("accent_theme")
+    private val reminderWeekdaysOnlyKey = booleanPreferencesKey("reminder_weekdays_only")
     private val remindersKey = booleanPreferencesKey("study_reminders")
     private val hapticsKey = booleanPreferencesKey("haptics_enabled")
     private val soundEffectsKey = booleanPreferencesKey("sound_effects_enabled")
@@ -25,6 +28,8 @@ class SettingsStore(private val context: Context) {
         (context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
 
     val darkTheme: Flow<Boolean> = context.settingsDataStore.data.map { it[darkThemeKey] ?: followsSystemDarkTheme }
+    val accentTheme: Flow<String> = context.settingsDataStore.data.map { it[accentThemeKey] ?: "blue" }
+    val reminderWeekdaysOnly: Flow<Boolean> = context.settingsDataStore.data.map { it[reminderWeekdaysOnlyKey] ?: false }
     val studyReminders: Flow<Boolean> = context.settingsDataStore.data.map { it[remindersKey] ?: false }
     val hapticsEnabled: Flow<Boolean> = context.settingsDataStore.data.map { it[hapticsKey] ?: true }
     val soundEffectsEnabled: Flow<Boolean> = context.settingsDataStore.data.map { it[soundEffectsKey] ?: true }
@@ -37,8 +42,18 @@ class SettingsStore(private val context: Context) {
         return ReminderSettings(
             enabled = preferences[remindersKey] ?: false,
             hour = preferences[reminderHourKey] ?: 18,
-            minute = preferences[reminderMinuteKey] ?: 0
+            minute = preferences[reminderMinuteKey] ?: 0,
+            weekdaysOnly = preferences[reminderWeekdaysOnlyKey] ?: false
         )
+    }
+
+    suspend fun setAccentTheme(value: String) {
+        val allowed = setOf("blue", "violet", "mint", "rose", "peach", "gold")
+        context.settingsDataStore.edit { it[accentThemeKey] = value.takeIf { it in allowed } ?: "blue" }
+    }
+
+    suspend fun setReminderWeekdaysOnly(enabled: Boolean) {
+        context.settingsDataStore.edit { it[reminderWeekdaysOnlyKey] = enabled }
     }
 
     suspend fun setDarkTheme(enabled: Boolean) {

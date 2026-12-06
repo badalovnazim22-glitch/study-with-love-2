@@ -95,10 +95,11 @@ fun HomeScreen(
                 Spacer(Modifier.width(10.dp))
                 Text(
                     "STUDY WITH LOVE",
-                    color = Color(0xFF83BFEA),
-                    style = MaterialTheme.typography.titleMedium,
+                    color = colors.primary,
+                    style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.ExtraBold,
-                    letterSpacing = 2.2.sp
+                    fontSize = 15.sp,
+                    letterSpacing = 1.7.sp
                 )
             }
             Surface(
