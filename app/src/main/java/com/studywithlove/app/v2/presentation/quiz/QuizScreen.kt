@@ -326,6 +326,7 @@ fun QuizScreen(onResultScreenChange: (Boolean) -> Unit = {}) {
                         difficultyName = reviewQuestionSnapshot.first().difficulty?.name ?: QuizDifficulty.EASY.name
                         reviewMode = true
                         modeName = QuizMode.REVIEW.name
+                        timedMode = false
                         quizStarted = true
                         restart()
                     }
@@ -367,16 +368,26 @@ fun QuizScreen(onResultScreenChange: (Boolean) -> Unit = {}) {
                 dashboardViewModel.addQuizExperience(score)
                 if (reviewMode) {
                     val saved = if (subject == QuizSubject.MATH) mathMistakes else englishMistakes
-                    reviewQuestionSnapshot = saved.map { item ->
-                        val options = runCatching {
-                            val json = JSONArray(item.optionsJson)
-                            List(json.length()) { index -> json.getString(index) }
-                        }.getOrDefault(listOf(item.correctAnswer, item.chosenAnswer, "—", "—"))
-                        QuizQuestion(item.prompt, options, options.indexOf(item.correctAnswer).coerceAtLeast(0),
-                            runCatching { QuizDifficulty.valueOf(item.difficulty) }.getOrDefault(QuizDifficulty.EASY), item.id)
+                    if (saved.isEmpty()) {
+                        quizStarted = false
+                        finished = false
+                        reviewMode = false
+                        modeName = QuizMode.CLASSIC.name
+                        onResultScreenChange(false)
+                    } else {
+                        reviewQuestionSnapshot = saved.map { item ->
+                            val options = runCatching {
+                                val json = JSONArray(item.optionsJson)
+                                List(json.length()) { index -> json.getString(index) }
+                            }.getOrDefault(listOf(item.correctAnswer, item.chosenAnswer, "—", "—"))
+                            QuizQuestion(item.prompt, options, options.indexOf(item.correctAnswer).coerceAtLeast(0),
+                                runCatching { QuizDifficulty.valueOf(item.difficulty) }.getOrDefault(QuizDifficulty.EASY), item.id)
+                        }
+                        restart()
                     }
+                } else {
+                    restart()
                 }
-                restart()
             },
             onBack = {
                 dashboardViewModel.addQuizExperience(score)
@@ -785,7 +796,7 @@ private fun QuizSetupScreen(
         Text("ИГРОВОЙ РЕЖИМ", color = accent, style = MaterialTheme.typography.labelMedium,
             fontWeight = FontWeight.Bold)
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            QuizMode.values().forEach { option ->
+            QuizMode.values().filter { it != QuizMode.REVIEW }.forEach { option ->
                 val active = selectedMode == option
                 Surface(
                     modifier = Modifier.fillMaxWidth().clickable { onModeChange(option) },
