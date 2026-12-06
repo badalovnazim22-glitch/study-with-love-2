@@ -1,6 +1,7 @@
 package com.studywithlove.app.v2.presentation.home
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -50,7 +51,7 @@ import com.studywithlove.app.v2.ui.theme.TextSecondary
 import com.studywithlove.app.v2.ui.theme.Violet
 
 @Composable
-fun HomeScreen() {
+fun HomeScreen(onModuleClick: (StudyModule) -> Unit = {}) {
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -88,7 +89,7 @@ fun HomeScreen() {
         }
 
         Spacer(Modifier.height(26.dp))
-        FocusCard()
+        FocusCard(onStart = { onModuleClick(StudyModule.STUDY) })
         Spacer(Modifier.height(25.dp))
 
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -112,7 +113,8 @@ fun HomeScreen() {
                 pair.forEach { module ->
                     ModuleTile(
                         module = module,
-                        modifier = Modifier.weight(1f)
+                        modifier = Modifier.weight(1f),
+                        onClick = { onModuleClick(module) }
                     )
                 }
                 if (pair.size == 1) Spacer(Modifier.weight(1f))
@@ -138,7 +140,7 @@ fun HomeScreen() {
 }
 
 @Composable
-private fun FocusCard() {
+private fun FocusCard(onStart: () -> Unit) {
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(28.dp),
@@ -188,7 +190,7 @@ private fun FocusCard() {
                 )
                 Spacer(Modifier.height(18.dp))
                 Button(
-                    onClick = { },
+                    onClick = onStart,
                     shape = RoundedCornerShape(15.dp),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = Violet,
@@ -205,7 +207,7 @@ private fun FocusCard() {
 }
 
 @Composable
-private fun ModuleTile(module: StudyModule, modifier: Modifier = Modifier) {
+private fun ModuleTile(module: StudyModule, modifier: Modifier = Modifier, onClick: () -> Unit) {
     val icon = when (module) {
         StudyModule.QUIZ -> Icons.Rounded.Psychology
         StudyModule.PLANNER -> Icons.Rounded.CalendarMonth
@@ -214,7 +216,7 @@ private fun ModuleTile(module: StudyModule, modifier: Modifier = Modifier) {
         StudyModule.STUDY -> Icons.Rounded.AutoStories
     }
     Card(
-        modifier = modifier.height(126.dp),
+        modifier = modifier.height(126.dp).clickable(onClick = onClick),
         shape = RoundedCornerShape(22.dp),
         colors = CardDefaults.cardColors(containerColor = SurfaceElevated)
     ) {
