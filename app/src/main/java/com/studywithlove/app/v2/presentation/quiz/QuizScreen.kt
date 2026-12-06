@@ -428,6 +428,7 @@ fun QuizScreen(onResultScreenChange: (Boolean) -> Unit = {}, onModePickerScreenC
             if (mode == QuizMode.SURVIVAL && mistakes >= 3) {
                 finished = true
             } else if (questionIndex == questions.lastIndex && mode == QuizMode.SPEED) {
+                shuffleSeed += 1
                 questionIndex = 0
                 selectedAnswer = -1
             } else if (questionIndex == questions.lastIndex) {
