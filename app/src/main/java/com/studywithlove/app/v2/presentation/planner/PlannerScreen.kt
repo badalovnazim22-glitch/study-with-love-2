@@ -26,7 +26,6 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -34,16 +33,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.platform.LocalContext
-import com.studywithlove.app.v2.data.planner.PlannerStore
-import kotlinx.coroutines.launch
+import androidx.lifecycle.viewmodel.compose.viewModel
 
 @Composable
 fun PlannerScreen() {
-    val context = LocalContext.current
-    val store = remember(context) { PlannerStore(context) }
-    val tasks by store.tasks.collectAsState(initial = emptyList())
-    val scope = rememberCoroutineScope()
+    val plannerViewModel: PlannerViewModel = viewModel()
+    val tasks by plannerViewModel.tasks.collectAsState()
     var newTask by rememberSaveable { mutableStateOf("") }
     val completedCount = tasks.count { it.isCompleted }
 
@@ -77,7 +72,7 @@ fun PlannerScreen() {
                     onClick = {
                         val value = newTask.trim()
                         if (value.isNotEmpty()) {
-                            scope.launch { store.addTask(value) }
+                            plannerViewModel.addTask(value)
                             newTask = ""
                         }
                     },
@@ -117,7 +112,7 @@ fun PlannerScreen() {
                             Checkbox(
                                 checked = task.isCompleted,
                                 onCheckedChange = { checked ->
-                                    scope.launch { store.setCompleted(task.id, checked) }
+                                    plannerViewModel.setCompleted(task.id, checked)
                                 }
                             )
                             Text(
@@ -128,7 +123,7 @@ fun PlannerScreen() {
                                     ?: MaterialTheme.colorScheme.onSurface,
                                 textDecoration = if (task.isCompleted) TextDecoration.LineThrough else TextDecoration.None
                             )
-                            IconButton(onClick = { scope.launch { store.deleteTask(task.id) } }) {
+                            IconButton(onClick = { plannerViewModel.deleteTask(task.id) }) {
                                 Icon(
                                     Icons.Rounded.DeleteOutline,
                                     contentDescription = "Удалить задачу",
