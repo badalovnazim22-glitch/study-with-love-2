@@ -18,11 +18,16 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
+    val permanentSigningConfigured =
+        !System.getenv("ANDROID_KEYSTORE_PATH").isNullOrBlank() &&
+        !System.getenv("ANDROID_KEYSTORE_PASSWORD").isNullOrBlank() &&
+        !System.getenv("ANDROID_KEY_ALIAS").isNullOrBlank() &&
+        !System.getenv("ANDROID_KEY_PASSWORD").isNullOrBlank()
+
     signingConfigs {
-        create("permanent") {
-            val keystorePath = System.getenv("ANDROID_KEYSTORE_PATH")
-            if (!keystorePath.isNullOrBlank()) {
-                storeFile = file(keystorePath)
+        if (permanentSigningConfigured) {
+            create("permanent") {
+                storeFile = file(System.getenv("ANDROID_KEYSTORE_PATH")!!)
                 storePassword = System.getenv("ANDROID_KEYSTORE_PASSWORD")
                 keyAlias = System.getenv("ANDROID_KEY_ALIAS")
                 keyPassword = System.getenv("ANDROID_KEY_PASSWORD")
@@ -32,7 +37,9 @@ android {
 
     buildTypes {
         release {
-            signingConfig = signingConfigs.getByName("permanent")
+            if (permanentSigningConfigured) {
+                signingConfig = signingConfigs.getByName("permanent")
+            }
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(
