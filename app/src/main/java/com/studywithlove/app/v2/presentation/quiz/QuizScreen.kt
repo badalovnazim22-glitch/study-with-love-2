@@ -20,6 +20,9 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.clickable
@@ -88,6 +91,15 @@ private enum class QuizMode(val title: String, val subtitle: String, val icon: S
     MARATHON("Марафон", "20 вопросов подряд", "🏁"), REVIEW("Повтор ошибок", "Работа над сложными вопросами", "↻")
 }
 private data class DifficultyOption(val level: QuizDifficulty, val title: String, val time: String, val icon: String)
+
+private fun quizModeAccent(mode: QuizMode): Color = when (mode) {
+    QuizMode.CLASSIC -> Color(0xFF6387FF)
+    QuizMode.DAILY -> Color(0xFFAA82FF)
+    QuizMode.SPEED -> Color(0xFFFF963F)
+    QuizMode.SURVIVAL -> Color(0xFFFF5368)
+    QuizMode.MARATHON -> Color(0xFF69C9A7)
+    QuizMode.REVIEW -> Color(0xFF54C6D8)
+}
 
 private fun questionExplanation(subject: QuizSubject, prompt: String, answer: String): String {
     if (subject == QuizSubject.MATH) {
@@ -709,7 +721,7 @@ fun QuizScreen(onResultScreenChange: (Boolean) -> Unit = {}, onModePickerScreenC
         val timerFraction = (remainingSeconds / activeTimerLimitSeconds.toFloat()).coerceIn(0f, 1f)
         Column(
             modifier = Modifier.fillMaxSize()
-                .background(Brush.verticalGradient(listOf(Color(0xFF101326), Color(0xFF19152E), Color(0xFF101326))))
+                .background(Brush.verticalGradient(listOf(Color(0xFF101326), quizModeAccent(mode).copy(alpha = 0.18f), Color(0xFF19152E))))
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 18.dp, vertical = 14.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
@@ -723,24 +735,8 @@ fun QuizScreen(onResultScreenChange: (Boolean) -> Unit = {}, onModePickerScreenC
                     Icon(Icons.Rounded.ArrowBack, contentDescription = "Назад", tint = Color.White, modifier = Modifier.padding(11.dp))
                 }
                 Column(Modifier.weight(1f).padding(start = 12.dp)) {
-                    Text(if (reviewMode) "ПОВТОР ОШИБОК" else mode.title.uppercase(), color = Color(0xFFBBA8FF), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp)
-                    Text(if (mode == QuizMode.SPEED) "Вопрос " + (answeredQuestions + 1) else "Вопрос " + (questionIndex + 1) + " из " + questions.size, color = Color.White, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                }
-                Surface(shape = RoundedCornerShape(15.dp), color = Color(0xFF302849)) {
-                    Column(Modifier.padding(horizontal = 13.dp, vertical = 8.dp), horizontalAlignment = Alignment.End) {
-                        Text("ОЧКИ", color = Color(0xFFC7B7FF), style = MaterialTheme.typography.labelSmall)
-                        Text(score.toString(), color = Color.White, fontWeight = FontWeight.ExtraBold, fontSize = 20.sp)
-                    }
-                }
-            }
-            Surface(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(18.dp), color = Color.White.copy(alpha = 0.07f)) {
-                Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(if (mode == QuizMode.SPEED) "ВРЕМЯ РАУНДА" else "ВРЕМЯ НА ОТВЕТ", color = Color(0xFFB9B3D2), style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-                        Text(if (!timedMode) "∞" else "$remainingSeconds сек.", color = if (timedMode && remainingSeconds <= 5) Color(0xFFFF8A8A) else Color.White, fontWeight = FontWeight.ExtraBold, fontSize = 18.sp)
-                    }
-                    if (timedMode) LinearProgressIndicator(progress = timerFraction, modifier = Modifier.fillMaxWidth().height(7.dp), color = if (remainingSeconds <= 5) Color(0xFFFF6878) else Color(0xFFB49AFF), trackColor = Color.White.copy(alpha = 0.12f))
-                    LinearProgressIndicator(progress = progress, modifier = Modifier.fillMaxWidth().height(4.dp), color = Color(0xFF65D8BD), trackColor = Color.White.copy(alpha = 0.09f))
+                    Text(if (reviewMode) "ПОВТОР ОШИБОК" else mode.title.uppercase(), color = quizModeAccent(mode), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp)
+                    Text("Раунд · " + (answeredQuestions + 1), color = Color.White, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                 }
             }
             if (finished) {
@@ -761,33 +757,45 @@ fun QuizScreen(onResultScreenChange: (Boolean) -> Unit = {}, onModePickerScreenC
                         Text("  Серия правильных ответов: $correctStreak", color = Color(0xFFFFD18A), fontWeight = FontWeight.Bold)
                     }
                 }
-                Surface(modifier = Modifier.fillMaxWidth().animateContentSize(), shape = RoundedCornerShape(28.dp), color = Color(0xFF25233A), border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFB49AFF).copy(alpha = 0.28f))) {
-                    Column(Modifier.padding(21.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                Surface(modifier = Modifier.fillMaxWidth().animateContentSize(), shape = RoundedCornerShape(28.dp), color = Color(0xFF25233A), border = androidx.compose.foundation.BorderStroke(1.dp, quizModeAccent(mode).copy(alpha = 0.42f))) {
+                    Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(13.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Surface(shape = RoundedCornerShape(12.dp), color = Color(0xFF453765)) {
-                                Text(if (subject == QuizSubject.MATH) "∑" else "Aa", modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp), color = Color.White, fontWeight = FontWeight.ExtraBold, fontSize = 18.sp)
-                            }
-                            Text(if (subject == QuizSubject.MATH) "МАТЕМАТИКА" else "АНГЛИЙСКИЙ", modifier = Modifier.padding(start = 10.dp), color = Color(0xFFC6B5FF), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
-                            Spacer(Modifier.weight(1f))
+                            Text("ВОПРОС ${answeredQuestions + 1} · ${questions.size}", modifier = Modifier.weight(1f), color = quizModeAccent(mode), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
                             Text("🔥 $correctStreak", color = Color(0xFFFFC77D), fontWeight = FontWeight.Bold)
                         }
-                        Text(if (subject == QuizSubject.MATH) "РЕШИ ПРИМЕР" else "ВЫБЕРИ ОТВЕТ", color = Color(0xFF9D91B9), style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, letterSpacing = 1.3.sp)
                         Text(question.prompt, color = Color.White, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.ExtraBold)
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text("ТВОИ ОЧКИ", color = Color(0xFFC7B7FF), style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
+                            Spacer(Modifier.weight(1f))
+                            Text("$score XP", color = Color.White, fontWeight = FontWeight.ExtraBold, fontSize = 21.sp)
+                        }
                     }
                 }
-                Text("ВАРИАНТЫ ОТВЕТА", color = Color(0xFFB9B3D2), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, letterSpacing = 1.1.sp)
+            Surface(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(18.dp), color = Color.White.copy(alpha = 0.07f)) {
+                Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(if (mode == QuizMode.SPEED) "ВРЕМЯ РАУНДА" else "ВРЕМЯ НА ОТВЕТ", color = Color(0xFFB9B3D2), style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                        Text(if (!timedMode) "∞" else "$remainingSeconds сек.", color = if (timedMode && remainingSeconds <= 5) Color(0xFFFF8A8A) else Color.White, fontWeight = FontWeight.ExtraBold, fontSize = 18.sp)
+                    }
+                    if (timedMode) LinearProgressIndicator(progress = timerFraction, modifier = Modifier.fillMaxWidth().height(7.dp), color = if (remainingSeconds <= 5) Color(0xFFFF6878) else Color(0xFFB49AFF), trackColor = Color.White.copy(alpha = 0.12f))
+                    LinearProgressIndicator(progress = progress, modifier = Modifier.fillMaxWidth().height(4.dp), color = Color(0xFF65D8BD), trackColor = Color.White.copy(alpha = 0.09f))
+                }
+            }
+
+                Text("ВЫБЕРИ ОТВЕТ", color = Color(0xFFB9B3D2), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, letterSpacing = 1.1.sp)
                 question.options.forEachIndexed { index, option ->
                     val isCorrect = index == question.answerIndex
                     val wasSelected = selectedAnswer == index
                     val answered = selectedAnswer >= 0
+                    val accentColor = quizModeAccent(mode)
                     val answerColor = when {
-                        answered && isCorrect -> Color(0xFF174C43)
+                        answered && isCorrect -> accentColor.copy(alpha = 0.34f)
                         wasSelected && !isCorrect -> Color(0xFF642D3B)
                         answered -> Color(0xFF242437).copy(alpha = 0.72f)
                         else -> Color(0xFF28283F)
                     }
                     val borderColor = when {
-                        answered && isCorrect -> Color(0xFF5CE0B4)
+                        answered && isCorrect -> accentColor
                         wasSelected && !isCorrect -> Color(0xFFFF778A)
                         else -> Color.White.copy(alpha = 0.10f)
                     }
@@ -806,14 +814,9 @@ fun QuizScreen(onResultScreenChange: (Boolean) -> Unit = {}, onModePickerScreenC
                             mistakes += 1
                             dashboardViewModel.saveQuizMistake(QuizMistakeEntity(subject = subject.name, difficulty = activeDifficulty.name, prompt = question.prompt, optionsJson = JSONArray(question.options).toString(), correctAnswer = question.options[question.answerIndex], chosenAnswer = question.options[index], lastWrongAtEpochMillis = System.currentTimeMillis()))
                         }
-                    }, shape = RoundedCornerShape(20.dp), color = answerColor, border = androidx.compose.foundation.BorderStroke(1.dp, borderColor), shadowElevation = if (!answered) 5.dp else 1.dp) {
-                        Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 17.dp, vertical = 17.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Surface(shape = RoundedCornerShape(12.dp), color = if (answered && isCorrect) Color(0xFF2C8A70) else if (wasSelected) Color(0xFF9B5264) else Color.White.copy(alpha = 0.09f)) {
-                                Text(listOf("A", "B", "C", "D")[index], modifier = Modifier.padding(horizontal = 11.dp, vertical = 7.dp), color = Color.White, fontWeight = FontWeight.ExtraBold)
-                            }
-                            Text(option, modifier = Modifier.weight(1f).padding(start = 14.dp), color = Color.White, fontSize = 17.sp, fontWeight = if (answered && isCorrect || wasSelected) FontWeight.Bold else FontWeight.Medium)
-                            if (answered && isCorrect) Text("✓", color = Color(0xFF70E8C0), fontWeight = FontWeight.ExtraBold, fontSize = 22.sp)
-                            if (wasSelected && !isCorrect) Text("✕", color = Color(0xFFFF8A9A), fontWeight = FontWeight.ExtraBold, fontSize = 20.sp)
+                    }, shape = RoundedCornerShape(17.dp), color = answerColor, border = androidx.compose.foundation.BorderStroke(if (answered && isCorrect) 2.dp else 1.dp, borderColor), shadowElevation = if (!answered) 4.dp else 1.dp) {
+                        Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 17.dp, vertical = 11.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Text(option, modifier = Modifier.weight(1f), color = Color.White, fontSize = 16.sp, fontWeight = if (answered && isCorrect || wasSelected) FontWeight.Bold else FontWeight.Medium)
                         }
                     }
                 }
@@ -1118,15 +1121,15 @@ private fun QuizModeSelectionScreen(
             colors = CardDefaults.cardColors(containerColor = Color(0xFF563A91))
         ) {
             Column(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 19.dp, vertical = 17.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 22.dp, vertical = 21.dp),
+                verticalArrangement = Arrangement.spacedBy(13.dp)
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
                         Text("ЛИЧНЫЙ РЕКОРД", color = Color.White.copy(alpha = 0.84f),
                             style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
                         Text("$subjectRecord очков", color = Color.White,
-                            fontSize = 29.sp, fontWeight = FontWeight.ExtraBold)
+                            fontSize = 35.sp, fontWeight = FontWeight.ExtraBold)
                     }
                     Text("🏆", fontSize = 27.sp)
                 }
@@ -1137,6 +1140,16 @@ private fun QuizModeSelectionScreen(
                     Text("${listOf(subjectExperience >= 250, subjectExperience >= 750, subjectRecord >= 100).count { it }} / 3",
                         color = Color.White.copy(alpha = 0.88f), style = MaterialTheme.typography.labelSmall)
                 }
+                Text(
+                    when {
+                        subjectRecord >= 500 -> "Ты уже поставил высокую планку. Новый рекорд начинается с одной попытки!"
+                        subjectRecord >= 100 -> "Отличный результат! Ещё один раунд — и ты сможешь превзойти себя."
+                        else -> "Каждая тренировка приближает тебя к новому рекорду. Начни и покажи свой максимум!"
+                    },
+                    color = Color.White.copy(alpha = 0.94f),
+                    style = MaterialTheme.typography.bodyMedium,
+                    fontWeight = FontWeight.SemiBold
+                )
                 LinearProgressIndicator(
                     progress = (subjectExperience % 250) / 250f,
                     modifier = Modifier.fillMaxWidth().height(5.dp),
@@ -1307,9 +1320,13 @@ private fun QuizSetupScreen(
     val scrollState = rememberScrollState()
     val scope = rememberCoroutineScope()
     val density = LocalDensity.current
+    val accent = quizModeAccent(selectedMode)
+    val backgroundPulse = rememberInfiniteTransition(label = "difficulty-background")
+    val glow by backgroundPulse.animateFloat(initialValue = 0.08f, targetValue = 0.26f,
+        animationSpec = infiniteRepeatable(tween(2400), repeatMode = RepeatMode.Reverse), label = "difficulty-glow")
     Column(
         modifier = Modifier.fillMaxSize()
-            .background(Brush.verticalGradient(listOf(Color(0xFF101326), Color(0xFF19152E), Color(0xFF101326))))
+            .background(Brush.linearGradient(listOf(Color(0xFF101326), accent.copy(alpha = glow), Color(0xFF19152E), accent.copy(alpha = glow * 0.65f), Color(0xFF101326))))
             .padding(horizontal = 18.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
@@ -1319,20 +1336,11 @@ private fun QuizSetupScreen(
             }
             Text("Выберите сложность", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, color = Color.White)
         }
-        Text(
-            "ПРОКРУТИТЕ И ВЫБЕРИТЕ УРОВЕНЬ",
-            modifier = Modifier.fillMaxWidth(),
-            color = Color(0xFFBBA8FF),
-            style = MaterialTheme.typography.labelMedium,
-            fontWeight = FontWeight.Bold,
-            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-            letterSpacing = 1.sp
-        )
         Column(
             modifier = Modifier.weight(1f).fillMaxWidth().verticalScroll(scrollState),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+            verticalArrangement = Arrangement.Center
         ) {
-            Spacer(Modifier.height(5.dp))
+            Spacer(Modifier.height(12.dp))
             options.forEachIndexed { index, option ->
                 val selected = selectedLevel == option.level.name
                 val scale by animateFloatAsState(if (selected) 1f else 0.95f, animationSpec = tween(260, easing = FastOutSlowInEasing), label = "difficulty-scale-$index")
@@ -1346,14 +1354,12 @@ private fun QuizSetupScreen(
                         },
                     shape = RoundedCornerShape(23.dp),
                     color = when {
-                        selected && option.level == QuizDifficulty.EASY -> Color(0xFF234B43)
-                        selected && option.level == QuizDifficulty.MEDIUM -> Color(0xFF493B70)
-                        selected && option.level == QuizDifficulty.HARD -> Color(0xFF603343)
+                        selected -> accent.copy(alpha = 0.34f)
                         else -> Color(0xFF242438)
                     },
                     border = androidx.compose.foundation.BorderStroke(
                         if (selected) 2.dp else 1.dp,
-                        if (selected) Color(0xFFC0A6FF) else Color.White.copy(alpha = 0.10f)
+                        if (selected) accent else Color.White.copy(alpha = 0.10f)
                     ),
                     shadowElevation = if (selected) 9.dp else 1.dp
                 ) {
@@ -1371,7 +1377,7 @@ private fun QuizSetupScreen(
                                 style = MaterialTheme.typography.labelMedium
                             )
                         }
-                        if (selected) Text("✓", color = Color(0xFFD0BCFF), fontWeight = FontWeight.ExtraBold, fontSize = 22.sp)
+                        if (selected) Text("✓", color = accent, fontWeight = FontWeight.ExtraBold, fontSize = 22.sp)
                     }
                 }
             }
