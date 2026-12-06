@@ -31,15 +31,11 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Cloud
 import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.Waves
-import androidx.compose.material.icons.rounded.PlayArrow
-import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -198,9 +194,6 @@ fun AtmosphereScreen() {
                         color = Color.White)
                     Text(presets[selectedPreset].title, style = MaterialTheme.typography.bodyMedium,
                         color = Color.White.copy(alpha = 0.86f))
-                    Text("Громкость · " + (volume * 100).toInt() + "%",
-                        style = MaterialTheme.typography.labelLarge, color = Color.White)
-                    Slider(value = volume, onValueChange = { volume = it }, valueRange = 0f..0.65f)
                 }
             }
         }
