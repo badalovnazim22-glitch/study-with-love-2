@@ -621,8 +621,6 @@ fun QuizScreen(onResultScreenChange: (Boolean) -> Unit = {}, onModePickerScreenC
         } else {
             QuizSetupScreen(
                 subject = subject,
-                bestScore = bestScore,
-                subjectExperience = subjectExperience,
                 mistakeCount = if (subject == QuizSubject.MATH) mathMistakes.size else englishMistakes.size,
                 onRepeatMistakes = { startMistakeReview(subject) },
                 onBack = { showMathModePicker = true },
@@ -1172,30 +1170,41 @@ private fun QuizModeSelectionScreen(
                 fontWeight = FontWeight.Bold
             )
         }
-        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Card(modifier = Modifier.weight(1f), shape = RoundedCornerShape(18.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)) {
-                Column(Modifier.padding(13.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text("ПРОГРЕСС", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onPrimaryContainer)
-                    Text("$subjectExperience XP", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onPrimaryContainer)
-                    LinearProgressIndicator(progress = (subjectExperience % 250) / 250f,
-                        modifier = Modifier.fillMaxWidth().height(5.dp))
-                    Text("Уровень ${1 + subjectExperience / 250}", style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onPrimaryContainer)
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(28.dp),
+            colors = CardDefaults.cardColors(containerColor = Color(0xFF563A91))
+        ) {
+            Column(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 18.dp),
+                verticalArrangement = Arrangement.spacedBy(11.dp)
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                        Text("ЛИЧНЫЙ РЕКОРД", color = Color.White.copy(alpha = 0.88f),
+                            style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                        Text("$subjectRecord очков", color = Color.White,
+                            style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.ExtraBold)
+                    }
+                    Text("🏆", style = MaterialTheme.typography.displayMedium)
                 }
-            }
-            Card(modifier = Modifier.weight(1f), shape = RoundedCornerShape(18.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
-                Column(Modifier.padding(13.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text("ЛИЧНЫЙ РЕКОРД", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Text("$subjectRecord", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurface)
-                    Text("очков · 🏆", style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
+                Text("УРОВЕНЬ ${1 + subjectExperience / 250} · $subjectExperience XP",
+                    color = Color.White, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                LinearProgressIndicator(
+                    progress = (subjectExperience % 250) / 250f,
+                    modifier = Modifier.fillMaxWidth().height(8.dp),
+                    color = Color(0xFFB69AFF),
+                    trackColor = Color(0xFF30204F)
+                )
+                val achievementCount = listOf(
+                    subjectExperience >= 250,
+                    subjectExperience >= 750,
+                    subjectRecord >= 100
+                ).count { it }
+                Text("Достижения предмета: $achievementCount / 3",
+                    color = Color.White.copy(alpha = 0.9f), style = MaterialTheme.typography.bodyLarge)
+                Text("Выбери режим, чтобы продолжить",
+                    color = Color.White.copy(alpha = 0.9f), style = MaterialTheme.typography.bodyLarge)
             }
         }
         Column(
@@ -1352,8 +1361,6 @@ private fun QuizModeCard(
 @Composable
 private fun QuizSetupScreen(
     subject: QuizSubject,
-    bestScore: Int,
-    subjectExperience: Int,
     mistakeCount: Int,
     onRepeatMistakes: () -> Unit,
     onBack: () -> Unit,
@@ -1374,35 +1381,6 @@ private fun QuizSetupScreen(
             Text(if (subject == QuizSubject.MATH) "Математика" else "Английский",
                 style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.primary)
-        }
-        Card(
-            modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(24.dp),
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)
-        ) {
-            Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text("ЛИЧНЫЙ РЕКОРД", color = MaterialTheme.colorScheme.onPrimaryContainer,
-                            style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
-                        Text("$bestScore очков", color = MaterialTheme.colorScheme.onPrimaryContainer,
-                            style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-                    }
-                    Text("🏆", style = MaterialTheme.typography.displaySmall)
-                }
-                Text("УРОВЕНЬ ${1 + subjectExperience / 250} · ${subjectExperience} XP",
-                    color = MaterialTheme.colorScheme.onPrimaryContainer,
-                    style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                LinearProgressIndicator(progress = (subjectExperience % 250) / 250f,
-                    modifier = Modifier.fillMaxWidth().height(7.dp),
-                    color = accent, trackColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.55f))
-                val achievementCount = listOf(subjectExperience >= 250, subjectExperience >= 750, bestScore >= 100).count { it }
-                Text("Достижения предмета: $achievementCount / 3",
-                    color = MaterialTheme.colorScheme.onPrimaryContainer,
-                    style = MaterialTheme.typography.bodySmall)
-                Text("Выбери сложность, чтобы начать раунд",
-                    color = MaterialTheme.colorScheme.onPrimaryContainer,
-                    style = MaterialTheme.typography.bodySmall)
-            }
         }
         Surface(
             modifier = Modifier.fillMaxWidth(),
