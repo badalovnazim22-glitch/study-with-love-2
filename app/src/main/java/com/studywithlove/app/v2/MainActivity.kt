@@ -33,6 +33,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.studywithlove.app.v2.domain.study.StudyModule
 import com.studywithlove.app.v2.presentation.home.HomeScreen
+import com.studywithlove.app.v2.presentation.study.StudySessionScreen
 import com.studywithlove.app.v2.ui.theme.StudyWithLoveTheme
 
 class MainActivity : ComponentActivity() {
@@ -98,31 +99,35 @@ private fun ModuleDestination(
             )
         }
         Spacer(Modifier.height(24.dp))
-        Surface(
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(24.dp),
-            color = MaterialTheme.colorScheme.surface
-        ) {
-            Column(modifier = Modifier.padding(22.dp)) {
-                Text(
-                    text = module.shortDescription,
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-                Spacer(Modifier.height(10.dp))
-                Text(
-                    text = moduleDescription(module),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
+        if (module == StudyModule.STUDY) {
+            StudySessionScreen()
+        } else {
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(24.dp),
+                color = MaterialTheme.colorScheme.surface
+            ) {
+                Column(modifier = Modifier.padding(22.dp)) {
+                    Text(
+                        text = module.shortDescription,
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                    Spacer(Modifier.height(10.dp))
+                    Text(
+                        text = moduleDescription(module),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
             }
+            Spacer(Modifier.height(20.dp))
+            Text(
+                text = "Раздел уже подключён к навигации. Его функциональность будет добавляться отдельными этапами.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
         }
-        Spacer(Modifier.height(20.dp))
-        Text(
-            text = "Раздел добавлен в структуру приложения. Следующий этап — реализация его функций и сохранение данных.",
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
         Spacer(Modifier.height(24.dp))
         Button(onClick = onBack) {
             Text("На главную")
