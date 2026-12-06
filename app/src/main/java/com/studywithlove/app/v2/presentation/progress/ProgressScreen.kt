@@ -1,0 +1,107 @@
+package com.studywithlove.app.v2.presentation.progress
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+
+@Composable
+fun ProgressScreen(completedSessions: Int) {
+    val milestones = listOf(1, 5, 10, 25, 50, 100)
+    val next = milestones.firstOrNull { completedSessions < it } ?: 100
+    val previous = milestones.lastOrNull { completedSessions >= it } ?: 0
+    val progress = if (next == previous) 1f else
+        ((completedSessions - previous).toFloat() / (next - previous).toFloat()).coerceIn(0f, 1f)
+
+    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        Column {
+            Text("ТВОЙ ПУТЬ", color = MaterialTheme.colorScheme.primary,
+                style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
+            Spacer(Modifier.height(5.dp))
+            Text("Прогресс и достижения", style = MaterialTheme.typography.headlineSmall,
+                color = MaterialTheme.colorScheme.onBackground, fontWeight = FontWeight.Bold)
+            Text("Каждое занятие приближает тебя к цели.",
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = MaterialTheme.typography.bodyMedium)
+        }
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(26.dp),
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+        ) {
+            Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text("ЗАВЕРШЁННЫЕ ЗАНЯТИЯ", color = MaterialTheme.colorScheme.primary,
+                    style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
+                Row(verticalAlignment = Alignment.Bottom) {
+                    Text(completedSessions.toString(), color = MaterialTheme.colorScheme.onSurface,
+                        style = MaterialTheme.typography.displayMedium, fontWeight = FontWeight.Bold)
+                    Text(" занятий", color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(bottom = 9.dp))
+                }
+                Text(if (completedSessions == 0) "Начни с первой учебной сессии"
+                    else "Отличная работа. Продолжай в своём темпе.",
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+                LinearProgressIndicator(progress = { progress }, modifier = Modifier.fillMaxWidth(),
+                    color = MaterialTheme.colorScheme.primary,
+                    trackColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.14f))
+                Text(if (completedSessions >= 100) "Все основные рубежи пройдены!"
+                    else "Следующая цель: $next занятий",
+                    color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold)
+            }
+        }
+        Text("ТВОИ НАГРАДЫ", color = MaterialTheme.colorScheme.primary,
+            style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
+        val rewards = listOf(
+            Triple("🌱", "Первый шаг", "Заверши первое занятие", 1),
+            Triple("🔥", "В ритме", "Заверши 5 занятий", 5),
+            Triple("⭐", "Уверенный старт", "Заверши 10 занятий", 10),
+            Triple("🏅", "Настойчивость", "Заверши 25 занятий", 25),
+            Triple("💎", "Мастер фокуса", "Заверши 50 занятий", 50),
+            Triple("👑", "Легенда учёбы", "Заверши 100 занятий", 100)
+        )
+        rewards.chunked(2).forEach { row ->
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                row.forEach { reward ->
+                    val unlocked = completedSessions >= reward.third.let {
+                        rewards.first { r -> r.second == reward.second }.fourth
+                    }
+                    Card(
+                        modifier = Modifier.weight(1f),
+                        shape = RoundedCornerShape(20.dp),
+                        colors = CardDefaults.cardColors(
+                            containerColor = if (unlocked) MaterialTheme.colorScheme.primary.copy(alpha = 0.13f)
+                            else MaterialTheme.colorScheme.surface
+                        )
+                    ) {
+                        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                            Text(reward.first, style = MaterialTheme.typography.headlineMedium)
+                            Text(reward.second, color = MaterialTheme.colorScheme.onSurface,
+                                fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleSmall)
+                            Text(reward.third, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                style = MaterialTheme.typography.labelSmall)
+                            Text(if (unlocked) "Открыто" else "Пока закрыто",
+                                color = if (unlocked) MaterialTheme.colorScheme.primary
+                                else MaterialTheme.colorScheme.onSurfaceVariant,
+                                style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.SemiBold)
+                        }
+                    }
+                }
+                if (row.size == 1) Spacer(Modifier.weight(1f))
+            }
+        }
+    }
+}
