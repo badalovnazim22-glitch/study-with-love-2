@@ -74,7 +74,11 @@ fun StudySessionScreen(
                     onSessionCompleted()
                     break
                 }
-                delay(200L)
+
+                // Wake only when the displayed second changes instead of recomposing 5 times/second.
+                val remainingMillis = (endTimeMillis - System.currentTimeMillis()).coerceAtLeast(0L)
+                val untilNextSecond = remainingMillis % 1_000L
+                delay(if (untilNextSecond == 0L) 1_000L else untilNextSecond)
             }
         }
     }
