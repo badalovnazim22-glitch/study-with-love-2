@@ -17,7 +17,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.School
 import androidx.compose.material.icons.rounded.NotificationsActive
-import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.ArrowForwardIos
 import androidx.compose.material.icons.rounded.ArrowBack
@@ -64,23 +63,18 @@ fun SettingsScreen(
     var selectedCategory by rememberSaveable { mutableStateOf<String?>(null) }
     val categories = listOf(
         Triple("appearance", "Внешний вид", "Тема и оформление"),
-        Triple("study", "Учёба", "Длительность занятий"),
-        Triple("reminders", "Напоминания", "Время уведомлений"),
+        Triple("study", "Учёба", "Занятия, звук и управление"),
+        Triple("reminders", "Напоминания", "Расписание уведомлений"),
         Triple("about", "О приложении", "Версия и обновления")
     )
     Column(
         modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             androidx.compose.material3.IconButton(
                 onClick = { if (selectedCategory == null) onBack() else selectedCategory = null }
-            ) {
-                Icon(Icons.Rounded.ArrowBack, contentDescription = "Назад")
-            }
+            ) { Icon(Icons.Rounded.ArrowBack, contentDescription = "Назад") }
             Text(
                 text = if (selectedCategory == null) "Настройки" else categories.first { it.first == selectedCategory }.second,
                 style = MaterialTheme.typography.titleLarge,
@@ -89,10 +83,7 @@ fun SettingsScreen(
             )
         }
         if (selectedCategory == null) {
-            Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                Text("НАСТРОЙКИ", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp)
-                Text("Всё необходимое — в одном месте", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
+            Text("ПЕРСОНАЛИЗАЦИЯ", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp)
             categories.forEach { (key, title, subtitle) ->
                 val icon: @Composable () -> Unit = {
                     when (key) {
@@ -102,29 +93,19 @@ fun SettingsScreen(
                         else -> Icon(Icons.Rounded.Info, contentDescription = null)
                     }
                 }
-                SettingsCategoryEntry(
-                    icon = icon,
-                    title = title,
-                    subtitle = subtitle,
-                    onClick = { selectedCategory = key }
-                )
+                SettingsCategoryEntry(icon, title, subtitle) { selectedCategory = key }
             }
         } else {
-            val selected = categories.first { it.first == selectedCategory }
             when (selectedCategory) {
-                "appearance" -> SettingsCategory(
-                    icon = { Icon(Icons.Rounded.Palette, contentDescription = null) },
-                    title = "Внешний вид",
-                    subtitle = "Оформление приложения"
-                ) {
-                    SettingSwitch("Тёмная тема", "Использовать тёмное оформление", darkTheme, onDarkThemeChange)
+                "appearance" -> SettingsGroup {
+                    SettingSwitch("Тёмная тема", "Комфортное оформление при слабом освещении", darkTheme, onDarkThemeChange)
+                    SettingsDivider()
+                    SettingInfo("Цвет интерфейса", "Акцентные цвета адаптируются к выбранной теме.")
+                    SettingsDivider()
+                    SettingInfo("Оформление карточек", "Единые скругления и компактные отступы.")
                 }
-                "study" -> SettingsCategory(
-                    icon = { Icon(Icons.Rounded.School, contentDescription = null) },
-                    title = "Параметры занятий",
-                    subtitle = "Длительность по умолчанию"
-                ) {
-                    Column(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                "study" -> SettingsGroup {
+                    Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
                         Text("Длительность занятия", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
                         Text("Время для нового учебного таймера", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
@@ -133,35 +114,25 @@ fun SettingsScreen(
                             }
                         }
                     }
+                    SettingsDivider()
+                    SettingSwitch("Звуковые эффекты", "Звуки нажатий и действий", soundEffectsEnabled, onSoundEffectsChange)
+                    SettingsDivider()
+                    SettingSwitch("Виброотклик", "Лёгкая тактильная обратная связь", hapticsEnabled, onHapticsChange)
                 }
-                "reminders" -> SettingsCategory(
-                    icon = { Icon(Icons.Rounded.NotificationsActive, contentDescription = null) },
-                    title = "Напоминания о занятиях",
-                    subtitle = "Ежедневное расписание"
-                ) {
-                    SettingSwitch("Напоминания", "Уведомление в выбранное время", studyReminders, onStudyRemindersChange)
+                "reminders" -> SettingsGroup {
+                    SettingSwitch("Напоминания", "Уведомлять о времени занятий", studyReminders, onStudyRemindersChange)
                     SettingsDivider()
                     Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
                             Text("Время напоминания", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
-                            Text("Повторяется каждый день", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text("Ежедневное уведомление", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                         OutlinedButton(onClick = onReminderTimeClick) { Text(reminderTime) }
                     }
+                    SettingsDivider()
+                    SettingInfo("Разрешения", "Для уведомлений Android может запросить отдельное разрешение.")
                 }
-                "about" -> {
-                    SettingsCategory(
-                        icon = { Icon(Icons.Rounded.Info, contentDescription = null) },
-                        title = "Study with Love",
-                        subtitle = "Информация и обновления"
-                    ) {
-                        Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
-                            Text("Версия ${BuildConfig.VERSION_NAME}", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            OutlinedButton(onClick = onCheckUpdates, modifier = Modifier.fillMaxWidth()) { Text("Проверить обновления") }
-                        }
-                    }
-                    updateDownloadInfo?.let { UpdateDownloadCard(info = it, onInstall = onInstallUpdate) }
-                }
+                "about" -> UpdateSettingsCard(info = updateDownloadInfo, onCheckUpdates = onCheckUpdates, onInstall = onInstallUpdate)
             }
         }
         Spacer(Modifier.height(8.dp))
@@ -169,194 +140,80 @@ fun SettingsScreen(
 }
 
 @Composable
-private fun SettingsCategoryEntry(
-    icon: @Composable () -> Unit,
-    title: String,
-    subtitle: String,
-    onClick: () -> Unit
-) {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
-        onClick = onClick
-    ) {
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 13.dp, vertical = 11.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            androidx.compose.material3.Surface(
-                shape = RoundedCornerShape(14.dp),
-                color = MaterialTheme.colorScheme.primary.copy(alpha = 0.11f)
-            ) {
+private fun SettingsCategoryEntry(icon: @Composable () -> Unit, title: String, subtitle: String, onClick: () -> Unit) {
+    Card(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), elevation = CardDefaults.cardElevation(defaultElevation = 0.dp), onClick = onClick) {
+        Row(Modifier.fillMaxWidth().padding(horizontal = 13.dp, vertical = 11.dp), verticalAlignment = Alignment.CenterVertically) {
+            androidx.compose.material3.Surface(shape = RoundedCornerShape(13.dp), color = MaterialTheme.colorScheme.primary.copy(alpha = 0.11f)) {
                 androidx.compose.foundation.layout.Box(Modifier.padding(9.dp)) {
-                    androidx.compose.runtime.CompositionLocalProvider(
-                        androidx.compose.material3.LocalContentColor provides MaterialTheme.colorScheme.primary
-                    ) { icon() }
+                    androidx.compose.runtime.CompositionLocalProvider(androidx.compose.material3.LocalContentColor provides MaterialTheme.colorScheme.primary) { icon() }
                 }
             }
             Column(Modifier.weight(1f).padding(start = 11.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
                 Text(subtitle, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            Icon(Icons.Rounded.ArrowForwardIos, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(start = 8.dp).height(16.dp))
+            Icon(Icons.Rounded.ArrowForwardIos, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.height(16.dp))
         }
     }
 }
 
 @Composable
-private fun SettingsIntro() {
-    Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
-        Text(
-            "ПЕРСОНАЛИЗАЦИЯ",
-            style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.primary,
-            fontWeight = FontWeight.Bold,
-            letterSpacing = 1.4.sp
-        )
-        Text(
-            "Настрой приложение под себя",
-            style = MaterialTheme.typography.headlineSmall,
-            color = MaterialTheme.colorScheme.onBackground,
-            fontWeight = FontWeight.Bold
-        )
-        Text(
-            "Все параметры собраны по понятным категориям.",
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
+private fun SettingsGroup(content: @Composable ColumnScope.() -> Unit) {
+    Card(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(18.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)) {
+        Column(content = content)
     }
 }
 
 @Composable
-private fun SettingsCategory(
-    icon: @Composable () -> Unit,
-    title: String,
-    subtitle: String,
-    content: @Composable ColumnScope.() -> Unit
-) {
-    Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
-        Card(
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(18.dp),
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-            elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
-        ) {
-            Column(content = content)
-        }
-    }
-}
-
-@Composable
-private fun SettingSwitch(
-    title: String,
-    subtitle: String,
-    checked: Boolean,
-    onCheckedChange: (Boolean) -> Unit
-) {
-    Row(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 11.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
-            Text(
-                title,
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.SemiBold,
-                color = MaterialTheme.colorScheme.onSurface
-            )
-            Spacer(Modifier.height(2.dp))
-            Text(
-                subtitle,
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
+private fun SettingSwitch(title: String, subtitle: String, checked: Boolean, onCheckedChange: (Boolean) -> Unit) {
+    Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 11.dp), verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f).padding(end = 12.dp)) {
+            Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+            Text(subtitle, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         Switch(checked = checked, onCheckedChange = onCheckedChange)
     }
 }
 
 @Composable
-private fun SettingsDivider() {
-    androidx.compose.material3.HorizontalDivider(
-        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.07f)
-    )
+private fun SettingInfo(title: String, subtitle: String) {
+    Column(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 11.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+        Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+        Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
 }
 
+@Composable
+private fun SettingsDivider() {
+    androidx.compose.material3.HorizontalDivider(color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.07f))
+}
 
 @Composable
-private fun UpdateDownloadCard(
-    info: UpdateDownloadInfo,
-    onInstall: () -> Unit
-) {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(18.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.08f)
-        ),
-        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
-    ) {
-        Column(
-            modifier = Modifier.fillMaxWidth().padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            Text(
-                text = when {
-                    info.isDownloading -> "Загрузка обновления"
-                    info.isReadyToInstall -> "Обновление загружено"
-                    else -> "Ошибка загрузки"
-                },
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onSurface
-            )
+private fun UpdateSettingsCard(info: UpdateDownloadInfo?, onCheckUpdates: () -> Unit, onInstall: () -> Unit) {
+    Card(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(20.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)) {
+        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(11.dp)) {
+            Text("Обновление приложения", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            Text("Установлена версия \${BuildConfig.VERSION_NAME}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             when {
-                info.isDownloading -> {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            "Study with Love",
-                            modifier = Modifier.weight(1f),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                        Text(
-                            "${info.progress}%",
-                            style = MaterialTheme.typography.labelLarge,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.primary
-                        )
+                info?.isDownloading == true -> {
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Text("Загрузка обновления", modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+                        Text("\${info.progress}%", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
                     }
-                    LinearProgressIndicator(
-                        progress = info.progress / 100f,
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                    Text(
-                        "Можно продолжать пользоваться приложением.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
+                    LinearProgressIndicator(progress = info.progress / 100f, modifier = Modifier.fillMaxWidth())
+                    Text("Загрузка выполняется в фоне. Можно продолжать пользоваться приложением.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
-                info.isReadyToInstall -> {
-                    Text(
-                        "Файл APK сохранён. Остался последний шаг — установка.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    Button(onClick = onInstall, modifier = Modifier.fillMaxWidth()) {
-                        Text("Установить обновление")
-                    }
+                info?.isReadyToInstall == true -> {
+                    Text("Обновление загружено и готово к установке.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Button(onClick = onInstall, modifier = Modifier.fillMaxWidth()) { Text("Установить обновление") }
+                }
+                info?.error != null -> {
+                    Text(info.error, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+                    OutlinedButton(onClick = onCheckUpdates, modifier = Modifier.fillMaxWidth()) { Text("Повторить проверку") }
                 }
                 else -> {
-                    Text(
-                        info.error ?: "Не удалось загрузить обновление.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.error
-                    )
+                    Text("Проверяйте наличие новой версии и загружайте её прямо здесь.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Button(onClick = onCheckUpdates, modifier = Modifier.fillMaxWidth()) { Text("Проверить обновления") }
                 }
             }
         }
