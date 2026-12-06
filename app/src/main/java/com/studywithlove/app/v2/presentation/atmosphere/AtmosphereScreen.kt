@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Path
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -146,6 +147,12 @@ fun AtmosphereScreen() {
             animationSpec = infiniteRepeatable(tween(1250, easing = LinearEasing), RepeatMode.Restart),
             label = "rain-offset"
         )
+        val waveTransition = rememberInfiniteTransition(label = "ambient-waves")
+        val waveOffset by waveTransition.animateFloat(
+            initialValue = 0f, targetValue = (2f * PI.toFloat()),
+            animationSpec = infiniteRepeatable(tween(3200, easing = LinearEasing), RepeatMode.Restart),
+            label = "wave-offset"
+        )
         Card(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(25.dp),
@@ -172,9 +179,15 @@ fun AtmosphereScreen() {
                     }
                 } else if (selectedPreset == 2) {
                     Canvas(Modifier.fillMaxSize()) {
-                        for (i in 0 until 5) {
-                            val y = size.height * (0.35f + i * 0.13f)
-                            drawLine(Color.White.copy(alpha = 0.07f), Offset(0f, y), Offset(size.width, y + 8f), 2f)
+                        for (i in 0 until 4) {
+                            val path = Path()
+                            val centerY = size.height * (0.32f + i * 0.17f)
+                            for (step in 0..48) {
+                                val x = size.width * step / 48f
+                                val y = centerY + sin(step / 48f * 2f * PI.toFloat() * 1.6f + waveOffset + i * 0.7f) * (8f + i * 2f)
+                                if (step == 0) path.moveTo(x, y) else path.lineTo(x, y)
+                            }
+                            drawPath(path, Color.White.copy(alpha = 0.22f - i * 0.025f), style = androidx.compose.ui.graphics.drawscope.Stroke(width = 2f))
                         }
                     }
                 }
