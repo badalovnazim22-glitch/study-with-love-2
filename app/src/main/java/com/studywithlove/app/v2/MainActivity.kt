@@ -311,23 +311,19 @@ private fun CompactBottomBar(
 ) {
     Surface(
         modifier = modifier
-            .widthIn(max = 390.dp)
+            .widthIn(max = 350.dp)
             .fillMaxWidth()
             .navigationBarsPadding()
-            .padding(horizontal = 12.dp)
-            .padding(top = 8.dp, bottom = 16.dp)
-            .height(64.dp),
+            .padding(horizontal = 22.dp)
+            .padding(top = 4.dp, bottom = 24.dp)
+            .height(52.dp),
         shape = RoundedCornerShape(36.dp),
-        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.78f),
-        tonalElevation = 3.dp,
-        shadowElevation = 14.dp,
-        border = androidx.compose.foundation.BorderStroke(
-            1.dp,
-            MaterialTheme.colorScheme.outline.copy(alpha = 0.16f)
-        )
+        color = androidx.compose.ui.graphics.Color.Transparent,
+        tonalElevation = 0.dp,
+        shadowElevation = 0.dp
     ) {
         Row(
-            modifier = Modifier.fillMaxSize().padding(horizontal = 5.dp, vertical = 5.dp),
+            modifier = Modifier.fillMaxSize(),
             verticalAlignment = Alignment.CenterVertically
         ) {
             CompactNavigationItem("home", Icons.Rounded.Home, "Главная", selectedDestination, onDestinationSelected)
@@ -370,31 +366,16 @@ private fun RowScope.CompactNavigationItem(
         verticalArrangement = Arrangement.Center
     ) {
         Box(
-            modifier = Modifier
-                .scale(indicatorScale)
-                .background(
-                    color = if (selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.13f)
-                    else androidx.compose.ui.graphics.Color.Transparent,
-                    shape = RoundedCornerShape(18.dp)
-                )
-                .padding(horizontal = 13.dp, vertical = 4.dp),
+            modifier = Modifier.scale(indicatorScale),
             contentAlignment = Alignment.Center
         ) {
             Icon(
                 imageVector = icon,
                 contentDescription = description,
                 tint = tint,
-                modifier = Modifier.size(21.dp)
+                modifier = Modifier.size(25.dp)
             )
         }
-        Spacer(Modifier.height(2.dp))
-        Text(
-            text = description,
-            color = tint,
-            style = MaterialTheme.typography.labelSmall,
-            maxLines = 1,
-            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
-        )
     }
 }
 
