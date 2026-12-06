@@ -1,0 +1,150 @@
+package com.studywithlove.app.v2.presentation.atmosphere
+
+import android.media.AudioAttributes
+import android.media.AudioFormat
+import android.media.AudioTrack
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Cloud
+import androidx.compose.material.icons.rounded.GraphicEq
+import androidx.compose.material.icons.rounded.Waves
+import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.Pause
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Slider
+import androidx.compose.material3.Text
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import kotlin.math.PI
+import kotlin.math.sin
+import kotlin.random.Random
+
+private data class AmbientPreset(val title: String, val subtitle: String, val icon: ImageVector, val filter: Float)
+
+private val presets = listOf(
+    AmbientPreset("Мягкий шум", "Ровный фон для концентрации", Icons.Rounded.GraphicEq, 0.12f),
+    AmbientPreset("Дождь", "Спокойный рассеянный шум", Icons.Rounded.Cloud, 0.34f),
+    AmbientPreset("Глубокий шум", "Низкий, приглушённый фон", Icons.Rounded.Waves, 0.04f)
+)
+
+@Composable
+fun AtmosphereScreen() {
+    var selectedPreset by remember { mutableIntStateOf(0) }
+    var playing by remember { mutableStateOf(false) }
+    var volume by remember { mutableFloatStateOf(0.22f) }
+    var track by remember { mutableStateOf<AudioTrack?>(null) }
+
+    DisposableEffect(Unit) {
+        onDispose {
+            track?.let { audio ->
+                runCatching { audio.pause() }
+                runCatching { audio.flush() }
+                runCatching { audio.release() }
+            }
+            track = null
+        }
+    }
+
+    LaunchedEffect(playing, selectedPreset) {
+        track?.let { old ->
+            runCatching { old.pause() }
+            runCatching { old.flush() }
+            runCatching { old.release() }
+        }
+        track = null
+        if (playing) {
+            val sampleRate = 22050
+            val samples = ShortArray(sampleRate * 3)
+            val random = Random(selectedPreset + 37)
+            var filtered = 0.0
+            val filter = presets[selectedPreset].filter.toDouble()
+            for (i in samples.indices) {
+                val white = random.nextDouble(-1.0, 1.0)
+                filtered += (white - filtered) * filter
+                val shaped = when (selectedPreset) {
+                    0 -> filtered * 0.65 + white * 0.12
+                    1 -> filtered * 1.25 + sin(2.0 * PI * 0.7 * i / sampleRate) * 0.12
+                    else -> filtered * 1.8
+                }
+                val fade = minOf(1.0, i / 300.0, (samples.size - i) / 300.0)
+                samples[i] = (shaped * fade * 10500.0).toInt().coerceIn(-15000, 15000).toShort()
+            }
+            val audio = runCatching {
+                AudioTrack.Builder()
+                    .setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build())
+                    .setAudioFormat(AudioFormat.Builder().setEncoding(AudioFormat.ENCODING_PCM_16BIT).setSampleRate(sampleRate).setChannelMask(AudioFormat.CHANNEL_OUT_MONO).build())
+                    .setTransferMode(AudioTrack.MODE_STATIC)
+                    .setBufferSizeInBytes(samples.size * 2)
+                    .build()
+                    .also { output ->
+                        output.write(samples, 0, samples.size)
+                        output.setLoopPoints(0, samples.size, -1)
+                        output.setVolume(volume)
+                        output.play()
+                    }
+            }.getOrNull()
+            track = audio
+            if (audio == null) playing = false
+        }
+    }
+
+    LaunchedEffect(volume) { track?.setVolume(volume) }
+
+    Column(verticalArrangement = Arrangement.spacedBy(18.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text("Создай свою атмосферу", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onBackground)
+            Text("Ненавязчивый звуковой фон для спокойной учёбы.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        Card(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(28.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
+            Column(modifier = Modifier.fillMaxWidth().padding(22.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Icon(presets[selectedPreset].icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                Text(if (playing) "Звучит сейчас" else "Готово к запуску", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface)
+                Text(presets[selectedPreset].title, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                FilledTonalButton(onClick = { playing = !playing }, shape = RoundedCornerShape(18.dp)) {
+                    Icon(if (playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, contentDescription = null)
+                    Text(if (playing) "Пауза" else "Воспроизвести")
+                }
+                Text("Громкость · " + (volume * 100).toInt() + "%", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurface)
+                Slider(value = volume, onValueChange = { volume = it }, valueRange = 0f..0.65f)
+            }
+        }
+        Text("ЗВУКОВЫЕ РЕЖИМЫ", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+        presets.forEachIndexed { index, preset ->
+            Card(modifier = Modifier.fillMaxWidth().clickable { selectedPreset = index; if (playing) playing = false }, shape = RoundedCornerShape(20.dp), colors = CardDefaults.cardColors(containerColor = if (selectedPreset == index) MaterialTheme.colorScheme.primary.copy(alpha = 0.13f) else MaterialTheme.colorScheme.surface)) {
+                Row(modifier = Modifier.fillMaxWidth().padding(18.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Icon(preset.icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                    Column(modifier = Modifier.weight(1f).padding(horizontal = 14.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                        Text(preset.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface)
+                        Text(preset.subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    if (selectedPreset == index) Text("Выбрано", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelMedium)
+                }
+            }
+        }
+        Spacer(Modifier.height(4.dp))
+    }
+}
