@@ -617,14 +617,17 @@ fun QuizScreen(onResultScreenChange: (Boolean) -> Unit = {}, onModePickerScreenC
             ) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text((if (reviewMode) "ПОВТОР ОШИБОК" else mode.title.uppercase()) + " · " + (questionIndex + 1) + " / " + questions.size,
+                        Text(
+                            (if (reviewMode) "ПОВТОР ОШИБОК" else mode.title.uppercase()) +
+                                " · ВОПРОС " + (questionIndex + 1) + " / " + questions.size +
+                                " · " + (answeredQuestions * 100 / questions.size.coerceAtLeast(1)) + "%",
                             modifier = Modifier.weight(1f), color = MaterialTheme.colorScheme.onPrimaryContainer,
                             style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
                         Text("🔥 " + correctStreak + "  ·  " + score + " очков", color = MaterialTheme.colorScheme.onPrimaryContainer,
                             style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
                     }
                     LinearProgressIndicator(
-                        progress = (questionIndex + if (selectedAnswer >= 0) 1f else 0f) / questions.size.toFloat(),
+                        progress = (answeredQuestions.toFloat() / questions.size.coerceAtLeast(1)).coerceIn(0f, 1f),
                         modifier = Modifier.fillMaxWidth().height(7.dp)
                     )
                 }
