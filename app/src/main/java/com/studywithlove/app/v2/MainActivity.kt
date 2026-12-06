@@ -439,7 +439,10 @@ private fun ModuleDestination(
         modifier = Modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
-            .padding(horizontal = 22.dp, vertical = 18.dp)
+            .padding(
+                horizontal = if (module == StudyModule.QUIZ) 8.dp else 22.dp,
+                vertical = if (module == StudyModule.QUIZ) 8.dp else 18.dp
+            )
             .then(
                 if (module == StudyModule.ACHIEVEMENTS || module == StudyModule.ATMOSPHERE) {
                     Modifier.verticalScroll(rememberScrollState())
@@ -465,7 +468,7 @@ private fun ModuleDestination(
                 color = MaterialTheme.colorScheme.onBackground
             )
         }
-        Spacer(Modifier.height(24.dp))
+        Spacer(Modifier.height(if (module == StudyModule.QUIZ) 8.dp else 24.dp))
         if (module == StudyModule.PROGRESS || module == StudyModule.ACHIEVEMENTS) {
             ProgressScreen(completedSessions = completedSessions, bestQuizScore = bestQuizScore)
         } else if (module == StudyModule.QUIZ) {
