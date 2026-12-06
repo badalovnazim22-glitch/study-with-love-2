@@ -94,34 +94,35 @@ fun HomeScreen(
             }
             Surface(
                 shape = CircleShape,
-                color = Color(0xFF171927),
+                color = colors.primary.copy(alpha = 0.12f),
                 tonalElevation = 0.dp,
                 shadowElevation = 0.dp
             ) {
-                IconButton(onClick = onSettingsClick, modifier = Modifier.size(44.dp)) {
+                IconButton(onClick = onSettingsClick, modifier = Modifier.size(36.dp)) {
                     Icon(
                         Icons.Rounded.Settings,
                         contentDescription = "Настройки",
-                        tint = Color(0xFFA38BFF)
+                        tint = colors.primary,
+                        modifier = Modifier.size(19.dp)
                     )
                 }
             }
         }
 
-        Spacer(Modifier.height(48.dp))
+        Spacer(Modifier.height(18.dp))
         Text(
             "Добро пожаловать!",
             color = colors.onBackground,
-            style = MaterialTheme.typography.headlineLarge,
-            fontWeight = FontWeight.ExtraBold
+            style = MaterialTheme.typography.headlineMedium,
+            fontWeight = FontWeight.Bold
         )
         Spacer(Modifier.height(7.dp))
         Text(
             "Начни с малого и двигайся к своей цели в удобном темпе.",
             color = colors.onSurfaceVariant,
-            style = MaterialTheme.typography.bodyLarge
+            style = MaterialTheme.typography.bodySmall
         )
-        Spacer(Modifier.height(40.dp))
+        Spacer(Modifier.height(18.dp))
         AnimatedVisibility(
             visible = true,
             enter = fadeIn(tween(420)) + slideInVertically(
@@ -208,14 +209,14 @@ fun HomeScreen(
 @Composable
 private fun ProgressHeroCard(completedSessions: Int, onTimerClick: () -> Unit) {
     Card(
-        modifier = Modifier.fillMaxWidth().height(258.dp),
-        shape = RoundedCornerShape(32.dp),
+        modifier = Modifier.fillMaxWidth().height(176.dp),
+        shape = RoundedCornerShape(24.dp),
         colors = CardDefaults.cardColors(containerColor = Color(0xFF171927)),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
     ) {
-        Box(modifier = Modifier.fillMaxSize().padding(horizontal = 24.dp, vertical = 22.dp)) {
+        Box(modifier = Modifier.fillMaxSize().padding(horizontal = 18.dp, vertical = 16.dp)) {
             Column(
-                modifier = Modifier.fillMaxWidth(0.76f).align(Alignment.CenterStart),
+                modifier = Modifier.fillMaxWidth(0.72f).align(Alignment.CenterStart),
                 verticalArrangement = Arrangement.Center
             ) {
                 Text(
@@ -225,20 +226,20 @@ private fun ProgressHeroCard(completedSessions: Int, onTimerClick: () -> Unit) {
                     fontWeight = FontWeight.ExtraBold,
                     letterSpacing = 1.5.sp
                 )
-                Spacer(Modifier.height(22.dp))
+                Spacer(Modifier.height(12.dp))
                 Text(
                     "Учебные сессии",
                     color = Color(0xFF55596D),
-                    style = MaterialTheme.typography.titleLarge,
+                    style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold
                 )
                 Spacer(Modifier.height(9.dp))
                 Text(
                     "Завершено занятий: $completedSessions",
                     color = Color(0xFFB9BBC8),
-                    style = MaterialTheme.typography.bodyLarge
+                    style = MaterialTheme.typography.bodySmall
                 )
-                Spacer(Modifier.height(24.dp))
+                Spacer(Modifier.height(14.dp))
                 Row(
                     modifier = Modifier.clickable(onClick = onTimerClick),
                     verticalAlignment = Alignment.CenterVertically
@@ -255,7 +256,7 @@ private fun ProgressHeroCard(completedSessions: Int, onTimerClick: () -> Unit) {
                 }
             }
             Surface(
-                modifier = Modifier.align(Alignment.CenterEnd).size(112.dp),
+                modifier = Modifier.align(Alignment.CenterEnd).size(76.dp),
                 shape = CircleShape,
                 color = Color(0xFF282943)
             ) {
@@ -263,7 +264,7 @@ private fun ProgressHeroCard(completedSessions: Int, onTimerClick: () -> Unit) {
                     Icons.Rounded.Timer,
                     contentDescription = null,
                     tint = Color(0xFFA38BFF),
-                    modifier = Modifier.padding(29.dp).size(54.dp)
+                    modifier = Modifier.padding(20.dp).size(36.dp)
                 )
             }
         }
