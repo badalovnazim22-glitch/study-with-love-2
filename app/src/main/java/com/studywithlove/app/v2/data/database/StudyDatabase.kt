@@ -69,6 +69,9 @@ interface StudyStatsDao {
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun saveStats(stats: StudyStatsEntity)
+
+    @Query("DELETE FROM study_stats")
+    suspend fun clear()
 }
 
 @Dao
@@ -84,6 +87,15 @@ interface QuizRecordDao {
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun saveRecord(record: QuizRecordEntity)
+
+    @Query("SELECT * FROM quiz_records ORDER BY recordKey ASC")
+    suspend fun getAllSnapshot(): List<QuizRecordEntity>
+
+    @Query("DELETE FROM quiz_records")
+    suspend fun clearAll()
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertAll(records: List<QuizRecordEntity>)
 }
 
 @Dao
@@ -102,6 +114,12 @@ interface PlannerTaskDao {
 
     @Query("DELETE FROM planner_tasks WHERE isCompleted = 1")
     suspend fun clearCompleted()
+
+    @Query("DELETE FROM planner_tasks")
+    suspend fun clearAll()
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertAll(tasks: List<PlannerTaskEntity>)
 }
 
 @Dao
@@ -111,6 +129,15 @@ interface StudySessionDao {
 
     @Insert
     suspend fun insert(session: StudySessionEntity)
+
+    @Query("SELECT * FROM study_sessions ORDER BY completedAtEpochMillis ASC")
+    suspend fun getAllSnapshot(): List<StudySessionEntity>
+
+    @Query("DELETE FROM study_sessions")
+    suspend fun clearAll()
+
+    @Insert
+    suspend fun insertAll(sessions: List<StudySessionEntity>)
 }
 
 @Dao

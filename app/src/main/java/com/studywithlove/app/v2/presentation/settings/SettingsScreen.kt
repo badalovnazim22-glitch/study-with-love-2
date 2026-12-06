@@ -20,6 +20,7 @@ import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.School
 import androidx.compose.material.icons.rounded.NotificationsActive
 import androidx.compose.material.icons.rounded.Info
+import androidx.compose.material.icons.rounded.Storage
 import androidx.compose.material.icons.rounded.ArrowForwardIos
 import androidx.compose.material.icons.rounded.ArrowBack
 import androidx.compose.runtime.getValue
@@ -60,7 +61,9 @@ fun SettingsScreen(
     onDefaultSessionMinutesChange: (Int) -> Unit,
     updateDownloadInfo: UpdateDownloadInfo?,
     onCheckUpdates: () -> Unit,
-    onInstallUpdate: () -> Unit
+    onInstallUpdate: () -> Unit,
+    onExportBackup: () -> Unit,
+    onImportBackup: () -> Unit
 ) {
     var selectedCategory by rememberSaveable { mutableStateOf<String?>(null) }
     BackHandler(enabled = selectedCategory != null) { selectedCategory = null }
@@ -68,7 +71,8 @@ fun SettingsScreen(
         Triple("appearance", "Внешний вид", "Тема и оформление"),
         Triple("study", "Учёба", "Занятия, звук и управление"),
         Triple("reminders", "Напоминания", "Расписание уведомлений"),
-        Triple("about", "О приложении", "Версия и обновления")
+        Triple("about", "О приложении", "Версия и обновления"),
+        Triple("data", "Данные", "Резервная копия и восстановление")
     )
     Column(
         modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
@@ -93,6 +97,7 @@ fun SettingsScreen(
                         "appearance" -> Icon(Icons.Rounded.Palette, contentDescription = null)
                         "study" -> Icon(Icons.Rounded.School, contentDescription = null)
                         "reminders" -> Icon(Icons.Rounded.NotificationsActive, contentDescription = null)
+                        "data" -> Icon(Icons.Rounded.Storage, contentDescription = null)
                         else -> Icon(Icons.Rounded.Info, contentDescription = null)
                     }
                 }
@@ -136,6 +141,7 @@ fun SettingsScreen(
                     SettingInfo("Разрешения", "Для уведомлений Android может запросить отдельное разрешение.")
                 }
                 "about" -> UpdateSettingsCard(info = updateDownloadInfo, onCheckUpdates = onCheckUpdates, onInstall = onInstallUpdate)
+                "data" -> BackupSettingsCard(onExport = onExportBackup, onImport = onImportBackup)
             }
         }
         Spacer(Modifier.height(8.dp))
@@ -250,5 +256,51 @@ private fun UpdateSettingsCard(info: UpdateDownloadInfo?, onCheckUpdates: () -> 
                 }
             }
         }
+    }
+}
+
+
+@Composable
+private fun BackupSettingsCard(onExport: () -> Unit, onImport: () -> Unit) {
+    var confirmImport by rememberSaveable { mutableStateOf(false) }
+    SettingsGroup {
+        Column(
+            Modifier.fillMaxWidth().padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Text("Резервная копия", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            Text(
+                "Сохраняйте статистику, рекорды викторин, учебные задачи и историю завершённых занятий в JSON-файл. Файл остаётся на вашем устройстве или в выбранном вами месте.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Button(onClick = onExport, modifier = Modifier.fillMaxWidth()) {
+                Text("Экспортировать прогресс")
+            }
+            OutlinedButton(onClick = { confirmImport = true }, modifier = Modifier.fillMaxWidth()) {
+                Text("Импортировать прогресс")
+            }
+            Text(
+                "При импорте текущие данные этих разделов будут заменены содержимым файла.",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+    }
+    if (confirmImport) {
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { confirmImport = false },
+            title = { Text("Восстановить прогресс?") },
+            text = { Text("Текущая статистика, рекорды, задачи и история занятий будут заменены данными из выбранного файла.") },
+            confirmButton = {
+                Button(onClick = {
+                    confirmImport = false
+                    onImport()
+                }) { Text("Продолжить") }
+            },
+            dismissButton = {
+                OutlinedButton(onClick = { confirmImport = false }) { Text("Отмена") }
+            }
+        )
     }
 }

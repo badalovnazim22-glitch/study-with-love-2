@@ -35,14 +35,17 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import com.studywithlove.app.v2.data.settings.StudyReminderScheduler
 import com.studywithlove.app.v2.data.update.AppUpdateManager
+import com.studywithlove.app.v2.data.backup.StudyBackupManager
 import android.widget.Toast
 import android.media.AudioManager
 import android.view.HapticFeedbackConstants
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import com.studywithlove.app.v2.presentation.settings.SettingsScreen
 import com.studywithlove.app.v2.presentation.settings.SettingsViewModel
 import com.studywithlove.app.v2.presentation.dashboard.StudyDashboardViewModel
@@ -139,6 +142,29 @@ private fun StudyWithLoveApp(settingsViewModel: SettingsViewModel) {
     var selectedModuleName by rememberSaveable { mutableStateOf<String?>(null) }
     var settingsOpen by rememberSaveable { mutableStateOf(false) }
     var updateDownloadInfo by remember(context) { mutableStateOf(AppUpdateManager.getDownloadInfo(context)) }
+    val backupScope = rememberCoroutineScope()
+    val exportBackupLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument("application/json")
+    ) { uri ->
+        if (uri != null) backupScope.launch {
+            runCatching { StudyBackupManager(context).export(uri) }
+                .onSuccess { Toast.makeText(context, "Резервная копия сохранена.", Toast.LENGTH_LONG).show() }
+                .onFailure { error ->
+                    Toast.makeText(context, "Не удалось сохранить копию: ${error.message ?: "ошибка файла"}", Toast.LENGTH_LONG).show()
+                }
+        }
+    }
+    val importBackupLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri != null) backupScope.launch {
+            runCatching { StudyBackupManager(context).import(uri) }
+                .onSuccess { Toast.makeText(context, "Прогресс восстановлен.", Toast.LENGTH_LONG).show() }
+                .onFailure { error ->
+                    Toast.makeText(context, "Не удалось восстановить копию: ${error.message ?: "неверный файл"}", Toast.LENGTH_LONG).show()
+                }
+        }
+    }
     LaunchedEffect(settingsOpen) {
         while (settingsOpen) {
             updateDownloadInfo = AppUpdateManager.getDownloadInfo(context)
@@ -245,6 +271,12 @@ private fun StudyWithLoveApp(settingsViewModel: SettingsViewModel) {
                         },
                         onInstallUpdate = {
                             AppUpdateManager.installDownloadedUpdate(context)
+                        },
+                        onExportBackup = {
+                            exportBackupLauncher.launch("study-with-love-backup.json")
+                        },
+                        onImportBackup = {
+                            importBackupLauncher.launch(arrayOf("application/json", "text/*", "application/octet-stream"))
                         }
                     )
                 }
