@@ -38,7 +38,8 @@ fun SettingsScreen(
     soundEffectsEnabled: Boolean,
     onSoundEffectsChange: (Boolean) -> Unit,
     defaultSessionMinutes: Int,
-    onDefaultSessionMinutesChange: (Int) -> Unit
+    onDefaultSessionMinutesChange: (Int) -> Unit,
+    onCheckUpdates: () -> Unit
 ) {
     Column(
         modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
@@ -140,9 +141,13 @@ fun SettingsScreen(
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
+                Spacer(Modifier.height(12.dp))
+                OutlinedButton(onClick = onCheckUpdates, modifier = Modifier.fillMaxWidth()) {
+                    Text("Проверить обновления")
+                }
                 Spacer(Modifier.height(8.dp))
                 Text(
-                    "Настройки сохраняются на устройстве.",
+                    "Новые версии публикуются на странице обновлений. После скачивания APK подтвердите установку Android.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
