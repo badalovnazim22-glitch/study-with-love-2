@@ -1,6 +1,7 @@
 package com.studywithlove.app.v2.presentation.settings
 
 import com.studywithlove.app.v2.BuildConfig
+import com.studywithlove.app.v2.data.update.UpdateDownloadInfo
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -20,6 +21,8 @@ import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Button
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.OutlinedButton
@@ -47,7 +50,9 @@ fun SettingsScreen(
     onSoundEffectsChange: (Boolean) -> Unit,
     defaultSessionMinutes: Int,
     onDefaultSessionMinutesChange: (Int) -> Unit,
-    onCheckUpdates: () -> Unit
+    updateDownloadInfo: UpdateDownloadInfo?,
+    onCheckUpdates: () -> Unit,
+    onInstallUpdate: () -> Unit
 ) {
     Column(
         modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
@@ -184,10 +189,13 @@ fun SettingsScreen(
                     onClick = onCheckUpdates,
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Text("Проверить и установить обновление")
+                    Text("Проверить обновления")
+                }
+                updateDownloadInfo?.let { info ->
+                    UpdateDownloadCard(info = info, onInstall = onInstallUpdate)
                 }
                 Text(
-                    "Приложение проверит наличие новой версии и загрузит APK. Установку нужно подтвердить в Android.",
+                    "Новая версия загружается прямо в приложении. Перед установкой Android попросит подтверждение.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -308,4 +316,83 @@ private fun SettingsDivider() {
     androidx.compose.material3.HorizontalDivider(
         color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.07f)
     )
+}
+
+
+@Composable
+private fun UpdateDownloadCard(
+    info: UpdateDownloadInfo,
+    onInstall: () -> Unit
+) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(18.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.08f)
+        ),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
+    ) {
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Text(
+                text = when {
+                    info.isDownloading -> "Загрузка обновления"
+                    info.isReadyToInstall -> "Обновление загружено"
+                    else -> "Ошибка загрузки"
+                },
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+            when {
+                info.isDownloading -> {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            "Study with Love",
+                            modifier = Modifier.weight(1f),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Text(
+                            "${info.progress}%",
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                    }
+                    LinearProgressIndicator(
+                        progress = info.progress / 100f,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    Text(
+                        "Можно продолжать пользоваться приложением.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                info.isReadyToInstall -> {
+                    Text(
+                        "Файл APK сохранён. Остался последний шаг — установка.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Button(onClick = onInstall, modifier = Modifier.fillMaxWidth()) {
+                        Text("Установить обновление")
+                    }
+                }
+                else -> {
+                    Text(
+                        info.error ?: "Не удалось загрузить обновление.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error
+                    )
+                }
+            }
+        }
+    }
 }
