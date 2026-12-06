@@ -1,5 +1,22 @@
 package com.studywithlove.app.v2.presentation.quiz
 
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.togetherWith
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.itemsIndexed
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.draw.scale
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
@@ -286,7 +303,7 @@ private fun questionsFor(subject: QuizSubject, difficulty: QuizDifficulty): List
     }
 
 @Composable
-fun QuizScreen(onResultScreenChange: (Boolean) -> Unit = {}) {
+fun QuizScreen(onResultScreenChange: (Boolean) -> Unit = {}, onModePickerScreenChange: (Boolean) -> Unit = {}) {
     var subjectName by rememberSaveable { mutableStateOf(QuizSubject.MATH.name) }
     var difficultyName by rememberSaveable { mutableStateOf(QuizDifficulty.EASY.name) }
     var questionIndex by rememberSaveable { mutableIntStateOf(0) }
@@ -351,6 +368,7 @@ fun QuizScreen(onResultScreenChange: (Boolean) -> Unit = {}) {
     val englishRecord by englishRecordFlow.collectAsState(initial = 0)
 
     LaunchedEffect(finished) { onResultScreenChange(finished) }
+    LaunchedEffect(showMathModePicker) { onModePickerScreenChange(showMathModePicker) }
 
     val timeLimitSeconds = when (difficulty) {
         QuizDifficulty.EASY -> 15
@@ -853,55 +871,129 @@ private fun QuizModeSelectionScreen(
     onBack: () -> Unit,
     onChooseMode: (QuizMode) -> Unit
 ) {
-    val accent = MaterialTheme.colorScheme.primary
+    val modes = QuizMode.values().filter { it != QuizMode.REVIEW }
+    val colors = listOf(
+        listOf(Color(0xFF5478F5), Color(0xFF7895FF)),
+        listOf(Color(0xFF8A61E8), Color(0xFFB18BFF)),
+        listOf(Color(0xFFFF8A4C), Color(0xFFFFB15F)),
+        listOf(Color(0xFF16A58B), Color(0xFF51C7A7)),
+        listOf(Color(0xFFDB5D89), Color(0xFFF28BAA))
+    )
     Column(
-        modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(18.dp)
+        modifier = Modifier.fillMaxSize()
+            .background(
+                Brush.verticalGradient(
+                    listOf(
+                        MaterialTheme.colorScheme.background,
+                        MaterialTheme.colorScheme.primary.copy(alpha = 0.10f),
+                        MaterialTheme.colorScheme.background
+                    )
+                )
+            )
+            .padding(horizontal = 18.dp, vertical = 18.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = onBack) {
-                Icon(Icons.Rounded.ArrowBack, contentDescription = "Назад")
-            }
-            Text("Игровой режим", style = MaterialTheme.typography.titleLarge,
-                color = MaterialTheme.colorScheme.onBackground, fontWeight = FontWeight.Bold)
-        }
-        Text("МАТЕМАТИКА", color = accent, style = MaterialTheme.typography.labelLarge,
-            fontWeight = FontWeight.Bold)
-        Text("Листай карточки и выбери формат игры",
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            style = MaterialTheme.typography.bodyMedium)
         Row(
-            modifier = Modifier.fillMaxWidth().weight(1f).horizontalScroll(rememberScrollState()),
-            horizontalArrangement = Arrangement.spacedBy(14.dp)
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            QuizMode.values().filter { it != QuizMode.REVIEW }.forEach { option ->
-                Surface(
-                    modifier = Modifier.width(292.dp).fillMaxHeight(0.88f)
-                        .clickable { onChooseMode(option) },
-                    shape = RoundedCornerShape(26.dp),
-                    color = MaterialTheme.colorScheme.surface,
-                    border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.12f))
+            IconButton(onClick = onBack) {
+                Icon(Icons.Rounded.ArrowBack, contentDescription = "Назад",
+                    tint = MaterialTheme.colorScheme.onBackground)
+            }
+            Text(
+                "Выберите режим игры",
+                style = MaterialTheme.typography.headlineSmall,
+                color = MaterialTheme.colorScheme.onBackground,
+                fontWeight = FontWeight.Bold
+            )
+        }
+        LazyVerticalGrid(
+            columns = GridCells.Fixed(2),
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(top = 6.dp, bottom = 18.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            itemsIndexed(modes) { index, option ->
+                var visible by remember(option) { mutableStateOf(false) }
+                LaunchedEffect(option) {
+                    delay(index * 115L)
+                    visible = true
+                }
+                AnimatedVisibility(
+                    visible = visible,
+                    enter = fadeIn(tween(420)) +
+                        scaleIn(initialScale = 0.82f, animationSpec = tween(480, easing = FastOutSlowInEasing)) +
+                        slideInVertically(initialOffsetY = { it / 5 }, animationSpec = tween(480))
                 ) {
-                    Column(
-                        modifier = Modifier.fillMaxSize().padding(22.dp),
-                        verticalArrangement = Arrangement.SpaceBetween
+                    val palette = colors[index % colors.size]
+                    val floatPhase = rememberInfiniteTransition(label = "mode-float-$index")
+                    val floatY by floatPhase.animateFloat(
+                        initialValue = 0f,
+                        targetValue = -5f,
+                        animationSpec = infiniteRepeatable(
+                            animation = tween(1900 + index * 140, easing = FastOutSlowInEasing),
+                            repeatMode = RepeatMode.Reverse
+                        ),
+                        label = "mode-float-offset-$index"
+                    )
+                    Surface(
+                        modifier = Modifier.fillMaxWidth()
+                            .height(154.dp)
+                            .graphicsLayer { translationY = floatY },
+                        shape = RoundedCornerShape(24.dp),
+                        color = Color.Transparent,
+                        shadowElevation = 9.dp,
+                        onClick = { onChooseMode(option) }
                     ) {
-                        Surface(shape = RoundedCornerShape(20.dp),
-                            color = MaterialTheme.colorScheme.primaryContainer) {
-                            Text(option.icon, modifier = Modifier.padding(18.dp),
-                                style = MaterialTheme.typography.displayMedium)
-                        }
-                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Text(option.title, color = MaterialTheme.colorScheme.onSurface,
-                                style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-                            Text(option.subtitle, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                style = MaterialTheme.typography.bodyLarge)
-                        }
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text("Выбрать режим", color = accent,
-                                style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                            Spacer(Modifier.weight(1f))
-                            Text("→", color = accent, style = MaterialTheme.typography.headlineMedium)
+                        Column(
+                            modifier = Modifier.fillMaxSize()
+                                .background(Brush.linearGradient(palette))
+                                .padding(horizontal = 15.dp, vertical = 14.dp),
+                            verticalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.Top
+                            ) {
+                                Surface(
+                                    shape = RoundedCornerShape(15.dp),
+                                    color = Color.White.copy(alpha = 0.22f)
+                                ) {
+                                    Text(
+                                        option.icon,
+                                        modifier = Modifier.padding(10.dp),
+                                        style = MaterialTheme.typography.headlineMedium
+                                    )
+                                }
+                                Spacer(Modifier.weight(1f))
+                                Text(
+                                    "0${index + 1}",
+                                    color = Color.White.copy(alpha = 0.72f),
+                                    style = MaterialTheme.typography.labelMedium,
+                                    fontWeight = FontWeight.Bold
+                                )
+                            }
+                            Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                Text(
+                                    option.title,
+                                    color = Color.White,
+                                    style = MaterialTheme.typography.titleMedium,
+                                    fontWeight = FontWeight.Bold
+                                )
+                                Text(
+                                    option.subtitle,
+                                    color = Color.White.copy(alpha = 0.88f),
+                                    style = MaterialTheme.typography.bodySmall
+                                )
+                            }
+                            Text(
+                                "Играть  →",
+                                color = Color.White,
+                                style = MaterialTheme.typography.labelLarge,
+                                fontWeight = FontWeight.Bold
+                            )
                         }
                     }
                 }
