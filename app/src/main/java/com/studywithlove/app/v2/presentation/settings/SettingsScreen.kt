@@ -1,5 +1,6 @@
 package com.studywithlove.app.v2.presentation.settings
 
+import com.studywithlove.app.v2.BuildConfig
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -135,7 +136,7 @@ fun SettingsScreen(
                 )
                 Spacer(Modifier.height(6.dp))
                 Text(
-                    "Версия 6.0.0 · Android 12 и новее",
+                    "Версия ${BuildConfig.VERSION_NAME} · Android 12 и новее",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
