@@ -52,6 +52,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 
 private enum class QuizSubject { MATH, ENGLISH }
 private enum class QuizDifficulty { EASY, MEDIUM, HARD }
+private data class DifficultyOption(val level: QuizDifficulty, val title: String, val time: String, val icon: String)
 
 private data class QuizQuestion(
     val prompt: String,
@@ -524,9 +525,9 @@ private fun QuizSetupScreen(
             horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             listOf(
-                Triple(QuizDifficulty.EASY, "Лёгкий", "15 сек.", "🌱"),
-                Triple(QuizDifficulty.MEDIUM, "Средний", "9 сек.", "⚡"),
-                Triple(QuizDifficulty.HARD, "Продвинутый", "5 сек.", "🔥")
+                DifficultyOption(QuizDifficulty.EASY, "Лёгкий", "15 сек.", "🌱"),
+                DifficultyOption(QuizDifficulty.MEDIUM, "Средний", "9 сек.", "⚡"),
+                DifficultyOption(QuizDifficulty.HARD, "Продвинутый", "5 сек.", "🔥")
             ).forEach { (level, title, time, icon) ->
                 Card(
                     modifier = Modifier.width(142.dp).height(150.dp).clickable { onChooseDifficulty(level) },
