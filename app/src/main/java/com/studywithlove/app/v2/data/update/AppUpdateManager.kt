@@ -18,12 +18,20 @@ import java.io.File
 import java.net.HttpURLConnection
 import java.net.URL
 
+data class UpdateDownloadInfo(
+    val isDownloading: Boolean = false,
+    val progress: Int = 0,
+    val isReadyToInstall: Boolean = false,
+    val error: String? = null
+)
+
 object AppUpdateManager {
     private const val REPOSITORY = "badalovnazim22-glitch/study-with-love-2"
     private const val RELEASE_URL = "https://api.github.com/repos/$REPOSITORY/releases/tags/latest"
     private const val PREFS = "app_update"
     private const val KEY_DOWNLOAD_ID = "download_id"
     private const val KEY_PENDING_INSTALL = "pending_install"
+    private const val KEY_DOWNLOAD_ERROR = "download_error"
     private const val APK_NAME = "study-with-love-update.apk"
 
     fun checkAndDownload(context: Context, currentVersionCode: Int, onResult: (String) -> Unit) {
@@ -60,7 +68,7 @@ object AppUpdateManager {
                 val downloadUrl = apkUrl ?: throw IllegalStateException("APK пока не опубликован.")
                 withContext(Dispatchers.Main) {
                     enqueueDownload(context.applicationContext, downloadUrl, versionCode)
-                    onResult("Найдена новая версия $versionCode. Начинаю загрузку APK…")
+                    onResult("Найдена новая версия $versionCode. Загрузка началась.")
                 }
             } catch (error: Exception) {
                 withContext(Dispatchers.Main) {
@@ -80,9 +88,45 @@ object AppUpdateManager {
             .setAllowedOverMetered(true)
             .setDestinationInExternalFilesDir(context, Environment.DIRECTORY_DOWNLOADS, APK_NAME)
         val manager = context.getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager
+        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        prefs.edit().remove(KEY_DOWNLOAD_ERROR).putBoolean(KEY_PENDING_INSTALL, false).apply()
         val id = manager.enqueue(request)
-        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-            .edit().putLong(KEY_DOWNLOAD_ID, id).apply()
+        prefs.edit().putLong(KEY_DOWNLOAD_ID, id).apply()
+    }
+
+    fun getDownloadInfo(context: Context): UpdateDownloadInfo? {
+        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        val error = prefs.getString(KEY_DOWNLOAD_ERROR, null)
+        if (error != null) return UpdateDownloadInfo(error = error)
+
+        val id = prefs.getLong(KEY_DOWNLOAD_ID, -1L)
+        if (id < 0L) {
+            return if (prefs.getBoolean(KEY_PENDING_INSTALL, false)) {
+                UpdateDownloadInfo(isReadyToInstall = true)
+            } else null
+        }
+
+        val manager = context.getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager
+        val query = DownloadManager.Query().setFilterById(id)
+        manager.query(query).use { cursor ->
+            if (!cursor.moveToFirst()) return null
+            val status = cursor.getInt(cursor.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS))
+            val downloaded = cursor.getLong(cursor.getColumnIndexOrThrow(DownloadManager.COLUMN_BYTES_DOWNLOADED_SO_FAR))
+            val total = cursor.getLong(cursor.getColumnIndexOrThrow(DownloadManager.COLUMN_TOTAL_SIZE_BYTES))
+            return when (status) {
+                DownloadManager.STATUS_PENDING, DownloadManager.STATUS_RUNNING, DownloadManager.STATUS_PAUSED -> {
+                    val progress = if (total > 0L) ((downloaded * 100L) / total).toInt().coerceIn(0, 100) else 0
+                    UpdateDownloadInfo(isDownloading = true, progress = progress)
+                }
+                DownloadManager.STATUS_SUCCESSFUL -> UpdateDownloadInfo(isReadyToInstall = true, progress = 100)
+                DownloadManager.STATUS_FAILED -> {
+                    val reason = cursor.getInt(cursor.getColumnIndexOrThrow(DownloadManager.COLUMN_REASON))
+                    prefs.edit().remove(KEY_DOWNLOAD_ID).putString(KEY_DOWNLOAD_ERROR, "Не удалось загрузить APK (код $reason).").apply()
+                    UpdateDownloadInfo(error = "Не удалось загрузить APK (код $reason).")
+                }
+                else -> null
+            }
+        }
     }
 
     fun onDownloadComplete(context: Context, completedId: Long) {
@@ -96,22 +140,26 @@ object AppUpdateManager {
             val status = cursor.getInt(cursor.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS))
             if (status != DownloadManager.STATUS_SUCCESSFUL) {
                 val reason = cursor.getInt(cursor.getColumnIndexOrThrow(DownloadManager.COLUMN_REASON))
-                Toast.makeText(context, "Не удалось загрузить APK (код $reason).", Toast.LENGTH_LONG).show()
-                prefs.edit().remove(KEY_DOWNLOAD_ID).apply()
+                prefs.edit().remove(KEY_DOWNLOAD_ID).putString(KEY_DOWNLOAD_ERROR, "Не удалось загрузить APK (код $reason).").apply()
                 return
             }
         }
-        prefs.edit().remove(KEY_DOWNLOAD_ID).putBoolean(KEY_PENDING_INSTALL, true).apply()
-        continueInstallation(context)
+        prefs.edit().putBoolean(KEY_PENDING_INSTALL, true).apply()
     }
 
-    fun continuePendingInstallation(context: Context) {
+    fun installDownloadedUpdate(context: Context) {
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-        val installAllowed = Build.VERSION.SDK_INT < Build.VERSION_CODES.O ||
-            context.packageManager.canRequestPackageInstalls()
-        if (prefs.getBoolean(KEY_PENDING_INSTALL, false) && installAllowed) {
-            continueInstallation(context)
+        val id = prefs.getLong(KEY_DOWNLOAD_ID, -1L)
+        if (id >= 0L) {
+            val manager = context.getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager
+            manager.query(DownloadManager.Query().setFilterById(id)).use { cursor ->
+                if (!cursor.moveToFirst() || cursor.getInt(cursor.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS)) != DownloadManager.STATUS_SUCCESSFUL) {
+                    Toast.makeText(context, "Загрузка ещё не завершена.", Toast.LENGTH_SHORT).show()
+                    return
+                }
+            }
         }
+        continueInstallation(context)
     }
 
     private fun continueInstallation(context: Context) {
@@ -127,7 +175,7 @@ object AppUpdateManager {
         val apk = File(context.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS), APK_NAME)
         if (!apk.exists()) {
             context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-                .edit().putBoolean(KEY_PENDING_INSTALL, false).apply()
+                .edit().putBoolean(KEY_PENDING_INSTALL, false).putString(KEY_DOWNLOAD_ERROR, "Загруженный APK не найден. Проверьте обновление ещё раз.").apply()
             Toast.makeText(context, "Загруженный APK не найден. Проверьте обновление ещё раз.", Toast.LENGTH_LONG).show()
             return
         }
