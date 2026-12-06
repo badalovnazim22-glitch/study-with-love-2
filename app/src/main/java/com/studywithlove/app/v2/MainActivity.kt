@@ -42,10 +42,10 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.runtime.rememberCoroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.delay
-import com.studywithlove.app.v2.data.study.StudyStatsStore
-import com.studywithlove.app.v2.data.quiz.QuizRecordStore
 import com.studywithlove.app.v2.data.settings.SettingsStore
 import com.studywithlove.app.v2.presentation.settings.SettingsScreen
+import com.studywithlove.app.v2.presentation.dashboard.StudyDashboardViewModel
+import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
@@ -131,11 +131,11 @@ class MainActivity : ComponentActivity() {
 @Composable
 private fun StudyWithLoveApp() {
     val context = LocalContext.current
-    val statsStore = remember(context) { StudyStatsStore(context) }
-    val completedSessions by statsStore.completedSessions.collectAsState(initial = 0)
-    val currentStreak by statsStore.currentStreak.collectAsState(initial = 0)
-    val quizRecordStore = remember(context) { QuizRecordStore(context) }
-    val bestQuizScore by quizRecordStore.bestOverallScore.collectAsState(initial = 0)
+    val dashboardViewModel: StudyDashboardViewModel = viewModel()
+    val dashboardState by dashboardViewModel.uiState.collectAsState()
+    val completedSessions = dashboardState.completedSessions
+    val currentStreak = dashboardState.currentStreak
+    val bestQuizScore = dashboardState.bestQuizScore
     val coroutineScope = rememberCoroutineScope()
     val saveableStateHolder = rememberSaveableStateHolder()
     var selectedModuleName by rememberSaveable { mutableStateOf<String?>(null) }
@@ -275,7 +275,7 @@ private fun StudyWithLoveApp() {
                         StudySessionScreen(
                             completedSessions = completedSessions,
                             defaultMinutes = defaultSessionMinutes,
-                            onSessionCompleted = { coroutineScope.launch { statsStore.recordCompletedSession() } }
+                            onSessionCompleted = { dashboardViewModel.recordCompletedSession() }
                         )
                     }
                     else -> {
