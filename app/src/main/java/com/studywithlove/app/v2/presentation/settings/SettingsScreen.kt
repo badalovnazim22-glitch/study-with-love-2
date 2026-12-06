@@ -19,6 +19,12 @@ import androidx.compose.material.icons.rounded.School
 import androidx.compose.material.icons.rounded.NotificationsActive
 import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material.icons.rounded.Info
+import androidx.compose.material.icons.rounded.ArrowForwardIos
+import androidx.compose.material.icons.rounded.ArrowBack
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Button
@@ -54,154 +60,149 @@ fun SettingsScreen(
     onCheckUpdates: () -> Unit,
     onInstallUpdate: () -> Unit
 ) {
+    var selectedCategory by rememberSaveable { mutableStateOf<String?>(null) }
+    val categories = listOf(
+        Triple("appearance", "Внешний вид", "Оформление и цветовая тема"),
+        Triple("study", "Учёба", "Длительность и параметры занятий"),
+        Triple("reminders", "Напоминания", "Расписание и уведомления"),
+        Triple("controls", "Управление", "Отклик и звуки интерфейса"),
+        Triple("about", "О приложении", "Версия и обновления")
+    )
     Column(
         modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
-        verticalArrangement = Arrangement.spacedBy(18.dp)
+        verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        SettingsIntro()
-
-        SettingsCategory(
-            icon = { Icon(Icons.Rounded.Palette, contentDescription = null) },
-            title = "Внешний вид",
-            subtitle = "Оформление и цветовая тема"
-        ) {
-            SettingSwitch(
-                title = "Светлая тема",
-                subtitle = "Чистый белый фон и мягкие акценты",
-                checked = !darkTheme,
-                onCheckedChange = { onDarkThemeChange(!it) }
-            )
-            SettingsDivider()
-            SettingSwitch(
-                title = "Тёмная тема Premium",
-                subtitle = "Глубокий фон и фиолетовые акценты",
-                checked = darkTheme,
-                onCheckedChange = onDarkThemeChange
-            )
-        }
-
-        SettingsCategory(
-            icon = { Icon(Icons.Rounded.School, contentDescription = null) },
-            title = "Учёба",
-            subtitle = "Настройки учебных занятий"
-        ) {
-            Column(
-                modifier = Modifier.fillMaxWidth().padding(18.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                Text(
-                    "Длительность занятия",
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.onSurface
+        if (selectedCategory == null) {
+            SettingsIntro()
+            categories.forEach { (key, title, subtitle) ->
+                val icon: @Composable () -> Unit = {
+                    when (key) {
+                        "appearance" -> Icon(Icons.Rounded.Palette, contentDescription = null)
+                        "study" -> Icon(Icons.Rounded.School, contentDescription = null)
+                        "reminders" -> Icon(Icons.Rounded.NotificationsActive, contentDescription = null)
+                        "controls" -> Icon(Icons.Rounded.Tune, contentDescription = null)
+                        else -> Icon(Icons.Rounded.Info, contentDescription = null)
+                    }
+                }
+                SettingsCategoryEntry(
+                    icon = icon,
+                    title = title,
+                    subtitle = subtitle,
+                    onClick = { selectedCategory = key }
                 )
-                Text(
-                    "Время по умолчанию для нового таймера",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    listOf(15, 25, 45).forEach { minutes ->
-                        FilterChip(
-                            selected = defaultSessionMinutes == minutes,
-                            onClick = { onDefaultSessionMinutesChange(minutes) },
-                            label = { Text("$minutes мин") }
-                        )
+            }
+        } else {
+            val selected = categories.first { it.first == selectedCategory }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                androidx.compose.material3.IconButton(onClick = { selectedCategory = null }) {
+                    Icon(Icons.Rounded.ArrowBack, contentDescription = "К категориям")
+                }
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(selected.second, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                    Text(selected.third, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+            when (selectedCategory) {
+                "appearance" -> SettingsCategory(
+                    icon = { Icon(Icons.Rounded.Palette, contentDescription = null) },
+                    title = "Тема приложения",
+                    subtitle = "Выбери удобное оформление"
+                ) {
+                    SettingSwitch("Светлая тема", "Чистый белый фон и мягкие акценты", !darkTheme) { onDarkThemeChange(!it) }
+                    SettingsDivider()
+                    SettingSwitch("Тёмная тема Premium", "Глубокий фон и фиолетовые акценты", darkTheme, onDarkThemeChange)
+                }
+                "study" -> SettingsCategory(
+                    icon = { Icon(Icons.Rounded.School, contentDescription = null) },
+                    title = "Параметры занятий",
+                    subtitle = "Длительность по умолчанию"
+                ) {
+                    Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Text("Длительность занятия", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                        Text("Время для нового учебного таймера", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            listOf(15, 25, 45).forEach { minutes ->
+                                FilterChip(selected = defaultSessionMinutes == minutes, onClick = { onDefaultSessionMinutesChange(minutes) }, label = { Text("$minutes мин") })
+                            }
+                        }
+                    }
+                }
+                "reminders" -> SettingsCategory(
+                    icon = { Icon(Icons.Rounded.NotificationsActive, contentDescription = null) },
+                    title = "Напоминания о занятиях",
+                    subtitle = "Ежедневное расписание"
+                ) {
+                    SettingSwitch("Напоминания", "Уведомление в выбранное время", studyReminders, onStudyRemindersChange)
+                    SettingsDivider()
+                    Row(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text("Время напоминания", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                            Text("Повторяется каждый день", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                        OutlinedButton(onClick = onReminderTimeClick) { Text(reminderTime) }
+                    }
+                }
+                "controls" -> SettingsCategory(
+                    icon = { Icon(Icons.Rounded.Tune, contentDescription = null) },
+                    title = "Отклик интерфейса",
+                    subtitle = "Настрой реакции приложения"
+                ) {
+                    SettingSwitch("Виброотклик", "Лёгкая вибрация при действиях", hapticsEnabled, onHapticsChange)
+                    SettingsDivider()
+                    SettingSwitch("Звуки интерфейса", "Звуковые эффекты при нажатиях", soundEffectsEnabled, onSoundEffectsChange)
+                }
+                "about" -> SettingsCategory(
+                    icon = { Icon(Icons.Rounded.Info, contentDescription = null) },
+                    title = "Study with Love",
+                    subtitle = "Информация и обновления"
+                ) {
+                    Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Text("Версия ${BuildConfig.VERSION_NAME} · Android 12 и новее", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        OutlinedButton(onClick = onCheckUpdates, modifier = Modifier.fillMaxWidth()) { Text("Проверить обновления") }
+                        updateDownloadInfo?.let { UpdateDownloadCard(info = it, onInstall = onInstallUpdate) }
+                        Text("Новая версия загружается прямо в приложении. Перед установкой Android попросит подтверждение.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
             }
         }
-
-        SettingsCategory(
-            icon = { Icon(Icons.Rounded.NotificationsActive, contentDescription = null) },
-            title = "Напоминания",
-            subtitle = "Расписание и уведомления"
-        ) {
-            SettingSwitch(
-                title = "Напоминания о занятиях",
-                subtitle = "Ежедневное уведомление в выбранное время",
-                checked = studyReminders,
-                onCheckedChange = onStudyRemindersChange
-            )
-            SettingsDivider()
-            Row(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 12.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        "Время напоминания",
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.SemiBold,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-                    Text(
-                        "Повторяется каждый день",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-                OutlinedButton(onClick = onReminderTimeClick) { Text(reminderTime) }
-            }
-        }
-
-        SettingsCategory(
-            icon = { Icon(Icons.Rounded.Tune, contentDescription = null) },
-            title = "Управление",
-            subtitle = "Отклик и поведение интерфейса"
-        ) {
-            SettingSwitch(
-                title = "Виброотклик",
-                subtitle = "Лёгкая вибрация при действиях",
-                checked = hapticsEnabled,
-                onCheckedChange = onHapticsChange
-            )
-            SettingsDivider()
-            SettingSwitch(
-                title = "Звуки интерфейса",
-                subtitle = "Звуковые эффекты при нажатиях",
-                checked = soundEffectsEnabled,
-                onCheckedChange = onSoundEffectsChange
-            )
-        }
-
-        SettingsCategory(
-            icon = { Icon(Icons.Rounded.Info, contentDescription = null) },
-            title = "О приложении",
-            subtitle = "Версия, обновления и информация"
-        ) {
-            Column(
-                modifier = Modifier.fillMaxWidth().padding(18.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                Text(
-                    "Study with Love",
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-                Text(
-                    "Версия ${BuildConfig.VERSION_NAME} · Android 12 и новее",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                OutlinedButton(
-                    onClick = onCheckUpdates,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Text("Проверить обновления")
-                }
-                updateDownloadInfo?.let { info ->
-                    UpdateDownloadCard(info = info, onInstall = onInstallUpdate)
-                }
-                Text(
-                    "Новая версия загружается прямо в приложении. Перед установкой Android попросит подтверждение.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-        }
         Spacer(Modifier.height(8.dp))
+    }
+}
+
+@Composable
+private fun SettingsCategoryEntry(
+    icon: @Composable () -> Unit,
+    title: String,
+    subtitle: String,
+    onClick: () -> Unit
+) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(20.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+        onClick = onClick
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(17.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            androidx.compose.material3.Surface(
+                shape = RoundedCornerShape(14.dp),
+                color = MaterialTheme.colorScheme.primary.copy(alpha = 0.11f)
+            ) {
+                androidx.compose.foundation.layout.Box(Modifier.padding(11.dp)) {
+                    androidx.compose.runtime.CompositionLocalProvider(
+                        androidx.compose.material3.LocalContentColor provides MaterialTheme.colorScheme.primary
+                    ) { icon() }
+                }
+            }
+            Column(Modifier.weight(1f).padding(start = 14.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            Icon(Icons.Rounded.ArrowForwardIos, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(start = 8.dp).height(16.dp))
+        }
     }
 }
 
