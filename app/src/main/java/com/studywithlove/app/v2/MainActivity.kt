@@ -335,7 +335,7 @@ private fun StudyWithLoveApp(settingsViewModel: SettingsViewModel) {
             }
         }
 
-        if (selectedModuleName != "QUIZ" || quizResultFullScreen) {
+        if (selectedModuleName != "QUIZ" || !quizResultFullScreen) {
             CompactBottomBar(
                 modifier = Modifier.align(Alignment.BottomCenter),
                 selectedDestination = if (settingsOpen) null else selectedModuleName ?: "home",
