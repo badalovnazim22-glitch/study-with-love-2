@@ -52,19 +52,31 @@ private fun questionsFor(subject: QuizSubject, difficulty: QuizDifficulty): List
                 QuizQuestion("7 + 5 = ?", listOf("10", "12", "13", "14"), 1),
                 QuizQuestion("9 × 3 = ?", listOf("18", "21", "27", "36"), 2),
                 QuizQuestion("20 − 8 = ?", listOf("10", "11", "12", "14"), 2),
-                QuizQuestion("36 ÷ 6 = ?", listOf("5", "6", "7", "8"), 1)
+                QuizQuestion("36 ÷ 6 = ?", listOf("5", "6", "7", "8"), 1),
+                QuizQuestion("14 + 19 = ?", listOf("31", "32", "33", "34"), 2),
+                QuizQuestion("8 × 7 = ?", listOf("54", "56", "58", "64"), 1),
+                QuizQuestion("50 − 17 = ?", listOf("31", "32", "33", "34"), 2),
+                QuizQuestion("81 ÷ 9 = ?", listOf("7", "8", "9", "10"), 2)
             )
             QuizDifficulty.MEDIUM -> listOf(
                 QuizQuestion("12 × 8 = ?", listOf("86", "92", "96", "108"), 2),
                 QuizQuestion("144 ÷ 12 = ?", listOf("10", "11", "12", "14"), 2),
                 QuizQuestion("15² = ?", listOf("125", "200", "225", "250"), 2),
-                QuizQuestion("3/4 от 40 = ?", listOf("20", "25", "30", "35"), 2)
+                QuizQuestion("3/4 от 40 = ?", listOf("20", "25", "30", "35"), 2),
+                QuizQuestion("18 × 14 = ?", listOf("242", "252", "262", "272"), 1),
+                QuizQuestion("√625 = ?", listOf("15", "20", "25", "30"), 2),
+                QuizQuestion("2/5 от 150 = ?", listOf("50", "55", "60", "65"), 2),
+                QuizQuestion("96 ÷ 8 + 7 = ?", listOf("17", "18", "19", "20"), 2)
             )
             QuizDifficulty.HARD -> listOf(
                 QuizQuestion("Реши: 3x + 7 = 22", listOf("3", "4", "5", "6"), 2),
                 QuizQuestion("√196 = ?", listOf("12", "13", "14", "16"), 2),
                 QuizQuestion("2⁵ × 2² = ?", listOf("64", "96", "128", "256"), 2),
-                QuizQuestion("Если x² = 81 и x > 0, то x = ?", listOf("7", "8", "9", "10"), 2)
+                QuizQuestion("Если x² = 81 и x > 0, то x = ?", listOf("7", "8", "9", "10"), 2),
+                QuizQuestion("Реши: 5x − 9 = 26", listOf("5", "6", "7", "8"), 2),
+                QuizQuestion("Упрости: (2³)²", listOf("16", "32", "64", "128"), 2),
+                QuizQuestion("Корни уравнения x² − 5x + 6 = 0", listOf("1 и 6", "2 и 3", "−2 и −3", "0 и 5"), 1),
+                QuizQuestion("15% от 240 = ?", listOf("24", "30", "36", "42"), 2)
             )
         }
         QuizSubject.ENGLISH -> when (difficulty) {
@@ -72,19 +84,31 @@ private fun questionsFor(subject: QuizSubject, difficulty: QuizDifficulty): List
                 QuizQuestion("Choose the correct translation: «яблоко»", listOf("Apple", "Orange", "Bread", "Water"), 0),
                 QuizQuestion("I ___ a student.", listOf("am", "is", "are", "be"), 0),
                 QuizQuestion("Plural of «book»", listOf("bookes", "books", "bookies", "book"), 1),
-                QuizQuestion("Opposite of «big»", listOf("long", "small", "tall", "wide"), 1)
+                QuizQuestion("Opposite of «big»", listOf("long", "small", "tall", "wide"), 1),
+                QuizQuestion("Choose the translation: «учиться»", listOf("Study", "Sleep", "Travel", "Cook"), 0),
+                QuizQuestion("She ___ my sister.", listOf("am", "is", "are", "be"), 1),
+                QuizQuestion("Plural of «child»", listOf("childs", "childes", "children", "childrens"), 2),
+                QuizQuestion("Opposite of «early»", listOf("late", "soon", "fast", "quick"), 0)
             )
             QuizDifficulty.MEDIUM -> listOf(
                 QuizQuestion("She ___ to school every day.", listOf("go", "goes", "going", "gone"), 1),
                 QuizQuestion("Past form of «write»", listOf("writed", "written", "wrote", "writes"), 2),
                 QuizQuestion("Choose the correct phrase.", listOf("There is many", "There are many", "There be many", "There am many"), 1),
-                QuizQuestion("Synonym of «begin»", listOf("finish", "start", "close", "leave"), 1)
+                QuizQuestion("Synonym of «begin»", listOf("finish", "start", "close", "leave"), 1),
+                QuizQuestion("I have lived here ___ 2020.", listOf("for", "since", "during", "from"), 1),
+                QuizQuestion("If she ___ earlier, she would catch the bus.", listOf("leaves", "left", "will leave", "leave"), 1),
+                QuizQuestion("Synonym of «accurate»", listOf("careless", "precise", "ordinary", "unclear"), 1),
+                QuizQuestion("They ___ dinner when I arrived.", listOf("have", "had", "were having", "are having"), 2)
             )
             QuizDifficulty.HARD -> listOf(
                 QuizQuestion("If I ___ more time, I would travel.", listOf("have", "had", "will have", "has"), 1),
                 QuizQuestion("Choose the correct form: «The report ___ yesterday.»", listOf("finished", "was finished", "is finish", "has finish"), 1),
                 QuizQuestion("Synonym of «reluctant»", listOf("eager", "unwilling", "certain", "careless"), 1),
-                QuizQuestion("Neither of the answers ___ correct.", listOf("are", "were", "is", "be"), 2)
+                QuizQuestion("Neither of the answers ___ correct.", listOf("are", "were", "is", "be"), 2),
+                QuizQuestion("Hardly ___ the station when the train arrived.", listOf("I reached", "had I reached", "I had reach", "did I reached"), 1),
+                QuizQuestion("The proposal, ___ carefully, was approved.", listOf("review", "reviewing", "having reviewed", "having been reviewed"), 3),
+                QuizQuestion("Were he ___ the truth, he would understand.", listOf("know", "to know", "knew", "known"), 1),
+                QuizQuestion("Choose the closest meaning of «meticulous».", listOf("careful", "impatient", "uncertain", "generous"), 0)
             )
         }
     }
