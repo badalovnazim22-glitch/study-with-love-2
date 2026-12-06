@@ -86,6 +86,7 @@ import com.studywithlove.app.v2.presentation.home.HomeScreen
 import com.studywithlove.app.v2.presentation.study.StudySessionScreen
 import com.studywithlove.app.v2.presentation.quiz.QuizScreen
 import com.studywithlove.app.v2.presentation.planner.PlannerScreen
+import com.studywithlove.app.v2.presentation.exam.ExamScreen
 import com.studywithlove.app.v2.presentation.progress.ProgressScreen
 import com.studywithlove.app.v2.presentation.atmosphere.AtmosphereScreen
 import com.studywithlove.app.v2.ui.theme.StudyWithLoveTheme
@@ -255,7 +256,7 @@ private fun StudyWithLoveApp(settingsViewModel: SettingsViewModel) {
                     ) {
                         Text("Мой экзамен", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
                         Spacer(Modifier.height(18.dp))
-                        PlannerScreen()
+                        ExamScreen()
                     }
                     "TIMER" -> Column(
                         modifier = Modifier.fillMaxSize().padding(horizontal = 22.dp, vertical = 18.dp)
@@ -327,7 +328,6 @@ private fun CompactBottomBar(
         ) {
             CompactNavigationItem("home", Icons.Rounded.Home, "Главная", selectedDestination, onDestinationSelected)
             CompactNavigationItem("STUDY", Icons.Rounded.MenuBook, "Уроки", selectedDestination, onDestinationSelected)
-            CompactNavigationItem("QUIZ", Icons.Rounded.Article, "Викторина", selectedDestination, onDestinationSelected)
             CompactNavigationItem("EXAM", Icons.Rounded.School, "Мой экзамен", selectedDestination, onDestinationSelected)
             CompactNavigationItem("TIMER", Icons.Rounded.Timer, "Таймер", selectedDestination, onDestinationSelected)
         }
@@ -427,11 +427,9 @@ private fun ModuleDestination(
         } else if (module == StudyModule.PLANNER) {
             PlannerScreen()
         } else if (module == StudyModule.STUDY) {
-            StudySessionScreen(
-                completedSessions = completedSessions,
-                defaultMinutes = defaultSessionMinutes,
-                onSessionCompleted = onSessionCompleted
-            )
+            PlannerScreen()
+        } else if (module == StudyModule.EXAM) {
+            ExamScreen()
         } else if (module == StudyModule.ATMOSPHERE) {
             AtmosphereScreen()
         } else {
@@ -473,5 +471,6 @@ private fun moduleDescription(module: StudyModule): String = when (module) {
     StudyModule.PLANNER -> "Планирование учебных задач, расписание и отметки о выполнении."
     StudyModule.ACHIEVEMENTS -> "История прогресса, серии занятий, личные рекорды и награды."
     StudyModule.ATMOSPHERE -> "Фоновые звуки и настройки атмосферы для спокойной концентрации."
-    StudyModule.STUDY -> "Учебные сессии, заметки и материалы для занятий."
+    StudyModule.STUDY -> "Список уроков: добавляй темы и отмечай изученное."
+    StudyModule.EXAM -> "Добавь дату экзамена и следи, сколько дней осталось."
 }
