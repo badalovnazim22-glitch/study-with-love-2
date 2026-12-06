@@ -172,7 +172,8 @@ fun QuizScreen() {
                 Column(Modifier.padding(22.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Text("Викторина завершена", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
                     Text("Твой результат: $score из ${questions.size}", style = MaterialTheme.typography.titleLarge)
-                    Text("Личный рекорд: ${maxOf(bestScore, score)} из ${questions.size}", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.SemiBold)\n                    Text(if (remainingSeconds == 0) "Время закончилось" else "Время: ${remainingSeconds} сек.")
+                    Text("Личный рекорд: ${maxOf(bestScore, score)} из ${questions.size}", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.SemiBold)
+                    Text(if (remainingSeconds == 0) "Время закончилось" else "Время: ${remainingSeconds} сек.")
                     Text(
                         if (score == questions.size) "Отличный результат!"
                         else "Хорошая работа. Попробуй ещё раз и улучши результат.",
