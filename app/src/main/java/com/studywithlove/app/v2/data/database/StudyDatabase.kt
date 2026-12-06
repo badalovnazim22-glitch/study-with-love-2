@@ -14,6 +14,7 @@ import androidx.room.withTransaction
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
+import android.util.Base64
 import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.flow.first
 import java.time.Instant
@@ -33,6 +34,13 @@ data class QuizRecordEntity(
     val subject: String,
     val difficulty: String,
     val bestScore: Int
+)
+
+@Entity(tableName = "planner_tasks")
+data class PlannerTaskEntity(
+    @PrimaryKey val id: Long,
+    val title: String,
+    val isCompleted: Boolean
 )
 
 @Entity(tableName = "migration_state")
@@ -69,6 +77,21 @@ interface QuizRecordDao {
 }
 
 @Dao
+interface PlannerTaskDao {
+    @Query("SELECT * FROM planner_tasks ORDER BY id DESC")
+    fun observeTasks(): kotlinx.coroutines.flow.Flow<List<PlannerTaskEntity>>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun saveTask(task: PlannerTaskEntity)
+
+    @Query("DELETE FROM planner_tasks WHERE id = :id")
+    suspend fun deleteTask(id: Long)
+
+    @Query("DELETE FROM planner_tasks WHERE isCompleted = 1")
+    suspend fun clearCompleted()
+}
+
+@Dao
 interface MigrationStateDao {
     @Query("SELECT EXISTS(SELECT 1 FROM migration_state WHERE `key` = :key)")
     suspend fun isComplete(key: String): Boolean
@@ -78,13 +101,14 @@ interface MigrationStateDao {
 }
 
 @Database(
-    entities = [StudyStatsEntity::class, QuizRecordEntity::class, MigrationStateEntity::class],
+    entities = [StudyStatsEntity::class, QuizRecordEntity::class, PlannerTaskEntity::class, MigrationStateEntity::class],
     version = 1,
     exportSchema = false
 )
 abstract class StudyDatabase : RoomDatabase() {
     abstract fun studyStatsDao(): StudyStatsDao
     abstract fun quizRecordDao(): QuizRecordDao
+    abstract fun plannerTaskDao(): PlannerTaskDao
     abstract fun migrationStateDao(): MigrationStateDao
 
     companion object {
@@ -102,6 +126,7 @@ abstract class StudyDatabase : RoomDatabase() {
 
 private val Context.legacyStudyStats by preferencesDataStore(name = "study_stats")
 private val Context.legacyQuizRecords by preferencesDataStore(name = "quiz_records")
+private val Context.legacyPlannerTasks by preferencesDataStore(name = "planner_tasks")
 
 /**
  * Copies the old Preferences DataStore values exactly once.
@@ -115,6 +140,7 @@ class LegacyDataStoreMigrator(private val context: Context, private val database
 
         val statsPreferences = context.legacyStudyStats.data.first()
         val quizPreferences = context.legacyQuizRecords.data.first()
+        val plannerPreferences = context.legacyPlannerTasks.data.first()
 
         database.withTransaction {
             if (database.migrationStateDao().isComplete(migrationKey)) return@withTransaction
@@ -144,6 +170,18 @@ class LegacyDataStoreMigrator(private val context: Context, private val database
                 database.quizRecordDao().saveRecord(
                     QuizRecordEntity(recordKey, subject, difficulty, score.coerceAtLeast(0))
                 )
+            }
+
+            val legacyTasks = plannerPreferences[stringPreferencesKey("tasks")].orEmpty()
+            legacyTasks.lineSequence().forEach { line ->
+                val parts = line.split('\t')
+                if (parts.size != 3) return@forEach
+                val id = parts[0].toLongOrNull() ?: return@forEach
+                val completedFlag = parts[1].toBooleanStrictOrNull() ?: return@forEach
+                val title = runCatching {
+                    String(Base64.decode(parts[2], Base64.NO_WRAP), Charsets.UTF_8)
+                }.getOrNull()?.takeIf { it.isNotBlank() } ?: return@forEach
+                database.plannerTaskDao().saveTask(PlannerTaskEntity(id, title, completedFlag))
             }
 
             database.migrationStateDao().markComplete(
