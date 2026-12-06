@@ -450,7 +450,8 @@ private fun ModuleDestination(
     weeklyActivity: List<com.studywithlove.app.v2.data.study.WeeklyStudyDay>,
     defaultSessionMinutes: Int,
     onSessionCompleted: () -> Unit,
-    onQuizResultScreenChange: (Boolean) -> Unit
+    onQuizResultScreenChange: (Boolean) -> Unit,
+    onQuizModePickerScreenChange: (Boolean) -> Unit
 ) {
     Column(
         modifier = Modifier
