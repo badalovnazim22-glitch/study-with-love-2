@@ -171,11 +171,6 @@ private fun StudyWithLoveApp() {
                 when (destination) {
                     "settings" -> {
                 Column(modifier = Modifier.fillMaxSize().padding(horizontal = 22.dp, vertical = 18.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        IconButton(onClick = { settingsOpen = false }) { Icon(Icons.Rounded.ArrowBack, contentDescription = "Назад") }
-                        Text("Настройки", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-                    }
-                    androidx.compose.foundation.layout.Spacer(Modifier.height(16.dp))
                     val view = LocalView.current
                     val audioManager = context.getSystemService(android.content.Context.AUDIO_SERVICE) as AudioManager
                     val remindersEnabled by settingsStore.studyReminders.collectAsState(initial = false)
@@ -196,6 +191,7 @@ private fun StudyWithLoveApp() {
                     val hapticsEnabled by settingsStore.hapticsEnabled.collectAsState(initial = true)
                     val soundEffectsEnabled by settingsStore.soundEffectsEnabled.collectAsState(initial = true)
                     SettingsScreen(
+                        onBack = { settingsOpen = false },
                         darkTheme = darkTheme,
                         onDarkThemeChange = { enabled ->
                             if (hapticsEnabled) view.performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK)
@@ -306,16 +302,31 @@ private fun CompactBottomBar(
     selectedDestination: String?,
     onDestinationSelected: (String) -> Unit
 ) {
-    Row(
-        modifier = modifier.fillMaxWidth().navigationBarsPadding()
-            .padding(horizontal = 10.dp, vertical = 5.dp).height(66.dp),
-        verticalAlignment = Alignment.CenterVertically
+    Surface(
+        modifier = modifier
+            .fillMaxWidth()
+            .navigationBarsPadding()
+            .padding(horizontal = 18.dp, vertical = 8.dp)
+            .height(68.dp),
+        shape = RoundedCornerShape(28.dp),
+        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.94f),
+        tonalElevation = 5.dp,
+        shadowElevation = 12.dp,
+        border = androidx.compose.foundation.BorderStroke(
+            1.dp,
+            MaterialTheme.colorScheme.outline.copy(alpha = 0.10f)
+        )
     ) {
-        CompactNavigationItem("home", Icons.Rounded.Home, "Главная", selectedDestination, onDestinationSelected)
-        CompactNavigationItem("STUDY", Icons.Rounded.MenuBook, "Уроки", selectedDestination, onDestinationSelected)
-        CompactNavigationItem("QUIZ", Icons.Rounded.Article, "Викторина", selectedDestination, onDestinationSelected)
-        CompactNavigationItem("EXAM", Icons.Rounded.School, "Мой экзамен", selectedDestination, onDestinationSelected)
-        CompactNavigationItem("TIMER", Icons.Rounded.Timer, "Таймер", selectedDestination, onDestinationSelected)
+        Row(
+            modifier = Modifier.fillMaxSize().padding(horizontal = 5.dp, vertical = 5.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            CompactNavigationItem("home", Icons.Rounded.Home, "Главная", selectedDestination, onDestinationSelected)
+            CompactNavigationItem("STUDY", Icons.Rounded.MenuBook, "Уроки", selectedDestination, onDestinationSelected)
+            CompactNavigationItem("QUIZ", Icons.Rounded.Article, "Викторина", selectedDestination, onDestinationSelected)
+            CompactNavigationItem("EXAM", Icons.Rounded.School, "Мой экзамен", selectedDestination, onDestinationSelected)
+            CompactNavigationItem("TIMER", Icons.Rounded.Timer, "Таймер", selectedDestination, onDestinationSelected)
+        }
     }
 }
 @Composable
@@ -333,6 +344,11 @@ private fun RowScope.CompactNavigationItem(
         animationSpec = tween(180),
         label = "navigation-icon-tint"
     )
+    val indicatorScale by animateFloatAsState(
+        targetValue = if (selected) 1f else 0.86f,
+        animationSpec = tween(180),
+        label = "navigation-indicator-scale"
+    )
     Column(
         modifier = Modifier.weight(1f).fillMaxHeight()
             .clickable(
@@ -340,17 +356,29 @@ private fun RowScope.CompactNavigationItem(
                 indication = null,
                 role = Role.Tab
             ) { onDestinationSelected(destination) }
-            .padding(horizontal = 1.dp, vertical = 5.dp),
+            .padding(horizontal = 1.dp, vertical = 1.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = description,
-            tint = tint,
-            modifier = Modifier.size(22.dp).scale(if (selected) 1.08f else 1f)
-        )
-        Spacer(Modifier.height(3.dp))
+        Box(
+            modifier = Modifier
+                .scale(indicatorScale)
+                .background(
+                    color = if (selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.13f)
+                    else androidx.compose.ui.graphics.Color.Transparent,
+                    shape = RoundedCornerShape(18.dp)
+                )
+                .padding(horizontal = 13.dp, vertical = 4.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = description,
+                tint = tint,
+                modifier = Modifier.size(21.dp)
+            )
+        }
+        Spacer(Modifier.height(2.dp))
         Text(
             text = description,
             color = tint,
