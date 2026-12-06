@@ -133,10 +133,24 @@ private fun StudyWithLoveApp() {
                             coroutineScope.launch { settingsStore.setDarkTheme(enabled) }
                         },
                         studyReminders = remindersEnabled,
+                        reminderTime = "%02d:%02d".format(reminderHour, reminderMinute),
+                        onReminderTimeClick = {
+                            TimePickerDialog(context, { _, hour, minute ->
+                                coroutineScope.launch { settingsStore.setReminderTime(hour, minute) }
+                                context.getSharedPreferences("app_settings_cache", android.content.Context.MODE_PRIVATE).edit().putInt("hour", hour).putInt("minute", minute).apply()
+                                if (remindersEnabled) StudyReminderScheduler.schedule(context, hour, minute)
+                            }, reminderHour, reminderMinute, true).show()
+                        },
                         onStudyRemindersChange = { enabled ->
                             if (hapticsEnabled) view.performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK)
                             if (soundEffectsEnabled) audioManager.playSoundEffect(SoundEffectConstants.CLICK)
                             coroutineScope.launch { settingsStore.setStudyReminders(enabled) }
+                            context.getSharedPreferences("app_settings_cache", android.content.Context.MODE_PRIVATE).edit().putBoolean("enabled", enabled).putInt("hour", reminderHour).putInt("minute", reminderMinute).apply()
+                            if (enabled) {
+                                if (Build.VERSION.SDK_INT >= 33 && ContextCompat.checkSelfPermission(context, android.Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+                                    notificationPermission.launch(android.Manifest.permission.POST_NOTIFICATIONS)
+                                } else StudyReminderScheduler.schedule(context, reminderHour, reminderMinute)
+                            } else StudyReminderScheduler.cancel(context)
                         },
                         hapticsEnabled = hapticsEnabled,
                         onHapticsChange = { enabled ->
