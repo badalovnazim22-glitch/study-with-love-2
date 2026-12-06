@@ -462,7 +462,7 @@ private fun ModuleDestination(
                 )
             }
             Text(
-                text = if (module == StudyModule.QUIZ) "Предметы" else module.title,
+                text = module.title,
                 style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.Bold,
                 color = if (module == StudyModule.QUIZ) MaterialTheme.colorScheme.primary

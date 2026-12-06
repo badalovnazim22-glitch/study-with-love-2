@@ -442,8 +442,34 @@ private fun QuizLandingScreen(
     Column(
         modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())
             .padding(horizontal = 8.dp, vertical = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp)
+        verticalArrangement = Arrangement.spacedBy(18.dp)
     ) {
+        Card(
+            modifier = Modifier.fillMaxWidth().height(188.dp),
+            shape = RoundedCornerShape(26.dp),
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxSize().padding(20.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                    Text("ТВОЙ УЧЕБНЫЙ ВЫЗОВ",
+                        color = MaterialTheme.colorScheme.primary,
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.Bold)
+                    Text("Проверь свои знания",
+                        color = MaterialTheme.colorScheme.onPrimaryContainer,
+                        style = MaterialTheme.typography.headlineSmall,
+                        fontWeight = FontWeight.Bold)
+                    Text("Выбирай предмет, проходи уровни и улучшай личный рекорд",
+                        color = MaterialTheme.colorScheme.onPrimaryContainer,
+                        style = MaterialTheme.typography.bodySmall)
+                }
+                Text("🏆", style = MaterialTheme.typography.displayLarge)
+            }
+        }
         Text("Выбери предмет", style = MaterialTheme.typography.titleLarge,
             color = MaterialTheme.colorScheme.onBackground, fontWeight = FontWeight.Bold)
         SubjectChoiceCard("🧮", "Математика", "Примеры и логика", mathRecord,
@@ -468,10 +494,6 @@ private fun QuizSetupScreen(
             .padding(horizontal = 8.dp, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        TextButton(onClick = onBack) { Text("‹  Предметы") }
-        Text(if (subject == QuizSubject.ENGLISH) "Английский" else "Математика",
-            style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold,
-            color = MaterialTheme.colorScheme.onBackground)
         Card(
             modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(24.dp),
             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)
@@ -507,56 +529,54 @@ private fun QuizSetupScreen(
                         else MaterialTheme.colorScheme.surfaceVariant,
                     border = if (selected) androidx.compose.foundation.BorderStroke(1.dp, accent) else null
                 ) {
-                    Column(Modifier.padding(vertical = 15.dp, horizontal = 10.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                        Text(if (timed) "◷" else "∞", style = MaterialTheme.typography.titleLarge,
+                    Row(Modifier.padding(vertical = 9.dp, horizontal = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.Center) {
+                        Text(if (timed) "◷" else "∞", style = MaterialTheme.typography.titleMedium,
                             color = if (selected) accent else MaterialTheme.colorScheme.onSurfaceVariant)
+                        Spacer(Modifier.width(7.dp))
                         Text(label, color = if (selected) accent else MaterialTheme.colorScheme.onSurfaceVariant,
-                            fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.labelLarge)
+                            fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.labelMedium)
                     }
                 }
             }
         }
         Text("ВЫБЕРИ УРОВЕНЬ", color = accent, style = MaterialTheme.typography.labelMedium,
             fontWeight = FontWeight.Bold)
-        Row(
-            modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             listOf(
                 DifficultyOption(QuizDifficulty.EASY, "Лёгкий", "15 сек.", "🌱"),
                 DifficultyOption(QuizDifficulty.MEDIUM, "Средний", "9 сек.", "⚡"),
                 DifficultyOption(QuizDifficulty.HARD, "Продвинутый", "5 сек.", "🔥")
             ).forEach { (level, title, time, icon) ->
                 Card(
-                    modifier = Modifier.width(142.dp).height(150.dp).clickable { onChooseDifficulty(level) },
-                    shape = RoundedCornerShape(20.dp),
+                    modifier = Modifier.fillMaxWidth().height(82.dp).clickable { onChooseDifficulty(level) },
+                    shape = RoundedCornerShape(18.dp),
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
                 ) {
-                    Column(Modifier.fillMaxSize().padding(13.dp),
-                        verticalArrangement = Arrangement.SpaceBetween) {
-                        Row(verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Surface(shape = RoundedCornerShape(11.dp),
-                                color = MaterialTheme.colorScheme.primaryContainer) {
-                                Text(icon, modifier = Modifier.padding(8.dp),
-                                    style = MaterialTheme.typography.titleMedium)
-                            }
+                    Row(
+                        modifier = Modifier.fillMaxSize().padding(horizontal = 14.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(13.dp)
+                    ) {
+                        Surface(shape = RoundedCornerShape(13.dp),
+                            color = MaterialTheme.colorScheme.primaryContainer) {
+                            Text(icon, modifier = Modifier.padding(10.dp),
+                                style = MaterialTheme.typography.titleLarge)
                         }
-                        Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                             Text(title, color = MaterialTheme.colorScheme.onSurface,
                                 fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
                             Text(if (timedMode) time else "Без таймера",
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 style = MaterialTheme.typography.bodySmall)
-                            Text(when (level) {
-                                QuizDifficulty.EASY -> "+5 очков"
-                                QuizDifficulty.MEDIUM -> "+10 очков"
-                                QuizDifficulty.HARD -> "+20 очков"
-                            }, color = accent, fontWeight = FontWeight.Bold,
-                                style = MaterialTheme.typography.labelMedium)
                         }
+                        Text(when (level) {
+                            QuizDifficulty.EASY -> "+5 очков"
+                            QuizDifficulty.MEDIUM -> "+10 очков"
+                            QuizDifficulty.HARD -> "+20 очков"
+                        }, color = accent, fontWeight = FontWeight.Bold,
+                            style = MaterialTheme.typography.labelLarge)
                     }
                 }
             }
