@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -211,12 +212,12 @@ fun HomeScreen(
 @Composable
 private fun ProgressHeroCard(completedSessions: Int, onTimerClick: () -> Unit) {
     Card(
-        modifier = Modifier.fillMaxWidth().height(176.dp),
+        modifier = Modifier.fillMaxWidth().heightIn(min = 176.dp),
         shape = RoundedCornerShape(24.dp),
         colors = CardDefaults.cardColors(containerColor = Color(0xFF171927)),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
     ) {
-        Box(modifier = Modifier.fillMaxSize().padding(horizontal = 18.dp, vertical = 16.dp)) {
+        Box(modifier = Modifier.fillMaxWidth().heightIn(min = 176.dp).padding(horizontal = 18.dp, vertical = 16.dp)) {
             Column(
                 modifier = Modifier.fillMaxWidth(0.72f).align(Alignment.CenterStart),
                 verticalArrangement = Arrangement.Center
@@ -326,13 +327,13 @@ private fun SummaryCard(
 ) {
     val colors = MaterialTheme.colorScheme
     Card(
-        modifier = modifier.height(70.dp),
+        modifier = modifier.heightIn(min = 70.dp),
         shape = RoundedCornerShape(18.dp),
         colors = CardDefaults.cardColors(containerColor = colors.surface),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
     ) {
         Row(
-            modifier = Modifier.fillMaxSize().padding(horizontal = 9.dp, vertical = 8.dp),
+            modifier = Modifier.fillMaxWidth().heightIn(min = 70.dp).padding(horizontal = 9.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.Center
         ) {
@@ -355,7 +356,7 @@ private fun SummaryCard(
                 Text(
                     value,
                     color = colors.onSurface,
-                    fontSize = 16.sp,
+                    style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
                     maxLines = 1
                 )
@@ -385,13 +386,13 @@ private fun QuickAccessTile(
         StudyModule.STUDY -> Icons.Rounded.AutoStories to colors.primary
     }
     Card(
-        modifier = modifier.height(100.dp).clickable(onClick = onClick),
+        modifier = modifier.heightIn(min = 100.dp).clickable(onClick = onClick),
         shape = RoundedCornerShape(21.dp),
         colors = CardDefaults.cardColors(containerColor = colors.surface),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
     ) {
         Row(
-            modifier = Modifier.fillMaxSize().padding(start = 14.dp, end = 11.dp, top = 12.dp, bottom = 12.dp),
+            modifier = Modifier.fillMaxWidth().heightIn(min = 100.dp).padding(start = 14.dp, end = 11.dp, top = 12.dp, bottom = 12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Column(
