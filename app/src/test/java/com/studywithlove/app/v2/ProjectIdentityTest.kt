@@ -7,7 +7,7 @@ class ProjectIdentityTest {
     @Test
     fun appUsesConfiguredPackageAndVersion() {
         assertEquals("com.studywithlove.app.v2", BuildConfig.APPLICATION_ID)
-        assertEquals("6.0.1", BuildConfig.VERSION_NAME)
+        assertEquals("6.0.4", BuildConfig.VERSION_NAME)
     }
 
     @Test
