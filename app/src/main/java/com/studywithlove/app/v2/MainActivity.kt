@@ -28,6 +28,7 @@ import androidx.compose.material.icons.rounded.TrendingUp
 import androidx.compose.material.icons.rounded.Checklist
 import androidx.compose.material.icons.rounded.Article
 import androidx.compose.material.icons.rounded.Timer
+import androidx.compose.material.icons.rounded.Headphones
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -129,10 +130,10 @@ private fun StudyWithLoveApp() {
                 label = { Text("Викторина") }
             )
             NavigationBarItem(
-                selected = selectedModule == StudyModule.STUDY,
-                onClick = { selectedModuleName = StudyModule.STUDY.name },
-                icon = { Icon(Icons.Rounded.Timer, contentDescription = "Фокус") },
-                label = { Text("Фокус") }
+                selected = selectedModule == StudyModule.ATMOSPHERE,
+                onClick = { selectedModuleName = StudyModule.ATMOSPHERE.name },
+                icon = { Icon(Icons.Rounded.Headphones, contentDescription = "Атмосфера") },
+                label = { Text("Атмосфера") }
             )
         }
     }
