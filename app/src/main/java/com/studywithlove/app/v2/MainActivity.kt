@@ -7,6 +7,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.runtime.rememberCoroutineScope
 import kotlinx.coroutines.launch
 import com.studywithlove.app.v2.data.study.StudyStatsStore
+import com.studywithlove.app.v2.data.settings.SettingsStore
+import com.studywithlove.app.v2.presentation.settings.SettingsScreen
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
@@ -58,7 +60,11 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContent {
-            StudyWithLoveTheme {
+            val context = LocalContext.current
+            val settingsStore = remember(context) { SettingsStore(context) }
+            val darkTheme by settingsStore.darkTheme.collectAsState(initial = true)
+            val scope = rememberCoroutineScope()
+            StudyWithLoveTheme(darkTheme = darkTheme) {
                 Surface(color = MaterialTheme.colorScheme.background) {
                     StudyWithLoveApp()
                 }
@@ -74,18 +80,31 @@ private fun StudyWithLoveApp() {
     val completedSessions by statsStore.completedSessions.collectAsState(initial = 0)
     val coroutineScope = rememberCoroutineScope()
     var selectedModuleName by rememberSaveable { mutableStateOf<String?>(null) }
+    var settingsOpen by rememberSaveable { mutableStateOf(false) }
+    val settingsStore = remember(context) { SettingsStore(context) }
+    val darkTheme by settingsStore.darkTheme.collectAsState(initial = true)
     val selectedModule = StudyModule.entries.firstOrNull { it.name == selectedModuleName }
 
-    BackHandler(enabled = selectedModule != null) {
-        selectedModuleName = null
+    BackHandler(enabled = settingsOpen || selectedModule != null) {
+        if (settingsOpen) settingsOpen = false else selectedModuleName = null
     }
 
     Column(modifier = Modifier.fillMaxSize()) {
         androidx.compose.foundation.layout.Box(modifier = Modifier.weight(1f)) {
-            if (selectedModule == null) {
+            if (settingsOpen) {
+                Column(modifier = Modifier.fillMaxSize().padding(horizontal = 22.dp, vertical = 18.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        IconButton(onClick = { settingsOpen = false }) { Icon(Icons.Rounded.ArrowBack, contentDescription = "Назад") }
+                        Text("Настройки", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                    }
+                    androidx.compose.foundation.layout.Spacer(Modifier.height(16.dp))
+                    SettingsScreen(darkTheme = darkTheme, onDarkThemeChange = { enabled -> coroutineScope.launch { settingsStore.setDarkTheme(enabled) } })
+                }
+            } else if (selectedModule == null) {
                 HomeScreen(
                     onModuleClick = { selectedModuleName = it.name },
-                    completedSessions = completedSessions
+                    completedSessions = completedSessions,
+                    onSettingsClick = { settingsOpen = true }
                 )
             } else {
                 ModuleDestination(
@@ -107,7 +126,7 @@ private fun StudyWithLoveApp() {
             contentColor = MaterialTheme.colorScheme.onSurface
         ) {
             NavigationBarItem(
-                selected = selectedModule == null,
+                selected = selectedModule == null && !settingsOpen,
                 onClick = { selectedModuleName = null },
                 icon = { Icon(Icons.Rounded.Home, contentDescription = "Главная") },
                 label = null
