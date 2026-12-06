@@ -2,6 +2,9 @@ package com.studywithlove.app.v2.data.quiz
 
 import android.content.Context
 import androidx.room.withTransaction
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.preferencesDataStore
 import com.studywithlove.app.v2.data.database.LegacyDataStoreMigrator
 import com.studywithlove.app.v2.data.database.QuizRecordEntity
 import com.studywithlove.app.v2.data.database.StudyDatabase
@@ -10,7 +13,22 @@ import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 
+private val Context.quizProgressDataStore by preferencesDataStore(name = "quiz_progress")
+
 class QuizRecordStore(context: Context) {
+    private val appContext = context.applicationContext
+    private val totalExperienceKey = intPreferencesKey("total_experience")
+
+    val totalExperience: Flow<Int> = appContext.quizProgressDataStore.data.map { preferences ->
+        preferences[totalExperienceKey] ?: 0
+    }
+
+    suspend fun addExperience(points: Int) {
+        if (points <= 0) return
+        appContext.quizProgressDataStore.edit { preferences ->
+            preferences[totalExperienceKey] = ((preferences[totalExperienceKey] ?: 0) + points).coerceAtLeast(0)
+        }
+    }
     private val database = StudyDatabase.get(context)
     private val migrator = LegacyDataStoreMigrator(context.applicationContext, database)
 
