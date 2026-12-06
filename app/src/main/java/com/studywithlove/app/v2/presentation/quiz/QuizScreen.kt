@@ -58,6 +58,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -76,6 +77,7 @@ import com.studywithlove.app.v2.data.database.QuizMistakeEntity
 import org.json.JSONArray
 import com.studywithlove.app.v2.presentation.dashboard.StudyDashboardViewModel
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.compose.ui.platform.LocalContext
 
 private enum class QuizSubject { MATH, ENGLISH }
 private enum class QuizDifficulty { EASY, MEDIUM, HARD }
@@ -386,7 +388,7 @@ private fun questionsFor(subject: QuizSubject, difficulty: QuizDifficulty): List
     }
 
 @Composable
-fun QuizScreen(onResultScreenChange: (Boolean) -> Unit = {}, onModePickerScreenChange: (Boolean) -> Unit = {}) {
+fun QuizScreen(onResultScreenChange: (Boolean) -> Unit = {}, onModePickerScreenChange: (Boolean) -> Unit = {}, onExit: () -> Unit = {}) {
     var subjectName by rememberSaveable { mutableStateOf(QuizSubject.MATH.name) }
     var difficultyName by rememberSaveable { mutableStateOf(QuizDifficulty.EASY.name) }
     var questionIndex by rememberSaveable { mutableIntStateOf(0) }
@@ -406,6 +408,11 @@ fun QuizScreen(onResultScreenChange: (Boolean) -> Unit = {}, onModePickerScreenC
     var elapsedSeconds by rememberSaveable { mutableIntStateOf(0) }
     var roundStartedAt by rememberSaveable { mutableStateOf(0L) }
     var historySaved by rememberSaveable { mutableStateOf(false) }
+    val context = LocalContext.current
+    val dailyPreferences = remember(context) { context.getSharedPreferences("quiz_daily_challenge", android.content.Context.MODE_PRIVATE) }
+    var dailyCompletedDay by remember { mutableLongStateOf(dailyPreferences.getLong("completed_day", -1L)) }
+    val todayDay = System.currentTimeMillis() / 86_400_000L
+    val dailyCompleted = dailyCompletedDay == todayDay
     var modeName by rememberSaveable { mutableStateOf(QuizMode.CLASSIC.name) }
     var reviewMode by rememberSaveable { mutableStateOf(false) }
     var reviewQuestionSnapshot by remember { mutableStateOf<List<QuizQuestion>>(emptyList()) }
@@ -523,8 +530,12 @@ fun QuizScreen(onResultScreenChange: (Boolean) -> Unit = {}, onModePickerScreenC
             }
         }
     }
-    LaunchedEffect(finished, score, subject, difficulty) {
+    LaunchedEffect(finished, score, subject, difficulty, answeredQuestions, mode) {
         if (finished) {
+            if (mode == QuizMode.DAILY && answeredQuestions >= 10) {
+                dailyPreferences.edit().putLong("completed_day", todayDay).apply()
+                dailyCompletedDay = todayDay
+            }
             if (!reviewMode) dashboardViewModel.saveBestScore(subject.name, difficulty.name, score)
             if (!historySaved) {
                 historySaved = true
@@ -584,6 +595,7 @@ fun QuizScreen(onResultScreenChange: (Boolean) -> Unit = {}, onModePickerScreenC
                 mathRecord = mathRecord,
                 englishRecord = englishRecord,
                 recentHistory = recentQuizHistory,
+                onBack = onExit,
                 onChooseSubject = {
                     subjectName = it.name
                     subjectSelected = true
@@ -595,10 +607,15 @@ fun QuizScreen(onResultScreenChange: (Boolean) -> Unit = {}, onModePickerScreenC
         } else if (showMathModePicker) {
             QuizModeSelectionScreen(
                 onBack = { subjectSelected = false; showMathModePicker = false },
+                subjectExperience = subjectExperience,
+                subjectRecord = if (subject == QuizSubject.MATH) mathRecord else englishRecord,
+                dailyCompleted = dailyCompleted,
                 onChooseMode = {
-                    modeName = it.name
-                    timedMode = true
-                    showMathModePicker = false
+                    if (it != QuizMode.DAILY || !dailyCompleted) {
+                        modeName = it.name
+                        timedMode = true
+                        showMathModePicker = false
+                    }
                 }
             )
         } else {
@@ -1004,13 +1021,21 @@ private fun QuizLandingScreen(
     mathRecord: Int,
     englishRecord: Int,
     recentHistory: List<QuizHistoryEntity>,
+    onBack: () -> Unit,
     onChooseSubject: (QuizSubject) -> Unit
 ) {
     Column(
         modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())
             .padding(horizontal = 8.dp, vertical = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(18.dp)
+        verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
+        Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            IconButton(onClick = onBack) {
+                Icon(Icons.Rounded.ArrowBack, contentDescription = "Назад", tint = MaterialTheme.colorScheme.onBackground)
+            }
+            Text("Викторина", style = MaterialTheme.typography.headlineSmall,
+                fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onBackground)
+        }
         Card(
             modifier = Modifier.fillMaxWidth().height(188.dp),
             shape = RoundedCornerShape(26.dp),
@@ -1105,6 +1130,9 @@ private fun QuizLandingScreen(
 @Composable
 private fun QuizModeSelectionScreen(
     onBack: () -> Unit,
+    subjectExperience: Int,
+    subjectRecord: Int,
+    dailyCompleted: Boolean,
     onChooseMode: (QuizMode) -> Unit
 ) {
     val modes = QuizMode.values().filter { it != QuizMode.REVIEW }
@@ -1144,6 +1172,32 @@ private fun QuizModeSelectionScreen(
                 fontWeight = FontWeight.Bold
             )
         }
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Card(modifier = Modifier.weight(1f), shape = RoundedCornerShape(18.dp),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)) {
+                Column(Modifier.padding(13.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text("ПРОГРЕСС", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onPrimaryContainer)
+                    Text("$subjectExperience XP", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onPrimaryContainer)
+                    LinearProgressIndicator(progress = (subjectExperience % 250) / 250f,
+                        modifier = Modifier.fillMaxWidth().height(5.dp))
+                    Text("Уровень ${1 + subjectExperience / 250}", style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onPrimaryContainer)
+                }
+            }
+            Card(modifier = Modifier.weight(1f), shape = RoundedCornerShape(18.dp),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
+                Column(Modifier.padding(13.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text("ЛИЧНЫЙ РЕКОРД", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text("$subjectRecord", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onSurface)
+                    Text("очков · 🏆", style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+        }
         Column(
             modifier = Modifier.fillMaxWidth()
                 .weight(1f)
@@ -1164,7 +1218,7 @@ private fun QuizModeSelectionScreen(
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 QuizModeCard(QuizMode.CLASSIC, 0, colors[0], Modifier.weight(1f), false, onChooseMode)
-                QuizModeCard(QuizMode.DAILY, 1, colors[1], Modifier.weight(1f), false, onChooseMode)
+                QuizModeCard(QuizMode.DAILY, 1, colors[1], Modifier.weight(1f), false, onChooseMode, dailyCompleted)
             }
             Text(
                 "ИСПЫТАНИЯ",
@@ -1194,7 +1248,8 @@ private fun QuizModeCard(
     palette: List<Color>,
     modifier: Modifier,
     compact: Boolean,
-    onChooseMode: (QuizMode) -> Unit
+    onChooseMode: (QuizMode) -> Unit,
+    disabled: Boolean = false
 ) {
     var visible by remember(option) { mutableStateOf(false) }
     LaunchedEffect(option) {
@@ -1220,16 +1275,16 @@ private fun QuizModeCard(
         )
         Surface(
             modifier = Modifier.fillMaxWidth()
-                .height(154.dp)
+                .height(if (compact) 132.dp else 140.dp)
                 .graphicsLayer { translationY = floatY },
             shape = RoundedCornerShape(24.dp),
             color = Color.Transparent,
-            shadowElevation = 9.dp,
-            onClick = { onChooseMode(option) }
+            shadowElevation = if (disabled) 1.dp else 7.dp,
+            onClick = { if (!disabled) onChooseMode(option) }
         ) {
             Column(
                 modifier = Modifier.fillMaxSize()
-                    .background(Brush.linearGradient(palette))
+                    .background(Brush.linearGradient(if (disabled) listOf(Color(0xFF777777), Color(0xFF999999)) else palette))
                     .padding(horizontal = if (compact) 8.dp else 15.dp, vertical = 12.dp),
                 verticalArrangement = Arrangement.SpaceBetween
             ) {
@@ -1271,7 +1326,7 @@ private fun QuizModeCard(
                     )
                 }
                 Text(
-                    "Играть →",
+                    if (disabled) "Выполнено сегодня ✓" else "Играть →",
                     color = Color.White,
                     style = MaterialTheme.typography.labelMedium,
                     fontWeight = FontWeight.Bold
