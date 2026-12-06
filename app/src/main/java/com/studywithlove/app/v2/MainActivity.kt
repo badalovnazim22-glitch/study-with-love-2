@@ -39,11 +39,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
-import androidx.compose.runtime.rememberCoroutineScope
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.delay
-import com.studywithlove.app.v2.data.settings.SettingsStore
 import com.studywithlove.app.v2.presentation.settings.SettingsScreen
+import com.studywithlove.app.v2.presentation.settings.SettingsViewModel
 import com.studywithlove.app.v2.presentation.dashboard.StudyDashboardViewModel
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.activity.ComponentActivity
@@ -107,8 +105,8 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         setContent {
             val context = LocalContext.current
-            val settingsStore = remember(context) { SettingsStore(context) }
-            val darkTheme by settingsStore.darkTheme.collectAsState(initial = isSystemInDarkTheme())
+            val settingsViewModel: SettingsViewModel = viewModel()
+            val darkTheme by settingsViewModel.darkTheme.collectAsState()
             SideEffect {
                 window.statusBarColor = android.graphics.Color.TRANSPARENT
                 window.navigationBarColor = android.graphics.Color.TRANSPARENT
@@ -119,7 +117,7 @@ class MainActivity : ComponentActivity() {
             }
             StudyWithLoveTheme(darkTheme = darkTheme) {
                 Surface(color = MaterialTheme.colorScheme.background) {
-                    StudyWithLoveApp()
+                    StudyWithLoveApp(settingsViewModel)
                 }
             }
         }
@@ -128,14 +126,13 @@ class MainActivity : ComponentActivity() {
 }
 
 @Composable
-private fun StudyWithLoveApp() {
+private fun StudyWithLoveApp(settingsViewModel: SettingsViewModel) {
     val context = LocalContext.current
     val dashboardViewModel: StudyDashboardViewModel = viewModel()
     val dashboardState by dashboardViewModel.uiState.collectAsState()
     val completedSessions = dashboardState.completedSessions
     val currentStreak = dashboardState.currentStreak
     val bestQuizScore = dashboardState.bestQuizScore
-    val coroutineScope = rememberCoroutineScope()
     val saveableStateHolder = rememberSaveableStateHolder()
     var selectedModuleName by rememberSaveable { mutableStateOf<String?>(null) }
     var settingsOpen by rememberSaveable { mutableStateOf(false) }
@@ -146,9 +143,8 @@ private fun StudyWithLoveApp() {
             delay(500)
         }
     }
-    val settingsStore = remember(context) { SettingsStore(context) }
-    val darkTheme by settingsStore.darkTheme.collectAsState(initial = isSystemInDarkTheme())
-    val defaultSessionMinutes by settingsStore.defaultSessionMinutes.collectAsState(initial = 25)
+    val darkTheme by settingsViewModel.darkTheme.collectAsState()
+    val defaultSessionMinutes by settingsViewModel.defaultSessionMinutes.collectAsState()
     val selectedModule = StudyModule.entries.firstOrNull { it.name == selectedModuleName }
     val destinationKey = when {
         settingsOpen -> "settings"
@@ -185,39 +181,39 @@ private fun StudyWithLoveApp() {
                 Column(modifier = Modifier.fillMaxSize().padding(horizontal = 22.dp, vertical = 18.dp)) {
                     val view = LocalView.current
                     val audioManager = context.getSystemService(android.content.Context.AUDIO_SERVICE) as AudioManager
-                    val remindersEnabled by settingsStore.studyReminders.collectAsState(initial = false)
-                    val reminderHour by settingsStore.reminderHour.collectAsState(initial = 18)
-                    val reminderMinute by settingsStore.reminderMinute.collectAsState(initial = 0)
+                    val remindersEnabled by settingsViewModel.studyReminders.collectAsState()
+                    val reminderHour by settingsViewModel.reminderHour.collectAsState()
+                    val reminderMinute by settingsViewModel.reminderMinute.collectAsState()
                     val notificationPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
                         if (granted) {
                             if (remindersEnabled) StudyReminderScheduler.schedule(context, reminderHour, reminderMinute)
                         } else {
-                            coroutineScope.launch { settingsStore.setStudyReminders(false) }
+                            settingsViewModel.setStudyReminders(false)
                             StudyReminderScheduler.cancel(context)
                         }
                     }
-                    val hapticsEnabled by settingsStore.hapticsEnabled.collectAsState(initial = true)
-                    val soundEffectsEnabled by settingsStore.soundEffectsEnabled.collectAsState(initial = true)
+                    val hapticsEnabled by settingsViewModel.hapticsEnabled.collectAsState()
+                    val soundEffectsEnabled by settingsViewModel.soundEffectsEnabled.collectAsState()
                     SettingsScreen(
                         onBack = { settingsOpen = false },
                         darkTheme = darkTheme,
                         onDarkThemeChange = { enabled ->
                             if (hapticsEnabled) view.performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK)
                             if (soundEffectsEnabled) audioManager.playSoundEffect(AudioManager.FX_KEY_CLICK)
-                            coroutineScope.launch { settingsStore.setDarkTheme(enabled) }
+                            settingsViewModel.setDarkTheme(enabled)
                         },
                         studyReminders = remindersEnabled,
                         reminderTime = "%02d:%02d".format(reminderHour, reminderMinute),
                         onReminderTimeClick = {
                             TimePickerDialog(context, { _, hour, minute ->
-                                coroutineScope.launch { settingsStore.setReminderTime(hour, minute) }
+                                settingsViewModel.setReminderTime(hour, minute)
                                 if (remindersEnabled) StudyReminderScheduler.schedule(context, hour, minute)
                             }, reminderHour, reminderMinute, true).show()
                         },
                         onStudyRemindersChange = { enabled ->
                             if (hapticsEnabled) view.performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK)
                             if (soundEffectsEnabled) audioManager.playSoundEffect(AudioManager.FX_KEY_CLICK)
-                            coroutineScope.launch { settingsStore.setStudyReminders(enabled) }
+                            settingsViewModel.setStudyReminders(enabled)
                             if (enabled) {
                                 if (Build.VERSION.SDK_INT >= 33 && ContextCompat.checkSelfPermission(context, android.Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
                                     notificationPermission.launch(android.Manifest.permission.POST_NOTIFICATIONS)
@@ -228,16 +224,16 @@ private fun StudyWithLoveApp() {
                         onHapticsChange = { enabled ->
                             if (hapticsEnabled) view.performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK)
                             if (soundEffectsEnabled) audioManager.playSoundEffect(AudioManager.FX_KEY_CLICK)
-                            coroutineScope.launch { settingsStore.setHapticsEnabled(enabled) }
+                            settingsViewModel.setHapticsEnabled(enabled)
                         },
                         soundEffectsEnabled = soundEffectsEnabled,
                         defaultSessionMinutes = defaultSessionMinutes,
-                        onDefaultSessionMinutesChange = { minutes -> coroutineScope.launch { settingsStore.setDefaultSessionMinutes(minutes) } },
+                        onDefaultSessionMinutesChange = { minutes -> settingsViewModel.setDefaultSessionMinutes(minutes) },
                         updateDownloadInfo = updateDownloadInfo,
                         onSoundEffectsChange = { enabled ->
                             if (hapticsEnabled) view.performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK)
                             if (soundEffectsEnabled) audioManager.playSoundEffect(AudioManager.FX_KEY_CLICK)
-                            coroutineScope.launch { settingsStore.setSoundEffectsEnabled(enabled) }
+                            settingsViewModel.setSoundEffectsEnabled(enabled)
                         },
                         onCheckUpdates = {
                             AppUpdateManager.checkAndDownload(context, BuildConfig.VERSION_CODE) { message ->
