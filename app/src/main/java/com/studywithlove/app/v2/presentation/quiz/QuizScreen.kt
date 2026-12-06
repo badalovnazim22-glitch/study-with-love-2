@@ -243,7 +243,7 @@ private fun questionsFor(subject: QuizSubject, difficulty: QuizDifficulty): List
                 QuizQuestion("√729 = ?", listOf("25", "26", "27", "28"), 2),
                 QuizQuestion("17 × 12 = ?", listOf("194", "204", "214", "224"), 1),
                 QuizQuestion("Упрости: 3(4 + 5)", listOf("21", "24", "27", "30"), 2),
-                QuizQuestion("1,5 ×  आठ = ?", listOf("10", "11", "12", "13"), 2),
+                QuizQuestion("1,5 × 8 = ?", listOf("10", "11", "12", "13"), 2),
                 QuizQuestion("Периметр квадрата со стороной 7", listOf("14", "21", "28", "49"), 2),
                 QuizQuestion("2,4 + 3,75 = ?", listOf("5,15", "6,05", "6,15", "6,25"), 2)
             )
