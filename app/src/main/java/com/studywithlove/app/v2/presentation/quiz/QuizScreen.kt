@@ -28,6 +28,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.IconButton
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.ArrowBack
 import androidx.compose.material3.Surface
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.runtime.LaunchedEffect
@@ -164,7 +167,7 @@ private fun questionsFor(subject: QuizSubject, difficulty: QuizDifficulty): List
     }
 
 @Composable
-fun QuizScreen() {
+fun QuizScreen(onResultScreenChange: (Boolean) -> Unit = {}) {
     var subjectName by rememberSaveable { mutableStateOf(QuizSubject.MATH.name) }
     var difficultyName by rememberSaveable { mutableStateOf(QuizDifficulty.EASY.name) }
     var questionIndex by rememberSaveable { mutableIntStateOf(0) }
@@ -206,6 +209,14 @@ fun QuizScreen() {
     val mathRecord by mathRecordFlow.collectAsState(initial = 0)
     val englishRecord by englishRecordFlow.collectAsState(initial = 0)
 
+    LaunchedEffect(finished) { onResultScreenChange(finished) }
+
+    val timeLimitSeconds = when (difficulty) {
+        QuizDifficulty.EASY -> 15
+        QuizDifficulty.MEDIUM -> 9
+        QuizDifficulty.HARD -> 5
+    }
+
     LaunchedEffect(finished, remainingSeconds, timedMode, quizStarted, questionIndex, difficulty) {
         if (quizStarted && timedMode && !finished && remainingSeconds > 0) {
             delay(1_000)
@@ -222,11 +233,7 @@ fun QuizScreen() {
             } else {
                 questionIndex += 1
                 selectedAnswer = -1
-                remainingSeconds = when (difficulty) {
-                    QuizDifficulty.EASY -> 15
-                    QuizDifficulty.MEDIUM -> 9
-                    QuizDifficulty.HARD -> 5
-                }
+                remainingSeconds = timeLimitSeconds
             }
         }
     }
@@ -241,7 +248,7 @@ fun QuizScreen() {
         selectedAnswer = -1
         correctStreak = 0
         finished = false
-        remainingSeconds = when (difficulty) { QuizDifficulty.EASY -> 15; QuizDifficulty.MEDIUM -> 9; QuizDifficulty.HARD -> 5 }
+        remainingSeconds = timeLimitSeconds
         shuffleSeed += 1
     }
 
@@ -276,7 +283,11 @@ fun QuizScreen() {
             score = score,
             bestScore = bestScore,
             onReplay = { restart() },
-            onBack = { quizStarted = false }
+            onBack = {
+                quizStarted = false
+                finished = false
+                onResultScreenChange(false)
+            }
         )
     } else {
         val question = questions[questionIndex]
@@ -303,6 +314,14 @@ fun QuizScreen() {
                     }
                     Text(if (timedMode) "◷" else "∞", color = MaterialTheme.colorScheme.onPrimaryContainer,
                         style = MaterialTheme.typography.headlineLarge)
+                }
+                if (timedMode) {
+                    LinearProgressIndicator(
+                        progress = (remainingSeconds / timeLimitSeconds.toFloat()).coerceIn(0f, 1f),
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp).height(7.dp),
+                        color = MaterialTheme.colorScheme.primary,
+                        trackColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.45f)
+                    )
                 }
             }
             Card(
@@ -543,7 +562,9 @@ private fun QuizSetupScreen(
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            TextButton(onClick = onBack) { Text("‹  Назад") }
+            IconButton(onClick = onBack) {
+                Icon(Icons.Rounded.ArrowBack, contentDescription = "Назад")
+            }
             Spacer(Modifier.width(8.dp))
             Text(if (subject == QuizSubject.MATH) "Математика" else "Английский",
                 style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold,

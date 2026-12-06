@@ -243,8 +243,7 @@ private fun UpdateSettingsCard(info: UpdateDownloadInfo?, onCheckUpdates: () -> 
                     Text("Загрузка выполняется в фоне. Можно продолжать пользоваться приложением.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 info?.isReadyToInstall == true -> {
-                    Text("Загрузка завершена. Открываем системный установщик автоматически.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    OutlinedButton(onClick = onInstall, modifier = Modifier.fillMaxWidth()) { Text("Открыть установщик") }
+                    Text("Загрузка завершена. Запускаем системный установщик Android автоматически.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 info?.error != null -> {
                     Text(info.error, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)

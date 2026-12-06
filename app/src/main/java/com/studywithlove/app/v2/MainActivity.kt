@@ -141,6 +141,7 @@ private fun StudyWithLoveApp(settingsViewModel: SettingsViewModel) {
     val bestQuizScore = dashboardState.bestQuizScore
     val saveableStateHolder = rememberSaveableStateHolder()
     var quizEntryVersion by rememberSaveable { mutableStateOf(0) }
+    var quizResultFullScreen by rememberSaveable { mutableStateOf(false) }
     var selectedModuleName by rememberSaveable { mutableStateOf<String?>(null) }
     var settingsOpen by rememberSaveable { mutableStateOf(false) }
     var updateDownloadInfo by remember(context) { mutableStateOf(AppUpdateManager.getDownloadInfo(context)) }
@@ -190,7 +191,7 @@ private fun StudyWithLoveApp(settingsViewModel: SettingsViewModel) {
         AnimatedContent(
             targetState = destinationKey,
             modifier = Modifier.fillMaxSize().statusBarsPadding().imePadding().padding(
-                bottom = if (selectedModuleName == "QUIZ") 0.dp else 80.dp + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+                bottom = if (selectedModuleName == "QUIZ" && quizResultFullScreen) 0.dp else 80.dp + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
             ),
             transitionSpec = {
                 (fadeIn(animationSpec = tween(190)) +
@@ -325,7 +326,8 @@ private fun StudyWithLoveApp(settingsViewModel: SettingsViewModel) {
                                 defaultSessionMinutes = defaultSessionMinutes,
                                 onSessionCompleted = {
                                     dashboardViewModel.recordCompletedSession()
-                                }
+                                },
+                                onQuizResultScreenChange = { quizResultFullScreen = it }
                             )
                         }
                     }
@@ -333,13 +335,16 @@ private fun StudyWithLoveApp(settingsViewModel: SettingsViewModel) {
             }
         }
 
-        if (selectedModuleName != "QUIZ") {
+        if (selectedModuleName != "QUIZ" || quizResultFullScreen) {
             CompactBottomBar(
                 modifier = Modifier.align(Alignment.BottomCenter),
                 selectedDestination = if (settingsOpen) null else selectedModuleName ?: "home",
                 onDestinationSelected = { destination ->
                     settingsOpen = false
-                    if (destination == "QUIZ") quizEntryVersion += 1
+                    if (destination == "QUIZ") {
+                        quizEntryVersion += 1
+                        quizResultFullScreen = false
+                    }
                     selectedModuleName = if (destination == "home") null else destination
                 }
             )
@@ -376,7 +381,7 @@ private fun CompactBottomBar(
         ) {
             CompactNavigationItem("home", Icons.Rounded.Home, "Главная", selectedDestination, onDestinationSelected)
             CompactNavigationItem("STUDY", Icons.Rounded.MenuBook, "Уроки", selectedDestination, onDestinationSelected)
-            CompactNavigationItem("QUIZ", Icons.Rounded.AutoAwesome, "Викторина", selectedDestination, onDestinationSelected)
+            CompactNavigationItem("QUIZ", Icons.Rounded.Quiz, "Викторина", selectedDestination, onDestinationSelected)
             CompactNavigationItem("EXAM", Icons.Rounded.School, "Мой экзамен", selectedDestination, onDestinationSelected)
             CompactNavigationItem("TIMER", Icons.Rounded.Timer, "Таймер", selectedDestination, onDestinationSelected)
         }
@@ -442,7 +447,8 @@ private fun ModuleDestination(
     bestQuizScore: Int,
     weeklyActivity: List<com.studywithlove.app.v2.data.study.WeeklyStudyDay>,
     defaultSessionMinutes: Int,
-    onSessionCompleted: () -> Unit
+    onSessionCompleted: () -> Unit,
+    onQuizResultScreenChange: (Boolean) -> Unit
 ) {
     Column(
         modifier = Modifier
@@ -483,7 +489,7 @@ private fun ModuleDestination(
         if (module == StudyModule.PROGRESS || module == StudyModule.ACHIEVEMENTS) {
             ProgressScreen(completedSessions = completedSessions, bestQuizScore = bestQuizScore)
         } else if (module == StudyModule.QUIZ) {
-            QuizScreen()
+            QuizScreen(onResultScreenChange = onQuizResultScreenChange)
         } else if (module == StudyModule.PLANNER) {
             PlannerScreen()
         } else if (module == StudyModule.STUDY) {

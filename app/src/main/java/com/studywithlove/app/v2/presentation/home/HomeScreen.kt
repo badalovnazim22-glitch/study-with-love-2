@@ -40,6 +40,11 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.foundation.Image
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
+import com.studywithlove.app.v2.R
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -364,30 +369,36 @@ private fun AiAssistantHomeCard() {
     val colors = MaterialTheme.colorScheme
     Card(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(22.dp),
-        colors = CardDefaults.cardColors(containerColor = colors.primary.copy(alpha = 0.08f)),
+        shape = RoundedCornerShape(24.dp),
+        colors = CardDefaults.cardColors(containerColor = colors.primaryContainer.copy(alpha = 0.82f)),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 17.dp, vertical = 16.dp),
-            verticalAlignment = Alignment.CenterVertically
+        Box(
+            modifier = Modifier.fillMaxWidth().height(148.dp)
+                .background(colors.primary.copy(alpha = 0.035f))
         ) {
-            Surface(shape = RoundedCornerShape(18.dp), color = colors.primary.copy(alpha = 0.14f)) {
-                Box(Modifier.size(62.dp), contentAlignment = Alignment.Center) {
-                    Icon(Icons.Rounded.AutoAwesome, contentDescription = null, tint = colors.primary, modifier = Modifier.size(38.dp))
-                }
+            Column(
+                modifier = Modifier.align(Alignment.CenterStart).fillMaxWidth(0.64f)
+                    .padding(start = 18.dp, top = 15.dp, bottom = 15.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                Text("ТВОЙ AI-ПАРТНЁР", color = colors.primary,
+                    style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.ExtraBold,
+                    letterSpacing = 1.1.sp)
+                Text("ИИ-помощник", color = colors.onPrimaryContainer,
+                    style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                Text("Объяснит сложное и поможет разобраться в заданиях",
+                    color = colors.onPrimaryContainer.copy(alpha = 0.82f),
+                    style = MaterialTheme.typography.bodySmall, maxLines = 3,
+                    overflow = TextOverflow.Ellipsis)
             }
-            Spacer(Modifier.width(13.dp))
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                Text("ИИ-помощник", color = colors.onSurface,
-                    style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                Text("Твой умный помощник",
-                    color = colors.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
-                Text("Объяснит темы и поможет с заданиями",
-                    color = colors.onSurfaceVariant, style = MaterialTheme.typography.labelSmall)
-            }
-            Spacer(Modifier.width(8.dp))
-            Icon(Icons.Rounded.AutoAwesome, contentDescription = null, tint = colors.primary.copy(alpha = 0.75f), modifier = Modifier.size(42.dp))
+            Image(
+                painter = painterResource(R.drawable.ai_assistant),
+                contentDescription = "Виртуальный ИИ-помощник",
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.align(Alignment.BottomEnd).size(width = 142.dp, height = 148.dp)
+                    .clip(RoundedCornerShape(topStart = 28.dp, bottomEnd = 24.dp))
+            )
         }
     }
 }
