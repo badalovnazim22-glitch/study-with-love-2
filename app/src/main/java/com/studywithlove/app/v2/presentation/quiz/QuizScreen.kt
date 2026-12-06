@@ -697,6 +697,7 @@ private fun QuizSetupScreen(
             }
         }
         Text("РЕЖИМ ТАЙМЕРА", color = accent, style = MaterialTheme.typography.labelMedium,
+            fontWeight = FontWeight.Bold)
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             listOf(true to "С таймером", false to "Без времени").forEach { (timed, label) ->
                 val selected = timedMode == timed
