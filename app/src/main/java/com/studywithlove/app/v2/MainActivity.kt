@@ -75,6 +75,7 @@ import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Article
 import androidx.compose.material.icons.rounded.Timer
 import androidx.compose.material.icons.rounded.School
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -146,6 +147,13 @@ private fun StudyWithLoveApp(settingsViewModel: SettingsViewModel) {
     var quizModePickerFullScreen by rememberSaveable { mutableStateOf(false) }
     var selectedModuleName by rememberSaveable { mutableStateOf<String?>(null) }
     var settingsOpen by rememberSaveable { mutableStateOf(false) }
+    val introPreferences = remember(context) {
+        context.getSharedPreferences("study_with_love_intro", android.content.Context.MODE_PRIVATE)
+    }
+    var showFirstRunIntro by rememberSaveable {
+        mutableStateOf(!introPreferences.getBoolean("completed", false))
+    }
+    var introStep by rememberSaveable { mutableStateOf(0) }
     var updateDownloadInfo by remember(context) { mutableStateOf(AppUpdateManager.getDownloadInfo(context)) }
     val backupScope = rememberCoroutineScope()
     val exportBackupLauncher = rememberLauncherForActivityResult(
@@ -359,6 +367,41 @@ private fun StudyWithLoveApp(settingsViewModel: SettingsViewModel) {
                         quizResultFullScreen = false
                     }
                     selectedModuleName = if (destination == "home") null else destination
+                }
+            )
+        }
+
+        if (showFirstRunIntro) {
+            val introPages = listOf(
+                Triple("✨ XP — опыт за обучение", "За завершённые викторины начисляется XP. Чем активнее занимаешься, тем выше твой общий опыт.", "01 / 03"),
+                Triple("🏆 Личные рекорды", "Лучшие результаты сохраняются отдельно для математики и английского. Новый результат обновит рекорд, если окажется выше.", "02 / 03"),
+                Triple("🎮 Игровые режимы", "Выбирай классическую игру, ежедневный вызов или испытания на скорость, выживание и марафон. У каждого режима свои правила.", "03 / 03")
+            )
+            val page = introPages[introStep.coerceIn(0, introPages.lastIndex)]
+            AlertDialog(
+                onDismissRequest = { },
+                title = { Text(page.first, fontWeight = FontWeight.Bold) },
+                text = {
+                    Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                        Text(page.second, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(page.third, color = MaterialTheme.colorScheme.primary,
+                            style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
+                    }
+                },
+                confirmButton = {
+                    androidx.compose.material3.TextButton(onClick = {
+                        if (introStep < introPages.lastIndex) introStep += 1
+                        else {
+                            introPreferences.edit().putBoolean("completed", true).apply()
+                            showFirstRunIntro = false
+                        }
+                    }) { Text(if (introStep < introPages.lastIndex) "Далее" else "Начать") }
+                },
+                dismissButton = {
+                    androidx.compose.material3.TextButton(onClick = {
+                        introPreferences.edit().putBoolean("completed", true).apply()
+                        showFirstRunIntro = false
+                    }) { Text("Пропустить") }
                 }
             )
         }
