@@ -12,6 +12,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -30,7 +31,9 @@ fun SettingsScreen(
     hapticsEnabled: Boolean,
     onHapticsChange: (Boolean) -> Unit,
     soundEffectsEnabled: Boolean,
-    onSoundEffectsChange: (Boolean) -> Unit
+    onSoundEffectsChange: (Boolean) -> Unit,
+    defaultSessionMinutes: Int,
+    onDefaultSessionMinutesChange: (Int) -> Unit
 ) {
     Column(
         modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
@@ -56,6 +59,24 @@ fun SettingsScreen(
                 checked = darkTheme,
                 onCheckedChange = { onDarkThemeChange(it) }
             )
+        }
+
+        Text(
+            "УЧЁБА",
+            color = MaterialTheme.colorScheme.primary,
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.Bold
+        )
+        SettingsCard {
+            Column(modifier = Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text("Длительность занятия по умолчанию", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface)
+                Text("Можно изменить и перед запуском таймера", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    listOf(15, 25, 45).forEach { minutes ->
+                        FilterChip(selected = defaultSessionMinutes == minutes, onClick = { onDefaultSessionMinutesChange(minutes) }, label = { Text("$minutes мин") })
+                    }
+                }
+            }
         }
 
         Text(
