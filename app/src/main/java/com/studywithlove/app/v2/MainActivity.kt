@@ -10,7 +10,6 @@ import androidx.activity.result.contract.ActivityResultContracts
 import com.studywithlove.app.v2.data.settings.StudyReminderScheduler
 import android.media.AudioManager
 import android.view.HapticFeedbackConstants
-import android.view.SoundEffectConstants
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.platform.LocalContext
@@ -129,7 +128,7 @@ private fun StudyWithLoveApp() {
                         darkTheme = darkTheme,
                         onDarkThemeChange = { enabled ->
                             if (hapticsEnabled) view.performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK)
-                            if (soundEffectsEnabled) audioManager.playSoundEffect(SoundEffectConstants.CLICK)
+                            if (soundEffectsEnabled) audioManager.playSoundEffect(AudioManager.FX_KEY_CLICK)
                             coroutineScope.launch { settingsStore.setDarkTheme(enabled) }
                         },
                         studyReminders = remindersEnabled,
@@ -143,7 +142,7 @@ private fun StudyWithLoveApp() {
                         },
                         onStudyRemindersChange = { enabled ->
                             if (hapticsEnabled) view.performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK)
-                            if (soundEffectsEnabled) audioManager.playSoundEffect(SoundEffectConstants.CLICK)
+                            if (soundEffectsEnabled) audioManager.playSoundEffect(AudioManager.FX_KEY_CLICK)
                             coroutineScope.launch { settingsStore.setStudyReminders(enabled) }
                             context.getSharedPreferences("app_settings_cache", android.content.Context.MODE_PRIVATE).edit().putBoolean("enabled", enabled).putInt("hour", reminderHour).putInt("minute", reminderMinute).apply()
                             if (enabled) {
@@ -155,7 +154,7 @@ private fun StudyWithLoveApp() {
                         hapticsEnabled = hapticsEnabled,
                         onHapticsChange = { enabled ->
                             if (hapticsEnabled) view.performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK)
-                            if (soundEffectsEnabled) audioManager.playSoundEffect(SoundEffectConstants.CLICK)
+                            if (soundEffectsEnabled) audioManager.playSoundEffect(AudioManager.FX_KEY_CLICK)
                             coroutineScope.launch { settingsStore.setHapticsEnabled(enabled) }
                         },
                         soundEffectsEnabled = soundEffectsEnabled,
@@ -163,7 +162,7 @@ private fun StudyWithLoveApp() {
                         onDefaultSessionMinutesChange = { minutes -> coroutineScope.launch { settingsStore.setDefaultSessionMinutes(minutes) } },
                         onSoundEffectsChange = { enabled ->
                             if (hapticsEnabled) view.performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK)
-                            if (soundEffectsEnabled) audioManager.playSoundEffect(SoundEffectConstants.CLICK)
+                            if (soundEffectsEnabled) audioManager.playSoundEffect(AudioManager.FX_KEY_CLICK)
                             coroutineScope.launch { settingsStore.setSoundEffectsEnabled(enabled) }
                         }
                     )
