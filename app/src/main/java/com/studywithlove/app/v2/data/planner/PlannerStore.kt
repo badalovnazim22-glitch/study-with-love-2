@@ -60,8 +60,7 @@ class PlannerStore(private val context: Context) {
         }
     }
 
-    private fun encode(tasks: List<PlannerTask>): String = tasks.joinToString("
-") { task ->
+    private fun encode(tasks: List<PlannerTask>): String = tasks.joinToString("\n") { task ->
         val title = Base64.encodeToString(task.title.toByteArray(Charsets.UTF_8), Base64.NO_WRAP)
         "${task.id}\t${task.isCompleted}\t$title"
     }
