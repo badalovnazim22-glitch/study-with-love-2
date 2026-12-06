@@ -135,13 +135,25 @@ fun QuizScreen() {
             item.copy(options = shuffledOptions, answerIndex = shuffledOptions.indexOf(item.options[item.answerIndex]))
         }
     }
-    val bestScore by recordStore.bestScore(subject.name, difficulty.name).collectAsState(initial = 0)
-    val mathRecord by listOf("EASY", "MEDIUM", "HARD").map { recordStore.bestScore("MATH", it) }
-        .let { flows -> kotlinx.coroutines.flow.combine(flows) { values -> values.maxOrNull() ?: 0 } }
-        .collectAsState(initial = 0)
-    val englishRecord by listOf("EASY", "MEDIUM", "HARD").map { recordStore.bestScore("ENGLISH", it) }
-        .let { flows -> kotlinx.coroutines.flow.combine(flows) { values -> values.maxOrNull() ?: 0 } }
-        .collectAsState(initial = 0)
+    val bestScoreFlow = remember(recordStore, subject, difficulty) {
+        recordStore.bestScore(subject.name, difficulty.name)
+    }
+    val bestScore by bestScoreFlow.collectAsState(initial = 0)
+
+    // Build aggregate record flows once per screen instance instead of recreating them on
+    // every recomposition caused by the countdown and answer selection.
+    val mathRecordFlow = remember(recordStore) {
+        kotlinx.coroutines.flow.combine(
+            listOf("EASY", "MEDIUM", "HARD").map { recordStore.bestScore("MATH", it) }
+        ) { values -> values.maxOrNull() ?: 0 }
+    }
+    val englishRecordFlow = remember(recordStore) {
+        kotlinx.coroutines.flow.combine(
+            listOf("EASY", "MEDIUM", "HARD").map { recordStore.bestScore("ENGLISH", it) }
+        ) { values -> values.maxOrNull() ?: 0 }
+    }
+    val mathRecord by mathRecordFlow.collectAsState(initial = 0)
+    val englishRecord by englishRecordFlow.collectAsState(initial = 0)
 
     LaunchedEffect(finished, remainingSeconds) {
         if (!finished && remainingSeconds > 0) {
