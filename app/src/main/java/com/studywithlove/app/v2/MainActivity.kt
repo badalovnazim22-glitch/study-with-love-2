@@ -1,8 +1,6 @@
 package com.studywithlove.app.v2
 
 import android.os.Bundle
-import android.content.Intent
-import android.net.Uri
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -28,6 +26,8 @@ import androidx.core.content.ContextCompat
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import com.studywithlove.app.v2.data.settings.StudyReminderScheduler
+import com.studywithlove.app.v2.data.update.AppUpdateManager
+import android.widget.Toast
 import android.media.AudioManager
 import android.view.HapticFeedbackConstants
 import androidx.compose.runtime.remember
@@ -101,6 +101,11 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        AppUpdateManager.continuePendingInstallation(this)
     }
 }
 
@@ -216,8 +221,9 @@ private fun StudyWithLoveApp() {
                             coroutineScope.launch { settingsStore.setSoundEffectsEnabled(enabled) }
                         },
                         onCheckUpdates = {
-                            val updates = Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/badalovnazim22-glitch/study-with-love-2/releases/latest"))
-                            context.startActivity(updates)
+                            AppUpdateManager.checkAndDownload(context, BuildConfig.VERSION_CODE) { message ->
+                                Toast.makeText(context, message, Toast.LENGTH_LONG).show()
+                            }
                         }
                     )
                 }
