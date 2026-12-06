@@ -59,13 +59,13 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.unit.roundToPx
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.Alignment
 import kotlinx.coroutines.delay
@@ -78,6 +78,7 @@ import org.json.JSONArray
 import com.studywithlove.app.v2.presentation.dashboard.StudyDashboardViewModel
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 
 private enum class QuizSubject { MATH, ENGLISH }
 private enum class QuizDifficulty { EASY, MEDIUM, HARD }
@@ -1305,6 +1306,7 @@ private fun QuizSetupScreen(
     var selectedLevel by rememberSaveable { mutableStateOf(QuizDifficulty.MEDIUM.name) }
     val scrollState = rememberScrollState()
     val scope = rememberCoroutineScope()
+    val density = LocalDensity.current
     Column(
         modifier = Modifier.fillMaxSize()
             .background(Brush.verticalGradient(listOf(Color(0xFF101326), Color(0xFF19152E), Color(0xFF101326))))
@@ -1339,7 +1341,7 @@ private fun QuizSetupScreen(
                         .clickable {
                             selectedLevel = option.level.name
                             scope.launch {
-                                scrollState.animateScrollTo((index * 108).dp.roundToPx())
+                                scrollState.animateScrollTo(with(density) { (index * 108).dp.roundToPx() })
                             }
                         },
                     shape = RoundedCornerShape(23.dp),
