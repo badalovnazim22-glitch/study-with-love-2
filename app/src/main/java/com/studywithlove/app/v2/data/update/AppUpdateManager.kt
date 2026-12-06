@@ -107,7 +107,11 @@ object AppUpdateManager {
 
     fun continuePendingInstallation(context: Context) {
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-        if (prefs.getBoolean(KEY_PENDING_INSTALL, false)) continueInstallation(context)
+        val installAllowed = Build.VERSION.SDK_INT < Build.VERSION_CODES.O ||
+            context.packageManager.canRequestPackageInstalls()
+        if (prefs.getBoolean(KEY_PENDING_INSTALL, false) && installAllowed) {
+            continueInstallation(context)
+        }
     }
 
     private fun continueInstallation(context: Context) {
