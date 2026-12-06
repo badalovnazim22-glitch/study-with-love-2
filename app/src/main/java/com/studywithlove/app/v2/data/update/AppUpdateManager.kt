@@ -138,11 +138,11 @@ object AppUpdateManager {
         connection.readTimeout = 30000
         connection.setRequestProperty("User-Agent", "StudyWithLove-Android")
         connection.setRequestProperty("Accept", "application/vnd.android.package-archive")
+        val digest = MessageDigest.getInstance("SHA-256")
         try {
             val code = connection.responseCode
             if (code !in 200..299) throw IllegalStateException("Сервер APK вернул HTTP $code.")
             val total = connection.contentLengthLong
-            val digest = MessageDigest.getInstance("SHA-256")
             connection.inputStream.use { input ->
                 temporary.outputStream().buffered().use { output ->
                     val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
