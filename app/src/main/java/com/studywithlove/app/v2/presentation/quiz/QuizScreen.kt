@@ -1085,95 +1085,138 @@ private fun QuizModeSelectionScreen(
                 fontWeight = FontWeight.Bold
             )
         }
-        LazyVerticalGrid(
-            columns = GridCells.Fixed(2),
-            modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(top = 6.dp, bottom = 18.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        Column(
+            modifier = Modifier.fillMaxWidth()
+                .weight(1f)
+                .verticalScroll(rememberScrollState())
+                .padding(top = 4.dp, bottom = 12.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            itemsIndexed(modes) { index, option ->
-                var visible by remember(option) { mutableStateOf(false) }
-                LaunchedEffect(option) {
-                    delay(index * 115L)
-                    visible = true
-                }
-                AnimatedVisibility(
-                    visible = visible,
-                    enter = fadeIn(tween(420)) +
-                        scaleIn(initialScale = 0.82f, animationSpec = tween(480, easing = FastOutSlowInEasing)) +
-                        slideInVertically(initialOffsetY = { it / 5 }, animationSpec = tween(480))
+            Text(
+                "БЫСТРЫЙ СТАРТ",
+                modifier = Modifier.padding(start = 4.dp, top = 2.dp),
+                color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.68f),
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = FontWeight.Bold,
+                letterSpacing = 1.1.sp
+            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                QuizModeCard(QuizMode.CLASSIC, 0, colors[0], Modifier.weight(1f), false, onChooseMode)
+                QuizModeCard(QuizMode.DAILY, 1, colors[1], Modifier.weight(1f), false, onChooseMode)
+            }
+            Text(
+                "ИСПЫТАНИЯ",
+                modifier = Modifier.padding(start = 4.dp, top = 6.dp),
+                color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.68f),
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = FontWeight.Bold,
+                letterSpacing = 1.1.sp
+            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(9.dp)
+            ) {
+                QuizModeCard(QuizMode.SPEED, 2, colors[2], Modifier.weight(1f), true, onChooseMode)
+                QuizModeCard(QuizMode.SURVIVAL, 3, colors[3], Modifier.weight(1f), true, onChooseMode)
+                QuizModeCard(QuizMode.MARATHON, 4, colors[4], Modifier.weight(1f), true, onChooseMode)
+            }
+        }
+    }
+}
+
+
+@Composable
+private fun QuizModeCard(
+    option: QuizMode,
+    index: Int,
+    palette: List<Color>,
+    modifier: Modifier,
+    compact: Boolean,
+    onChooseMode: (QuizMode) -> Unit
+) {
+    var visible by remember(option) { mutableStateOf(false) }
+    LaunchedEffect(option) {
+        delay(index * 115L)
+        visible = true
+    }
+    AnimatedVisibility(
+        visible = visible,
+        modifier = modifier,
+        enter = fadeIn(tween(420)) +
+            scaleIn(initialScale = 0.82f, animationSpec = tween(480, easing = FastOutSlowInEasing)) +
+            slideInVertically(initialOffsetY = { it / 5 }, animationSpec = tween(480))
+    ) {
+        val floatPhase = rememberInfiniteTransition(label = "mode-float-$index")
+        val floatY by floatPhase.animateFloat(
+            initialValue = 0f,
+            targetValue = -5f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(1900 + index * 140, easing = FastOutSlowInEasing),
+                repeatMode = RepeatMode.Reverse
+            ),
+            label = "mode-float-offset-$index"
+        )
+        Surface(
+            modifier = Modifier.fillMaxWidth()
+                .height(154.dp)
+                .graphicsLayer { translationY = floatY },
+            shape = RoundedCornerShape(24.dp),
+            color = Color.Transparent,
+            shadowElevation = 9.dp,
+            onClick = { onChooseMode(option) }
+        ) {
+            Column(
+                modifier = Modifier.fillMaxSize()
+                    .background(Brush.linearGradient(palette))
+                    .padding(horizontal = if (compact) 8.dp else 15.dp, vertical = 12.dp),
+                verticalArrangement = Arrangement.SpaceBetween
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.Top
                 ) {
-                    val palette = colors[index % colors.size]
-                    val floatPhase = rememberInfiniteTransition(label = "mode-float-$index")
-                    val floatY by floatPhase.animateFloat(
-                        initialValue = 0f,
-                        targetValue = -5f,
-                        animationSpec = infiniteRepeatable(
-                            animation = tween(1900 + index * 140, easing = FastOutSlowInEasing),
-                            repeatMode = RepeatMode.Reverse
-                        ),
-                        label = "mode-float-offset-$index"
-                    )
                     Surface(
-                        modifier = Modifier.fillMaxWidth()
-                            .height(154.dp)
-                            .graphicsLayer { translationY = floatY },
-                        shape = RoundedCornerShape(24.dp),
-                        color = Color.Transparent,
-                        shadowElevation = 9.dp,
-                        onClick = { onChooseMode(option) }
+                        shape = RoundedCornerShape(if (compact) 11.dp else 15.dp),
+                        color = Color.White.copy(alpha = 0.22f)
                     ) {
-                        Column(
-                            modifier = Modifier.fillMaxSize()
-                                .background(Brush.linearGradient(palette))
-                                .padding(horizontal = 15.dp, vertical = 14.dp),
-                            verticalArrangement = Arrangement.SpaceBetween
-                        ) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                verticalAlignment = Alignment.Top
-                            ) {
-                                Surface(
-                                    shape = RoundedCornerShape(15.dp),
-                                    color = Color.White.copy(alpha = 0.22f)
-                                ) {
-                                    Text(
-                                        option.icon,
-                                        modifier = Modifier.padding(10.dp),
-                                        style = MaterialTheme.typography.headlineMedium
-                                    )
-                                }
-                                Spacer(Modifier.weight(1f))
-                                Text(
-                                    "0${index + 1}",
-                                    color = Color.White.copy(alpha = 0.72f),
-                                    style = MaterialTheme.typography.labelMedium,
-                                    fontWeight = FontWeight.Bold
-                                )
-                            }
-                            Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                                Text(
-                                    option.title,
-                                    color = Color.White,
-                                    style = MaterialTheme.typography.titleMedium,
-                                    fontWeight = FontWeight.Bold
-                                )
-                                Text(
-                                    option.subtitle,
-                                    color = Color.White.copy(alpha = 0.88f),
-                                    style = MaterialTheme.typography.bodySmall
-                                )
-                            }
-                            Text(
-                                "Играть  →",
-                                color = Color.White,
-                                style = MaterialTheme.typography.labelLarge,
-                                fontWeight = FontWeight.Bold
-                            )
-                        }
+                        Text(
+                            option.icon,
+                            modifier = Modifier.padding(if (compact) 7.dp else 10.dp),
+                            style = if (compact) MaterialTheme.typography.titleLarge else MaterialTheme.typography.headlineMedium
+                        )
                     }
+                    Spacer(Modifier.weight(1f))
+                    Text(
+                        "0${index + 1}",
+                        color = Color.White.copy(alpha = 0.72f),
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.Bold
+                    )
                 }
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(
+                        option.title,
+                        color = Color.White,
+                        style = if (compact) MaterialTheme.typography.titleSmall else MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 2
+                    )
+                    Text(
+                        option.subtitle,
+                        color = Color.White.copy(alpha = 0.88f),
+                        style = MaterialTheme.typography.labelSmall,
+                        maxLines = 2
+                    )
+                }
+                Text(
+                    "Играть →",
+                    color = Color.White,
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = FontWeight.Bold
+                )
             }
         }
     }
