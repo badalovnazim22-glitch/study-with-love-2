@@ -271,7 +271,8 @@ fun QuizScreen(onResultScreenChange: (Boolean) -> Unit = {}) {
         elapsedSeconds = 0
         finished = false
         remainingSeconds = if (mode == QuizMode.SPEED) 60 else timeLimitSeconds
-        shuffleSeed += 1
+        if (mode == QuizMode.DAILY) shuffleSeed = (System.currentTimeMillis() / 86_400_000L).toInt()
+        else shuffleSeed += 1
     }
 
     if (!quizStarted) {
@@ -279,6 +280,7 @@ fun QuizScreen(onResultScreenChange: (Boolean) -> Unit = {}) {
             QuizLandingScreen(
                 mathRecord = mathRecord,
                 englishRecord = englishRecord,
+                totalExperience = totalExperience,
                 onChooseSubject = {
                     subjectName = it.name
                     subjectSelected = true
@@ -516,6 +518,17 @@ private fun QuizResultScreen(
                 style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             Text("Уровень " + (1 + (totalExperience + score) / 250) + " · " + ((totalExperience + score) % 250) + " / 250 XP",
                 color = MaterialTheme.colorScheme.onPrimaryContainer, style = MaterialTheme.typography.labelLarge)
+            Text(
+                when {
+                    correctAnswers == totalQuestions -> "🏅 Достижение: Без ошибок"
+                    bestStreak >= 10 -> "🔥 Достижение: Огненная серия"
+                    elapsedSeconds in 1..60 && correctAnswers >= totalQuestions / 2 -> "⚡ Достижение: Молниеносный"
+                    correctAnswers * 100 / totalQuestions.coerceAtLeast(1) >= 80 -> "🎓 Достижение: Знаток"
+                    else -> "✨ Продолжай тренироваться — впереди новые достижения"
+                },
+                color = MaterialTheme.colorScheme.onPrimaryContainer,
+                style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold
+            )
             Spacer(Modifier.height(14.dp))
             Surface(shape = RoundedCornerShape(18.dp),
                 color = MaterialTheme.colorScheme.surface.copy(alpha = 0.62f)) {
@@ -553,6 +566,7 @@ private fun QuizResultScreen(
 private fun QuizLandingScreen(
     mathRecord: Int,
     englishRecord: Int,
+    totalExperience: Int,
     onChooseSubject: (QuizSubject) -> Unit
 ) {
     Column(
@@ -584,6 +598,21 @@ private fun QuizLandingScreen(
                         style = MaterialTheme.typography.bodySmall)
                 }
                 Text("🏆", style = MaterialTheme.typography.displayLarge)
+            }
+        }
+        Card(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(20.dp),
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("УРОВЕНЬ " + (1 + totalExperience / 250), modifier = Modifier.weight(1f),
+                        color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
+                    Text(totalExperience.toString() + " XP", color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        style = MaterialTheme.typography.labelLarge)
+                }
+                LinearProgressIndicator(progress = (totalExperience % 250) / 250f,
+                    modifier = Modifier.fillMaxWidth().height(7.dp))
+                Text((250 - totalExperience % 250).toString() + " XP до следующего уровня",
+                    color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
             }
         }
         Text("Выбери предмет", style = MaterialTheme.typography.titleLarge,
