@@ -137,7 +137,6 @@ fun ExamScreen() {
                                 drawArc(color = accentColor.copy(alpha = 0.16f), startAngle = 180f, sweepAngle = -180f, useCenter = false, style = stroke)
                                 drawArc(color = accentColor, startAngle = 180f, sweepAngle = -180f * indicatorFraction, useCenter = false, style = stroke)
                             }
-                            }
                             Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.align(Alignment.Center).padding(top = 12.dp)) {
                                 Text(daysLeft.coerceAtLeast(0).toString(), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
                                 Text(if (showWeeks) "до экзамена" else "дней осталось", style = MaterialTheme.typography.labelSmall)
@@ -161,7 +160,7 @@ fun ExamScreen() {
                     Text("Подготовка: " + (mainGoal.progress * 100).toInt() + "%",
                         style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
                     Slider(value = mainGoal.progress, onValueChange = { value ->
-                        val index = goals.indexOfFirst { it.id == mainGoal.id }
+                        val index = goals.indexOfFirst { it.id == mainGoal!!.id }
                         if (index >= 0) { goals[index] = goals[index].copy(progress = value); persistGoals() }
                     })
                 }
