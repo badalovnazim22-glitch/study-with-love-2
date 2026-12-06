@@ -633,6 +633,7 @@ fun QuizScreen(onResultScreenChange: (Boolean) -> Unit = {}, onModePickerScreenC
                     }
                 )
                 else -> QuizSetupScreen(
+                    selectedMode = mode,
                     onBack = { showMathModePicker = true },
                     onChooseDifficulty = {
                         difficultyName = it.name
@@ -1363,6 +1364,7 @@ private fun QuizModeCard(
 
 @Composable
 private fun QuizSetupScreen(
+    selectedMode: QuizMode,
     onBack: () -> Unit,
     onChooseDifficulty: (QuizDifficulty) -> Unit
 ) {
@@ -1446,8 +1448,11 @@ private fun QuizSetupScreen(
                             ) {
                                 Text(option.title, color = Color(0xFF252525),
                                     fontSize = 23.sp, fontWeight = FontWeight.ExtraBold)
-                                Text(option.time, color = Color(0xFF555555),
-                                    style = MaterialTheme.typography.bodyMedium)
+                                Text(
+                                    if (selectedMode == QuizMode.SPEED) "60 секунд на весь раунд" else option.time,
+                                    color = Color(0xFF555555),
+                                    style = MaterialTheme.typography.bodyMedium
+                                )
                                 Text(
                                     when (option.level) {
                                         QuizDifficulty.EASY -> "+5 очков за ответ"
@@ -1459,12 +1464,8 @@ private fun QuizSetupScreen(
                                     fontWeight = FontWeight.Bold
                                 )
                             }
-                            Icon(
-                                imageVector = Icons.Rounded.ArrowBack,
-                                contentDescription = null,
-                                modifier = Modifier.size(22.dp).scale(0.72f),
-                                tint = Color(0xFF51456B)
-                            )
+                            Text("→", color = Color(0xFF51456B), fontSize = 26.sp,
+                                fontWeight = FontWeight.Bold)
                         }
                     }
                 }
