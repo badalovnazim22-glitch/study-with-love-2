@@ -41,6 +41,7 @@ import com.studywithlove.app.v2.domain.study.StudyModule
 import com.studywithlove.app.v2.presentation.home.HomeScreen
 import com.studywithlove.app.v2.presentation.study.StudySessionScreen
 import com.studywithlove.app.v2.presentation.quiz.QuizScreen
+import com.studywithlove.app.v2.presentation.planner.PlannerScreen
 import com.studywithlove.app.v2.ui.theme.StudyWithLoveTheme
 
 class MainActivity : ComponentActivity() {
@@ -119,6 +120,8 @@ private fun ModuleDestination(
         Spacer(Modifier.height(24.dp))
         if (module == StudyModule.QUIZ) {
             QuizScreen()
+        } else if (module == StudyModule.PLANNER) {
+            PlannerScreen()
         } else if (module == StudyModule.STUDY) {
             StudySessionScreen(
                 completedSessions = completedSessions,
