@@ -14,6 +14,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
@@ -127,15 +128,15 @@ fun ExamScreen() {
                             Text("Дата экзамена: " + LocalDate.ofEpochDay(mainGoal.examDay).format(examDateFormatter),
                                 style = MaterialTheme.typography.bodyMedium)
                         }
+                        val indicatorStrokeWidth = with(LocalDensity.current) { 10.dp.toPx() }
+                        val indicatorTotalDays = maxOf(1L, ChronoUnit.DAYS.between(today, LocalDate.ofEpochDay(mainGoal.examDay)) + 1L)
+                        val indicatorFraction = (daysLeft.toFloat() / indicatorTotalDays.toFloat()).coerceIn(0f, 1f)
                         Box(Modifier.size(112.dp), contentAlignment = Alignment.Center) {
                             Canvas(Modifier.fillMaxWidth().height(60.dp).align(Alignment.TopCenter)) {
-                                val stroke = Stroke(width = 10.dp.toPx(), cap = StrokeCap.Round)
-                                drawArc(color = accentColor.copy(alpha = 0.16f),
-                                    startAngle = 180f, sweepAngle = -180f, useCenter = false, style = stroke)
-                                val total = maxOf(1L, ChronoUnit.DAYS.between(today, LocalDate.ofEpochDay(mainGoal.examDay)) + 1L)
-                                val fraction = (daysLeft.toFloat() / total.toFloat()).coerceIn(0f, 1f)
-                                drawArc(color = accentColor, startAngle = 180f,
-                                    sweepAngle = -180f * fraction, useCenter = false, style = stroke)
+                                val stroke = Stroke(width = indicatorStrokeWidth, cap = StrokeCap.Round)
+                                drawArc(color = accentColor.copy(alpha = 0.16f), startAngle = 180f, sweepAngle = -180f, useCenter = false, style = stroke)
+                                drawArc(color = accentColor, startAngle = 180f, sweepAngle = -180f * indicatorFraction, useCenter = false, style = stroke)
+                            }
                             }
                             Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.align(Alignment.Center).padding(top = 12.dp)) {
                                 Text(daysLeft.coerceAtLeast(0).toString(), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
