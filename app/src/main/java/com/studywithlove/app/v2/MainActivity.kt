@@ -462,10 +462,11 @@ private fun ModuleDestination(
                 )
             }
             Text(
-                text = module.title,
+                text = if (module == StudyModule.QUIZ) "Предметы" else module.title,
                 style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onBackground
+                color = if (module == StudyModule.QUIZ) MaterialTheme.colorScheme.primary
+                    else MaterialTheme.colorScheme.onBackground
             )
         }
         Spacer(Modifier.height(if (module == StudyModule.QUIZ) 8.dp else 24.dp))
