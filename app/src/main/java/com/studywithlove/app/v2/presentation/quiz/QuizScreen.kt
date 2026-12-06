@@ -28,6 +28,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ArrowBack
@@ -55,6 +56,11 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 
 private enum class QuizSubject { MATH, ENGLISH }
 private enum class QuizDifficulty { EASY, MEDIUM, HARD }
+private enum class QuizMode(val title: String, val subtitle: String, val icon: String) {
+    CLASSIC("Классика", "Обычный раунд", "🎯"), DAILY("Ежедневный вызов", "10 вопросов дня", "📅"),
+    SPEED("Скорость", "60 секунд на раунд", "⚡"), SURVIVAL("Выживание", "Три ошибки — конец", "❤️"),
+    MARATHON("Марафон", "20 вопросов подряд", "🏁")
+}
 private data class DifficultyOption(val level: QuizDifficulty, val title: String, val time: String, val icon: String)
 
 private data class QuizQuestion(
@@ -181,16 +187,28 @@ fun QuizScreen(onResultScreenChange: (Boolean) -> Unit = {}) {
     var subjectSelected by rememberSaveable { mutableStateOf(false) }
     var timedMode by rememberSaveable { mutableStateOf(true) }
     var correctStreak by rememberSaveable { mutableIntStateOf(0) }
+    var bestStreak by rememberSaveable { mutableIntStateOf(0) }
+    var mistakes by rememberSaveable { mutableIntStateOf(0) }
+    var elapsedSeconds by rememberSaveable { mutableIntStateOf(0) }
+    var modeName by rememberSaveable { mutableStateOf(QuizMode.CLASSIC.name) }
+    var totalExperience by rememberSaveable { mutableIntStateOf(0) }
+    val mode = QuizMode.valueOf(modeName)
 
     val dashboardViewModel: StudyDashboardViewModel = viewModel()
     val subject = QuizSubject.valueOf(subjectName)
     val difficulty = QuizDifficulty.valueOf(difficultyName)
-    val questions = remember(subject, difficulty, shuffleSeed) {
-        questionsFor(subject, difficulty).shuffled(Random(shuffleSeed))
-            .take(500).map { item ->
-                val options = item.options.shuffled(Random(shuffleSeed + item.prompt.hashCode()))
-                item.copy(options = options, answerIndex = options.indexOf(item.options[item.answerIndex]))
-            }
+    val questions = remember(subject, difficulty, shuffleSeed, mode) {
+        val shuffled = questionsFor(subject, difficulty).shuffled(Random(shuffleSeed))
+        val requestedCount = when (mode) {
+            QuizMode.DAILY -> 10
+            QuizMode.SPEED, QuizMode.SURVIVAL, QuizMode.MARATHON -> 20
+            QuizMode.CLASSIC -> shuffled.size
+        }
+        val expanded = if (shuffled.isEmpty()) emptyList() else List(requestedCount) { shuffled[it % shuffled.size] }
+        expanded.mapIndexed { index, item ->
+            val options = item.options.shuffled(Random(shuffleSeed + item.prompt.hashCode() + index))
+            item.copy(options = options, answerIndex = options.indexOf(item.options[item.answerIndex]))
+        }
     }
     val bestScoreFlow = remember(dashboardViewModel, subject, difficulty) {
         dashboardViewModel.bestScore(subject.name, difficulty.name)
@@ -217,10 +235,11 @@ fun QuizScreen(onResultScreenChange: (Boolean) -> Unit = {}) {
         QuizDifficulty.HARD -> 5
     }
 
-    LaunchedEffect(finished, remainingSeconds, timedMode, quizStarted, questionIndex, difficulty) {
+    LaunchedEffect(finished, remainingSeconds, timedMode, quizStarted, questionIndex, difficulty, mode) {
         if (quizStarted && timedMode && !finished && remainingSeconds > 0) {
             delay(1_000)
             remainingSeconds -= 1
+            elapsedSeconds += 1
         } else if (quizStarted && timedMode && !finished && remainingSeconds == 0) {
             finished = true
         }
@@ -228,12 +247,12 @@ fun QuizScreen(onResultScreenChange: (Boolean) -> Unit = {}) {
     LaunchedEffect(selectedAnswer, questionIndex, finished) {
         if (quizStarted && !finished && selectedAnswer >= 0) {
             delay(650)
-            if (questionIndex == questions.lastIndex) {
+            if (questionIndex == questions.lastIndex || (mode == QuizMode.SURVIVAL && mistakes >= 3)) {
                 finished = true
             } else {
                 questionIndex += 1
                 selectedAnswer = -1
-                remainingSeconds = timeLimitSeconds
+                if (mode != QuizMode.SPEED) remainingSeconds = timeLimitSeconds
             }
         }
     }
@@ -247,8 +266,11 @@ fun QuizScreen(onResultScreenChange: (Boolean) -> Unit = {}) {
         correctAnswers = 0
         selectedAnswer = -1
         correctStreak = 0
+        bestStreak = 0
+        mistakes = 0
+        elapsedSeconds = 0
         finished = false
-        remainingSeconds = timeLimitSeconds
+        remainingSeconds = if (mode == QuizMode.SPEED) 60 else timeLimitSeconds
         shuffleSeed += 1
     }
 
@@ -268,6 +290,8 @@ fun QuizScreen(onResultScreenChange: (Boolean) -> Unit = {}) {
                 bestScore = bestScore,
                 timedMode = timedMode,
                 onBack = { subjectSelected = false },
+                selectedMode = mode,
+                onModeChange = { modeName = it.name },
                 onTimedModeChange = { timedMode = it },
                 onChooseDifficulty = {
                     difficultyName = it.name
@@ -282,8 +306,16 @@ fun QuizScreen(onResultScreenChange: (Boolean) -> Unit = {}) {
             totalQuestions = questions.size,
             score = score,
             bestScore = bestScore,
-            onReplay = { restart() },
+            bestStreak = bestStreak,
+            mistakes = mistakes,
+            elapsedSeconds = elapsedSeconds,
+            totalExperience = totalExperience,
+            onReplay = {
+                totalExperience += score
+                restart()
+            },
             onBack = {
+                totalExperience += score
                 quizStarted = false
                 finished = false
                 onResultScreenChange(false)
@@ -306,9 +338,9 @@ fun QuizScreen(onResultScreenChange: (Boolean) -> Unit = {}) {
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Column(Modifier.weight(1f)) {
-                        Text("ОСТАЛОСЬ ВРЕМЕНИ", color = MaterialTheme.colorScheme.onPrimaryContainer,
+                        Text(if (mode == QuizMode.SPEED) "ОСТАЛОСЬ НА РАУНД" else "ОСТАЛОСЬ ВРЕМЕНИ", color = MaterialTheme.colorScheme.onPrimaryContainer,
                             style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
-                        Text(if (timedMode) remainingSeconds.toString() + " сек." else "Без таймера",
+                        Text(if (!timedMode) "Без таймера" else remainingSeconds.toString() + " сек.",
                             color = MaterialTheme.colorScheme.onPrimaryContainer,
                             style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
                     }
@@ -330,10 +362,10 @@ fun QuizScreen(onResultScreenChange: (Boolean) -> Unit = {}) {
             ) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text("ВОПРОС " + (questionIndex + 1) + " / " + questions.size,
+                        Text(mode.title.uppercase() + " · " + (questionIndex + 1) + " / " + questions.size,
                             modifier = Modifier.weight(1f), color = MaterialTheme.colorScheme.onPrimaryContainer,
                             style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
-                        Text(score.toString() + " очков", color = MaterialTheme.colorScheme.onPrimaryContainer,
+                        Text("🔥 " + correctStreak + "  ·  " + score + " очков", color = MaterialTheme.colorScheme.onPrimaryContainer,
                             style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
                     }
                     LinearProgressIndicator(
@@ -404,7 +436,11 @@ fun QuizScreen(onResultScreenChange: (Boolean) -> Unit = {}) {
                                         score += when (difficulty) { QuizDifficulty.EASY -> 5; QuizDifficulty.MEDIUM -> 10; QuizDifficulty.HARD -> 20 }
                                         correctAnswers += 1
                                         correctStreak += 1
-                                    } else correctStreak = 0
+                                        bestStreak = maxOf(bestStreak, correctStreak)
+                                    } else {
+                                        correctStreak = 0
+                                        mistakes += 1
+                                    }
                                 },
                                 shape = RoundedCornerShape(16.dp), color = answerColor
                             ) {
@@ -448,6 +484,10 @@ private fun QuizResultScreen(
     totalQuestions: Int,
     score: Int,
     bestScore: Int,
+    bestStreak: Int,
+    mistakes: Int,
+    elapsedSeconds: Int,
+    totalExperience: Int,
     onReplay: () -> Unit,
     onBack: () -> Unit
 ) {
@@ -467,6 +507,15 @@ private fun QuizResultScreen(
                 color = MaterialTheme.colorScheme.onPrimaryContainer)
             Text("правильных ответов", color = MaterialTheme.colorScheme.onPrimaryContainer,
                 style = MaterialTheme.typography.bodyLarge)
+            Spacer(Modifier.height(10.dp))
+            Text("Точность: " + ((correctAnswers * 100) / totalQuestions.coerceAtLeast(1)) + "%  ·  Ошибок: " + mistakes,
+                color = MaterialTheme.colorScheme.onPrimaryContainer, style = MaterialTheme.typography.bodyMedium)
+            Text("Лучшая серия: 🔥 " + bestStreak + "  ·  Время: " + elapsedSeconds + " сек.",
+                color = MaterialTheme.colorScheme.onPrimaryContainer, style = MaterialTheme.typography.bodyMedium)
+            Text("Награда: +" + score + " XP", color = MaterialTheme.colorScheme.primary,
+                style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            Text("Уровень " + (1 + (totalExperience + score) / 250) + " · " + ((totalExperience + score) % 250) + " / 250 XP",
+                color = MaterialTheme.colorScheme.onPrimaryContainer, style = MaterialTheme.typography.labelLarge)
             Spacer(Modifier.height(14.dp))
             Surface(shape = RoundedCornerShape(18.dp),
                 color = MaterialTheme.colorScheme.surface.copy(alpha = 0.62f)) {
@@ -552,6 +601,8 @@ private fun QuizSetupScreen(
     bestScore: Int,
     timedMode: Boolean,
     onBack: () -> Unit,
+    selectedMode: QuizMode,
+    onModeChange: (QuizMode) -> Unit,
     onTimedModeChange: (Boolean) -> Unit,
     onChooseDifficulty: (QuizDifficulty) -> Unit
 ) {
@@ -593,8 +644,30 @@ private fun QuizSetupScreen(
                     style = MaterialTheme.typography.bodySmall)
             }
         }
-        Text("РЕЖИМ ИГРЫ", color = accent, style = MaterialTheme.typography.labelMedium,
+        Text("ИГРОВОЙ РЕЖИМ", color = accent, style = MaterialTheme.typography.labelMedium,
             fontWeight = FontWeight.Bold)
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            QuizMode.values().forEach { option ->
+                val active = selectedMode == option
+                Surface(
+                    modifier = Modifier.fillMaxWidth().clickable { onModeChange(option) },
+                    shape = RoundedCornerShape(16.dp),
+                    color = if (active) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface,
+                    border = if (active) androidx.compose.foundation.BorderStroke(1.dp, accent) else null
+                ) {
+                    Row(Modifier.padding(13.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text(option.icon, style = MaterialTheme.typography.titleLarge)
+                        Spacer(Modifier.width(12.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text(option.title, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
+                            Text(option.subtitle, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+                        }
+                        if (active) Text("✓", color = accent, fontWeight = FontWeight.Bold)
+                    }
+                }
+            }
+        }
+        Text("РЕЖИМ ТАЙМЕРА", color = accent, style = MaterialTheme.typography.labelMedium,
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             listOf(true to "С таймером", false to "Без времени").forEach { (timed, label) ->
                 val selected = timedMode == timed
