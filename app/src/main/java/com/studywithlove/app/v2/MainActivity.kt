@@ -43,6 +43,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.delay
 import com.studywithlove.app.v2.data.study.StudyStatsStore
+import com.studywithlove.app.v2.data.quiz.QuizRecordStore
 import com.studywithlove.app.v2.data.settings.SettingsStore
 import com.studywithlove.app.v2.presentation.settings.SettingsScreen
 import androidx.activity.ComponentActivity
@@ -132,6 +133,9 @@ private fun StudyWithLoveApp() {
     val context = LocalContext.current
     val statsStore = remember(context) { StudyStatsStore(context) }
     val completedSessions by statsStore.completedSessions.collectAsState(initial = 0)
+    val currentStreak by statsStore.currentStreak.collectAsState(initial = 0)
+    val quizRecordStore = remember(context) { QuizRecordStore(context) }
+    val bestQuizScore by quizRecordStore.bestOverallScore.collectAsState(initial = 0)
     val coroutineScope = rememberCoroutineScope()
     val saveableStateHolder = rememberSaveableStateHolder()
     var selectedModuleName by rememberSaveable { mutableStateOf<String?>(null) }
@@ -144,7 +148,7 @@ private fun StudyWithLoveApp() {
         }
     }
     val settingsStore = remember(context) { SettingsStore(context) }
-    val darkTheme by settingsStore.darkTheme.collectAsState(initial = true)
+    val darkTheme by settingsStore.darkTheme.collectAsState(initial = isSystemInDarkTheme())
     val defaultSessionMinutes by settingsStore.defaultSessionMinutes.collectAsState(initial = 25)
     val selectedModule = StudyModule.entries.firstOrNull { it.name == selectedModuleName }
     val destinationKey = when {
@@ -251,6 +255,8 @@ private fun StudyWithLoveApp() {
                     "home" -> HomeScreen(
                         onModuleClick = { selectedModuleName = it.name },
                         completedSessions = completedSessions,
+                        currentStreak = currentStreak,
+                        bestQuizScore = bestQuizScore,
                         onSettingsClick = { settingsOpen = true },
                         onTimerClick = { selectedModuleName = "TIMER" }
                     )
@@ -279,6 +285,7 @@ private fun StudyWithLoveApp() {
                                 module = destinationModule,
                                 onBack = { selectedModuleName = null },
                                 completedSessions = completedSessions,
+                                bestQuizScore = bestQuizScore,
                                 defaultSessionMinutes = defaultSessionMinutes,
                                 onSessionCompleted = {
                                     coroutineScope.launch { statsStore.recordCompletedSession() }
@@ -393,6 +400,7 @@ private fun ModuleDestination(
     module: StudyModule,
     onBack: () -> Unit,
     completedSessions: Int,
+    bestQuizScore: Int,
     defaultSessionMinutes: Int,
     onSessionCompleted: () -> Unit
 ) {
@@ -423,7 +431,7 @@ private fun ModuleDestination(
         }
         Spacer(Modifier.height(24.dp))
         if (module == StudyModule.ACHIEVEMENTS) {
-            ProgressScreen(completedSessions = completedSessions)
+            ProgressScreen(completedSessions = completedSessions, bestQuizScore = bestQuizScore)
         } else if (module == StudyModule.QUIZ) {
             QuizScreen()
         } else if (module == StudyModule.PLANNER) {
