@@ -53,6 +53,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.graphics.Color
@@ -91,6 +92,7 @@ private fun StudyWithLoveApp() {
     val statsStore = remember(context) { StudyStatsStore(context) }
     val completedSessions by statsStore.completedSessions.collectAsState(initial = 0)
     val coroutineScope = rememberCoroutineScope()
+    val saveableStateHolder = rememberSaveableStateHolder()
     var selectedModuleName by rememberSaveable { mutableStateOf<String?>(null) }
     var settingsOpen by rememberSaveable { mutableStateOf(false) }
     val settingsStore = remember(context) { SettingsStore(context) }
@@ -174,13 +176,15 @@ private fun StudyWithLoveApp() {
                     onSettingsClick = { settingsOpen = true }
                 )
             } else {
-                ModuleDestination(
-                    module = selectedModule,
-                    onBack = { selectedModuleName = null },
-                    completedSessions = completedSessions,
-                    defaultSessionMinutes = defaultSessionMinutes,
-                    onSessionCompleted = { coroutineScope.launch { statsStore.recordCompletedSession() } }
-                )
+                saveableStateHolder.SaveableStateProvider(key = selectedModule.name) {
+                    ModuleDestination(
+                        module = selectedModule,
+                        onBack = { selectedModuleName = null },
+                        completedSessions = completedSessions,
+                        defaultSessionMinutes = defaultSessionMinutes,
+                        onSessionCompleted = { coroutineScope.launch { statsStore.recordCompletedSession() } }
+                    )
+                }
             }
         }
         Surface(
