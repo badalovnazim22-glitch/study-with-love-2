@@ -52,6 +52,8 @@ import kotlinx.coroutines.delay
 import kotlin.random.Random
 
 import com.studywithlove.app.v2.data.database.QuizHistoryEntity
+import com.studywithlove.app.v2.data.database.QuizMistakeEntity
+import org.json.JSONArray
 import com.studywithlove.app.v2.presentation.dashboard.StudyDashboardViewModel
 import androidx.lifecycle.viewmodel.compose.viewModel
 
@@ -60,14 +62,16 @@ private enum class QuizDifficulty { EASY, MEDIUM, HARD }
 private enum class QuizMode(val title: String, val subtitle: String, val icon: String) {
     CLASSIC("Классика", "Обычный раунд", "🎯"), DAILY("Ежедневный вызов", "10 вопросов дня", "📅"),
     SPEED("Скорость", "60 секунд на раунд", "⚡"), SURVIVAL("Выживание", "Три ошибки — конец", "❤️"),
-    MARATHON("Марафон", "20 вопросов подряд", "🏁")
+    MARATHON("Марафон", "20 вопросов подряд", "🏁"), REVIEW("Повтор ошибок", "Работа над сложными вопросами", "↻")
 }
 private data class DifficultyOption(val level: QuizDifficulty, val title: String, val time: String, val icon: String)
 
 private data class QuizQuestion(
     val prompt: String,
     val options: List<String>,
-    val answerIndex: Int
+    val answerIndex: Int,
+    val difficulty: QuizDifficulty? = null,
+    val mistakeId: Long? = null
 )
 
 private fun questionsFor(subject: QuizSubject, difficulty: QuizDifficulty): List<QuizQuestion> =
@@ -194,19 +198,23 @@ fun QuizScreen(onResultScreenChange: (Boolean) -> Unit = {}) {
     var roundStartedAt by rememberSaveable { mutableStateOf(0L) }
     var historySaved by rememberSaveable { mutableStateOf(false) }
     var modeName by rememberSaveable { mutableStateOf(QuizMode.CLASSIC.name) }
+    var reviewMode by rememberSaveable { mutableStateOf(false) }
+    var reviewQuestionSnapshot by remember { mutableStateOf<List<QuizQuestion>>(emptyList()) }
     val mode = QuizMode.valueOf(modeName)
 
     val dashboardViewModel: StudyDashboardViewModel = viewModel()
     val totalExperience by dashboardViewModel.quizExperience.collectAsState(initial = 0)
     val recentQuizHistory by dashboardViewModel.recentQuizHistory.collectAsState(initial = emptyList())
+    val mathMistakes by dashboardViewModel.quizMistakes("MATH").collectAsState(initial = emptyList())
+    val englishMistakes by dashboardViewModel.quizMistakes("ENGLISH").collectAsState(initial = emptyList())
     val subject = QuizSubject.valueOf(subjectName)
     val difficulty = QuizDifficulty.valueOf(difficultyName)
-    val questions = remember(subject, difficulty, shuffleSeed, mode) {
+    val regularQuestions = remember(subject, difficulty, shuffleSeed, mode) {
         val shuffled = questionsFor(subject, difficulty).shuffled(Random(shuffleSeed))
         val requestedCount = when (mode) {
             QuizMode.DAILY -> 10
             QuizMode.SPEED, QuizMode.SURVIVAL, QuizMode.MARATHON -> 20
-            QuizMode.CLASSIC -> shuffled.size
+            QuizMode.CLASSIC, QuizMode.REVIEW -> shuffled.size
         }
         val expanded = if (shuffled.isEmpty()) emptyList() else List(requestedCount) { shuffled[it % shuffled.size] }
         expanded.mapIndexed { index, item ->
@@ -214,6 +222,7 @@ fun QuizScreen(onResultScreenChange: (Boolean) -> Unit = {}) {
             item.copy(options = options, answerIndex = options.indexOf(item.options[item.answerIndex]))
         }
     }
+    val questions = if (reviewMode) reviewQuestionSnapshot else regularQuestions
     val bestScoreFlow = remember(dashboardViewModel, subject, difficulty) {
         dashboardViewModel.bestScore(subject.name, difficulty.name)
     }
@@ -262,7 +271,7 @@ fun QuizScreen(onResultScreenChange: (Boolean) -> Unit = {}) {
     }
     LaunchedEffect(finished, score, subject, difficulty) {
         if (finished) {
-            dashboardViewModel.saveBestScore(subject.name, difficulty.name, score)
+            if (!reviewMode) dashboardViewModel.saveBestScore(subject.name, difficulty.name, score)
             if (!historySaved) {
                 historySaved = true
                 val duration = if (timedMode) elapsedSeconds else ((System.currentTimeMillis() - roundStartedAt) / 1000L).toInt().coerceAtLeast(0)
@@ -295,9 +304,37 @@ fun QuizScreen(onResultScreenChange: (Boolean) -> Unit = {}) {
                 englishRecord = englishRecord,
                 totalExperience = totalExperience,
                 history = recentQuizHistory,
+                mathMistakeCount = mathMistakes.size,
+                englishMistakeCount = englishMistakes.size,
+                onRepeatMistakes = { selectedSubject ->
+                    val saved = if (selectedSubject == QuizSubject.MATH) mathMistakes else englishMistakes
+                    reviewQuestionSnapshot = saved.map { item ->
+                        val options = runCatching {
+                            val json = JSONArray(item.optionsJson)
+                            List(json.length()) { index -> json.getString(index) }
+                        }.getOrDefault(listOf(item.correctAnswer, item.chosenAnswer, "—", "—"))
+                        QuizQuestion(
+                            prompt = item.prompt,
+                            options = options,
+                            answerIndex = options.indexOf(item.correctAnswer).coerceAtLeast(0),
+                            difficulty = runCatching { QuizDifficulty.valueOf(item.difficulty) }.getOrDefault(QuizDifficulty.EASY),
+                            mistakeId = item.id
+                        )
+                    }.shuffled(Random(System.currentTimeMillis()))
+                    if (reviewQuestionSnapshot.isNotEmpty()) {
+                        subjectName = selectedSubject.name
+                        difficultyName = reviewQuestionSnapshot.first().difficulty?.name ?: QuizDifficulty.EASY.name
+                        reviewMode = true
+                        modeName = QuizMode.REVIEW.name
+                        quizStarted = true
+                        restart()
+                    }
+                },
                 onChooseSubject = {
                     subjectName = it.name
                     subjectSelected = true
+                    reviewMode = false
+                    modeName = QuizMode.CLASSIC.name
                 }
             )
         } else {
@@ -328,12 +365,25 @@ fun QuizScreen(onResultScreenChange: (Boolean) -> Unit = {}) {
             totalExperience = totalExperience,
             onReplay = {
                 dashboardViewModel.addQuizExperience(score)
+                if (reviewMode) {
+                    val saved = if (subject == QuizSubject.MATH) mathMistakes else englishMistakes
+                    reviewQuestionSnapshot = saved.map { item ->
+                        val options = runCatching {
+                            val json = JSONArray(item.optionsJson)
+                            List(json.length()) { index -> json.getString(index) }
+                        }.getOrDefault(listOf(item.correctAnswer, item.chosenAnswer, "—", "—"))
+                        QuizQuestion(item.prompt, options, options.indexOf(item.correctAnswer).coerceAtLeast(0),
+                            runCatching { QuizDifficulty.valueOf(item.difficulty) }.getOrDefault(QuizDifficulty.EASY), item.id)
+                    }
+                }
                 restart()
             },
             onBack = {
                 dashboardViewModel.addQuizExperience(score)
                 quizStarted = false
                 finished = false
+                reviewMode = false
+                modeName = QuizMode.CLASSIC.name
                 onResultScreenChange(false)
             }
         )
@@ -378,7 +428,7 @@ fun QuizScreen(onResultScreenChange: (Boolean) -> Unit = {}) {
             ) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(mode.title.uppercase() + " · " + (questionIndex + 1) + " / " + questions.size,
+                        Text((if (reviewMode) "ПОВТОР ОШИБОК" else mode.title.uppercase()) + " · " + (questionIndex + 1) + " / " + questions.size,
                             modifier = Modifier.weight(1f), color = MaterialTheme.colorScheme.onPrimaryContainer,
                             style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
                         Text("🔥 " + correctStreak + "  ·  " + score + " очков", color = MaterialTheme.colorScheme.onPrimaryContainer,
@@ -448,14 +498,29 @@ fun QuizScreen(onResultScreenChange: (Boolean) -> Unit = {}) {
                             Surface(
                                 modifier = Modifier.fillMaxWidth().clickable(enabled = selectedAnswer == -1) {
                                     selectedAnswer = index
+                                    val activeDifficulty = question.difficulty ?: difficulty
                                     if (isCorrect) {
-                                        score += when (difficulty) { QuizDifficulty.EASY -> 5; QuizDifficulty.MEDIUM -> 10; QuizDifficulty.HARD -> 20 }
+                                        score += when (activeDifficulty) { QuizDifficulty.EASY -> 5; QuizDifficulty.MEDIUM -> 10; QuizDifficulty.HARD -> 20 }
                                         correctAnswers += 1
                                         correctStreak += 1
                                         bestStreak = maxOf(bestStreak, correctStreak)
+                                        if (reviewMode && question.mistakeId != null) {
+                                            dashboardViewModel.resolveQuizMistake(question.mistakeId)
+                                        }
                                     } else {
                                         correctStreak = 0
                                         mistakes += 1
+                                        dashboardViewModel.saveQuizMistake(
+                                            QuizMistakeEntity(
+                                                subject = subject.name,
+                                                difficulty = activeDifficulty.name,
+                                                prompt = question.prompt,
+                                                optionsJson = JSONArray(question.options).toString(),
+                                                correctAnswer = question.options[question.answerIndex],
+                                                chosenAnswer = question.options[index],
+                                                lastWrongAtEpochMillis = System.currentTimeMillis()
+                                            )
+                                        )
                                     }
                                 },
                                 shape = RoundedCornerShape(16.dp), color = answerColor
@@ -582,6 +647,9 @@ private fun QuizLandingScreen(
     englishRecord: Int,
     totalExperience: Int,
     history: List<QuizHistoryEntity>,
+    mathMistakeCount: Int,
+    englishMistakeCount: Int,
+    onRepeatMistakes: (QuizSubject) -> Unit,
     onChooseSubject: (QuizSubject) -> Unit
 ) {
     Column(
@@ -634,8 +702,18 @@ private fun QuizLandingScreen(
             color = MaterialTheme.colorScheme.onBackground, fontWeight = FontWeight.Bold)
         SubjectChoiceCard("🧮", "Математика", "Примеры и логика", mathRecord,
             Modifier.fillMaxWidth()) { onChooseSubject(QuizSubject.MATH) }
+        if (mathMistakeCount > 0) {
+            TextButton(onClick = { onRepeatMistakes(QuizSubject.MATH) }, modifier = Modifier.fillMaxWidth()) {
+                Text("↻  Повторить ошибки по математике · $mathMistakeCount")
+            }
+        }
         SubjectChoiceCard("🇬🇧", "Английский", "Слова и грамматика", englishRecord,
             Modifier.fillMaxWidth()) { onChooseSubject(QuizSubject.ENGLISH) }
+        if (englishMistakeCount > 0) {
+            TextButton(onClick = { onRepeatMistakes(QuizSubject.ENGLISH) }, modifier = Modifier.fillMaxWidth()) {
+                Text("↻  Повторить ошибки по английскому · $englishMistakeCount")
+            }
+        }
         if (history.isNotEmpty()) {
             Text("Последние прохождения", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onBackground, fontWeight = FontWeight.Bold)
             Card(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(20.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {

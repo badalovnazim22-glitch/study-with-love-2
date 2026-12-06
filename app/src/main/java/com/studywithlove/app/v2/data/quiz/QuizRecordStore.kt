@@ -7,6 +7,7 @@ import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.studywithlove.app.v2.data.database.LegacyDataStoreMigrator
 import com.studywithlove.app.v2.data.database.QuizHistoryEntity
+import com.studywithlove.app.v2.data.database.QuizMistakeEntity
 import com.studywithlove.app.v2.data.database.QuizRecordEntity
 import com.studywithlove.app.v2.data.database.StudyDatabase
 import kotlinx.coroutines.flow.Flow
@@ -25,6 +26,23 @@ class QuizRecordStore(context: Context) {
 
     val recentHistory: Flow<List<QuizHistoryEntity>> = database.quizHistoryDao().observeRecent()
     suspend fun saveHistory(history: QuizHistoryEntity) { database.quizHistoryDao().insert(history) }
+
+    fun mistakesForSubject(subject: String): Flow<List<QuizMistakeEntity>> =
+        database.quizMistakeDao().observeOpenBySubject(subject)
+
+    suspend fun saveMistake(mistake: QuizMistakeEntity) {
+        val inserted = database.quizMistakeDao().insert(mistake)
+        if (inserted == -1L) {
+            database.quizMistakeDao().incrementExisting(
+                mistake.subject, mistake.difficulty, mistake.prompt,
+                mistake.chosenAnswer, mistake.lastWrongAtEpochMillis
+            )
+        }
+    }
+
+    suspend fun resolveMistake(id: Long) {
+        database.quizMistakeDao().markResolved(id)
+    }
 
     val totalExperience: Flow<Int> = appContext.quizProgressDataStore.data.map { preferences ->
         preferences[totalExperienceKey] ?: 0

@@ -56,6 +56,23 @@ data class StudySessionEntity(
 @Entity(tableName = "quiz_history", indices = [Index(value = ["completedAtEpochMillis"])])
 data class QuizHistoryEntity(@PrimaryKey(autoGenerate = true) val id: Long = 0, val subject: String, val mode: String, val difficulty: String, val score: Int, val totalQuestions: Int, val correctAnswers: Int, val wrongAnswers: Int, val accuracy: Int, val elapsedSeconds: Int, val completedAtEpochMillis: Long)
 
+@Entity(
+    tableName = "quiz_mistakes",
+    indices = [Index(value = ["subject", "difficulty", "prompt"], unique = true)]
+)
+data class QuizMistakeEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val subject: String,
+    val difficulty: String,
+    val prompt: String,
+    val optionsJson: String,
+    val correctAnswer: String,
+    val chosenAnswer: String,
+    val wrongCount: Int = 1,
+    val lastWrongAtEpochMillis: Long,
+    val isResolved: Boolean = false
+)
+
 @Entity(tableName = "migration_state")
 data class MigrationStateEntity(
     @PrimaryKey val key: String,
@@ -151,6 +168,24 @@ interface QuizHistoryDao {
 }
 
 @Dao
+interface QuizMistakeDao {
+    @Query("SELECT * FROM quiz_mistakes WHERE subject = :subject AND isResolved = 0 ORDER BY wrongCount DESC, lastWrongAtEpochMillis DESC")
+    fun observeOpenBySubject(subject: String): kotlinx.coroutines.flow.Flow<List<QuizMistakeEntity>>
+
+    @Query("SELECT COUNT(*) FROM quiz_mistakes WHERE subject = :subject AND isResolved = 0")
+    fun observeOpenCount(subject: String): kotlinx.coroutines.flow.Flow<Int>
+
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insert(mistake: QuizMistakeEntity): Long
+
+    @Query("UPDATE quiz_mistakes SET wrongCount = wrongCount + 1, chosenAnswer = :chosenAnswer, lastWrongAtEpochMillis = :timestamp, isResolved = 0 WHERE subject = :subject AND difficulty = :difficulty AND prompt = :prompt")
+    suspend fun incrementExisting(subject: String, difficulty: String, prompt: String, chosenAnswer: String, timestamp: Long)
+
+    @Query("UPDATE quiz_mistakes SET isResolved = 1 WHERE id = :id")
+    suspend fun markResolved(id: Long)
+}
+
+@Dao
 interface MigrationStateDao {
     @Query("SELECT EXISTS(SELECT 1 FROM migration_state WHERE `key` = :key)")
     suspend fun isComplete(key: String): Boolean
@@ -160,8 +195,8 @@ interface MigrationStateDao {
 }
 
 @Database(
-    entities = [StudyStatsEntity::class, QuizRecordEntity::class, PlannerTaskEntity::class, StudySessionEntity::class, MigrationStateEntity::class, QuizHistoryEntity::class],
-    version = 4,
+    entities = [StudyStatsEntity::class, QuizRecordEntity::class, PlannerTaskEntity::class, StudySessionEntity::class, MigrationStateEntity::class, QuizHistoryEntity::class, QuizMistakeEntity::class],
+    version = 5,
     exportSchema = false
 )
 abstract class StudyDatabase : RoomDatabase() {
@@ -171,6 +206,7 @@ abstract class StudyDatabase : RoomDatabase() {
     abstract fun studySessionDao(): StudySessionDao
     abstract fun migrationStateDao(): MigrationStateDao
     abstract fun quizHistoryDao(): QuizHistoryDao
+    abstract fun quizMistakeDao(): QuizMistakeDao
 
     companion object {
         @Volatile private var INSTANCE: StudyDatabase? = null
@@ -199,12 +235,19 @@ abstract class StudyDatabase : RoomDatabase() {
             }
         }
 
+        private val MIGRATION_4_5 = object : Migration(4, 5) {
+            override fun migrate(database: SupportSQLiteDatabase) {
+                database.execSQL("CREATE TABLE IF NOT EXISTS quiz_mistakes (id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, subject TEXT NOT NULL, difficulty TEXT NOT NULL, prompt TEXT NOT NULL, optionsJson TEXT NOT NULL, correctAnswer TEXT NOT NULL, chosenAnswer TEXT NOT NULL, wrongCount INTEGER NOT NULL, lastWrongAtEpochMillis INTEGER NOT NULL, isResolved INTEGER NOT NULL DEFAULT 0)")
+                database.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS index_quiz_mistakes_subject_difficulty_prompt ON quiz_mistakes(subject, difficulty, prompt)")
+            }
+        }
+
         fun get(context: Context): StudyDatabase = INSTANCE ?: synchronized(this) {
             INSTANCE ?: Room.databaseBuilder(
                 context.applicationContext,
                 StudyDatabase::class.java,
                 "study_with_love_v2.db"
-            ).addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4).build().also { INSTANCE = it }
+            ).addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5).build().also { INSTANCE = it }
         }
     }
 }
