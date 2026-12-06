@@ -29,7 +29,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.Composable
@@ -45,7 +44,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.Alignment
 import kotlinx.coroutines.delay
 import kotlin.random.Random
-import com.studywithlove.app.v2.data.quiz.QuizRecordStore
+
+import com.studywithlove.app.v2.presentation.dashboard.StudyDashboardViewModel
+import androidx.lifecycle.viewmodel.compose.viewModel
 
 private enum class QuizSubject { MATH, ENGLISH }
 private enum class QuizDifficulty { EASY, MEDIUM, HARD }
@@ -137,8 +138,7 @@ fun QuizScreen() {
     var quizStarted by rememberSaveable { mutableStateOf(false) }
     var timedMode by rememberSaveable { mutableStateOf(true) }
 
-    val context = LocalContext.current
-    val recordStore = remember(context) { QuizRecordStore(context) }
+    val dashboardViewModel: StudyDashboardViewModel = viewModel()
     val subject = QuizSubject.valueOf(subjectName)
     val difficulty = QuizDifficulty.valueOf(difficultyName)
     val questions = remember(subject, difficulty, shuffleSeed) {
@@ -147,14 +147,14 @@ fun QuizScreen() {
             item.copy(options = shuffledOptions, answerIndex = shuffledOptions.indexOf(item.options[item.answerIndex]))
         }
     }
-    val bestScoreFlow = remember(recordStore, subject, difficulty) {
-        recordStore.bestScore(subject.name, difficulty.name)
+    val bestScoreFlow = remember(dashboardViewModel, subject, difficulty) {
+        dashboardViewModel.bestScore(subject.name, difficulty.name)
     }
     val bestScore by bestScoreFlow.collectAsState(initial = 0)
 
     // Build aggregate record flows once per screen instance instead of recreating them on
     // every recomposition caused by the countdown and answer selection.
-    val mathRecordFlow = remember(recordStore) {
+    val mathRecordFlow = remember(dashboardViewModel) {
         kotlinx.coroutines.flow.combine(
             listOf("EASY", "MEDIUM", "HARD").map { recordStore.bestScore("MATH", it) }
         ) { values -> values.maxOrNull() ?: 0 }
@@ -176,7 +176,7 @@ fun QuizScreen() {
         }
     }
     LaunchedEffect(finished, score, subject, difficulty) {
-        if (finished) recordStore.saveBestScore(subject.name, difficulty.name, score)
+        if (finished) dashboardViewModel.saveBestScore(subject.name, difficulty.name, score)
     }
     val question = questions[questionIndex]
 
