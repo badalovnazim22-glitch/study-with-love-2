@@ -254,7 +254,8 @@ private fun StudyWithLoveApp() {
                     "home" -> HomeScreen(
                         onModuleClick = { selectedModuleName = it.name },
                         completedSessions = completedSessions,
-                        onSettingsClick = { settingsOpen = true }
+                        onSettingsClick = { settingsOpen = true },
+                        onTimerClick = { selectedModuleName = "TIMER" }
                     )
                     "EXAM" -> Column(
                         modifier = Modifier.fillMaxSize().padding(horizontal = 22.dp, vertical = 18.dp)
