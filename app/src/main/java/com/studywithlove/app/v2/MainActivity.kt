@@ -110,7 +110,6 @@ class MainActivity : ComponentActivity() {
             val settingsStore = remember(context) { SettingsStore(context) }
             val darkTheme by settingsStore.darkTheme.collectAsState(initial = isSystemInDarkTheme())
             SideEffect {
-                val systemBarColor = if (darkTheme) android.graphics.Color.rgb(9, 11, 18) else android.graphics.Color.rgb(247, 246, 252)
                 window.statusBarColor = android.graphics.Color.TRANSPARENT
                 window.navigationBarColor = android.graphics.Color.TRANSPARENT
                 WindowCompat.getInsetsController(window, window.decorView).apply {
@@ -288,7 +287,7 @@ private fun StudyWithLoveApp() {
                                 bestQuizScore = bestQuizScore,
                                 defaultSessionMinutes = defaultSessionMinutes,
                                 onSessionCompleted = {
-                                    coroutineScope.launch { statsStore.recordCompletedSession() }
+                                    dashboardViewModel.recordCompletedSession()
                                 }
                             )
                         }
