@@ -1115,15 +1115,15 @@ private fun QuizModeSelectionScreen(
             colors = CardDefaults.cardColors(containerColor = Color(0xFF563A91))
         ) {
             Column(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 11.dp),
-                verticalArrangement = Arrangement.spacedBy(7.dp)
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 19.dp, vertical = 17.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
                         Text("ЛИЧНЫЙ РЕКОРД", color = Color.White.copy(alpha = 0.84f),
                             style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
                         Text("$subjectRecord очков", color = Color.White,
-                            fontSize = 23.sp, fontWeight = FontWeight.ExtraBold)
+                            fontSize = 29.sp, fontWeight = FontWeight.ExtraBold)
                     }
                     Text("🏆", fontSize = 27.sp)
                 }
@@ -1295,109 +1295,81 @@ private fun QuizSetupScreen(
     onBack: () -> Unit,
     onChooseDifficulty: (QuizDifficulty) -> Unit
 ) {
-    val accent = MaterialTheme.colorScheme.primary
     val options = listOf(
-        DifficultyOption(QuizDifficulty.EASY, "Лёгкий", "15 секунд на вопрос", "🌱"),
-        DifficultyOption(QuizDifficulty.MEDIUM, "Средний", "9 секунд на вопрос", "⚡"),
-        DifficultyOption(QuizDifficulty.HARD, "Продвинутый", "5 секунд на вопрос", "🔥")
+        DifficultyOption(QuizDifficulty.EASY, "Лёгкий", "", "🌱"),
+        DifficultyOption(QuizDifficulty.MEDIUM, "Средний", "", "⚡"),
+        DifficultyOption(QuizDifficulty.HARD, "Продвинутый", "", "🔥")
     )
+    var selectedLevel by rememberSaveable { mutableStateOf(QuizDifficulty.MEDIUM.name) }
     Column(
         modifier = Modifier.fillMaxSize()
-            .background(
-                Brush.verticalGradient(
-                    listOf(
-                        MaterialTheme.colorScheme.background,
-                        MaterialTheme.colorScheme.primary.copy(alpha = 0.08f),
-                        MaterialTheme.colorScheme.background
-                    )
-                )
-            )
-            .padding(horizontal = 18.dp, vertical = 12.dp)
+            .background(Brush.verticalGradient(listOf(Color(0xFF101326), Color(0xFF19152E), Color(0xFF101326))))
+            .padding(horizontal = 18.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onBack) {
-                Icon(Icons.Rounded.ArrowBack, contentDescription = "Назад",
-                    tint = MaterialTheme.colorScheme.onBackground)
+                Icon(Icons.Rounded.ArrowBack, contentDescription = "Назад", tint = Color.White)
             }
-            Text(
-                "Выберите сложность",
-                style = MaterialTheme.typography.headlineSmall,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onBackground
-            )
+            Text("Выберите сложность", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, color = Color.White)
         }
-        Column(
-            modifier = Modifier.fillMaxWidth()
-                .weight(1f)
-                .verticalScroll(rememberScrollState())
-                .padding(top = 10.dp, bottom = 18.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
-        ) {
-            options.forEachIndexed { index, option ->
-                var visible by remember(option.level) { mutableStateOf(false) }
-                LaunchedEffect(option.level) {
-                    delay(index * 110L)
-                    visible = true
-                }
-                AnimatedVisibility(
-                    visible = visible,
-                    enter = fadeIn(tween(300)) +
-                        scaleIn(initialScale = 0.94f, animationSpec = tween(340)) +
-                        slideInVertically(initialOffsetY = { it / 7 }, animationSpec = tween(340))
-                ) {
-                    Card(
-                        modifier = Modifier.fillMaxWidth().height(154.dp)
-                            .clickable { onChooseDifficulty(option.level) },
-                        shape = RoundedCornerShape(26.dp),
-                        colors = CardDefaults.cardColors(
-                            containerColor = when (option.level) {
-                                QuizDifficulty.EASY -> Color(0xFFE6F5E9)
-                                QuizDifficulty.MEDIUM -> Color(0xFFFFF1D9)
-                                QuizDifficulty.HARD -> Color(0xFFFBE4E6)
-                            }
-                        ),
-                        elevation = CardDefaults.cardElevation(defaultElevation = 3.dp)
-                    ) {
-                        Row(
-                            modifier = Modifier.fillMaxSize().padding(horizontal = 22.dp, vertical = 18.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(18.dp)
-                        ) {
-                            Surface(
-                                shape = RoundedCornerShape(22.dp),
-                                color = Color.White.copy(alpha = 0.78f)
-                            ) {
-                                Text(option.icon, modifier = Modifier.padding(18.dp), fontSize = 36.sp)
-                            }
-                            Column(
-                                modifier = Modifier.weight(1f),
-                                verticalArrangement = Arrangement.spacedBy(7.dp)
-                            ) {
-                                Text(option.title, color = Color(0xFF252525),
-                                    fontSize = 23.sp, fontWeight = FontWeight.ExtraBold)
-                                Text(
-                                    if (selectedMode == QuizMode.SPEED) "60 секунд на весь раунд" else option.time,
-                                    color = Color(0xFF555555),
-                                    style = MaterialTheme.typography.bodyMedium
-                                )
-                                Text(
-                                    when (option.level) {
-                                        QuizDifficulty.EASY -> "+5 очков за ответ"
-                                        QuizDifficulty.MEDIUM -> "+10 очков за ответ"
-                                        QuizDifficulty.HARD -> "+20 очков за ответ"
-                                    },
-                                    color = Color(0xFF49405F),
-                                    style = MaterialTheme.typography.labelLarge,
-                                    fontWeight = FontWeight.Bold
-                                )
-                            }
-                            Text("→", color = Color(0xFF51456B), fontSize = 26.sp,
-                                fontWeight = FontWeight.Bold)
-                        }
+        Spacer(Modifier.weight(1f))
+        Text("ПРОКРУТИТЕ И ВЫБЕРИТЕ УРОВЕНЬ", modifier = Modifier.fillMaxWidth(), color = Color(0xFFBBA8FF), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, textAlign = androidx.compose.ui.text.style.TextAlign.Center, letterSpacing = 1.sp)
+        options.forEachIndexed { index, option ->
+            val selected = selectedLevel == option.level.name
+            val scale by animateFloatAsState(if (selected) 1f else 0.94f, animationSpec = tween(260, easing = FastOutSlowInEasing), label = "difficulty-scale-$index")
+            Surface(
+                modifier = Modifier.fillMaxWidth().height(if (selected) 112.dp else 96.dp).scale(scale)
+                    .clickable {
+                        selectedLevel = option.level.name
+                        onChooseDifficulty(option.level)
+                    },
+                shape = RoundedCornerShape(23.dp),
+                color = when {
+                    selected && option.level == QuizDifficulty.EASY -> Color(0xFF234B43)
+                    selected && option.level == QuizDifficulty.MEDIUM -> Color(0xFF493B70)
+                    selected && option.level == QuizDifficulty.HARD -> Color(0xFF603343)
+                    else -> Color(0xFF242438)
+                },
+                border = androidx.compose.foundation.BorderStroke(
+                    if (selected) 2.dp else 1.dp,
+                    if (selected) Color(0xFFC0A6FF) else Color.White.copy(alpha = 0.10f)
+                ),
+                shadowElevation = if (selected) 9.dp else 1.dp
+            ) {
+                Row(Modifier.fillMaxSize().padding(horizontal = 19.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text(option.icon, fontSize = if (selected) 31.sp else 25.sp)
+                    Column(Modifier.weight(1f).padding(start = 16.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                        Text(option.title, color = Color.White, fontSize = if (selected) 21.sp else 18.sp, fontWeight = FontWeight.Bold)
+                        Text(
+                            when (option.level) {
+                                QuizDifficulty.EASY -> "+5 очков за ответ"
+                                QuizDifficulty.MEDIUM -> "+10 очков за ответ"
+                                QuizDifficulty.HARD -> "+20 очков за ответ"
+                            },
+                            color = Color(0xFFC8C1DA),
+                            style = MaterialTheme.typography.labelMedium
+                        )
                     }
+                    if (selected) Icon(Icons.Rounded.ArrowBack, contentDescription = null, tint = Color(0xFFD0BCFF), modifier = Modifier.size(22.dp))
                 }
             }
         }
+        Spacer(Modifier.weight(1f))
+        Text(
+            when (selectedMode) {
+                QuizMode.SPEED -> "Режим «Скорость»: 60 секунд на весь раунд"
+                QuizMode.SURVIVAL -> "Режим «Выживание»: три ошибки — конец игры"
+                QuizMode.MARATHON -> "Марафон: 20 вопросов подряд"
+                QuizMode.DAILY -> "Ежедневный вызов: 10 вопросов"
+                else -> "Время ответа зависит от выбранной сложности"
+            },
+            modifier = Modifier.fillMaxWidth(),
+            color = Color(0xFFAAA4BE),
+            style = MaterialTheme.typography.bodySmall,
+            textAlign = androidx.compose.ui.text.style.TextAlign.Center
+        )
+        Spacer(Modifier.height(8.dp))
     }
 }
 
