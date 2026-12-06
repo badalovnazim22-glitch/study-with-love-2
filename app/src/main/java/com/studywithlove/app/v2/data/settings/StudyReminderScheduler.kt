@@ -11,6 +11,10 @@ import androidx.core.app.NotificationManagerCompat
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.content.pm.PackageManager
+import com.studywithlove.app.v2.MainActivity
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import androidx.core.content.ContextCompat
 import java.util.Calendar
 
@@ -56,7 +60,15 @@ object StudyReminderScheduler {
             )
         }
         val notification = NotificationCompat.Builder(context, CHANNEL_ID)
-            .setSmallIcon(android.R.drawable.ic_dialog_info)
+            .setSmallIcon(com.studywithlove.app.v2.R.drawable.ic_notification_study)
+            .setContentIntent(
+                PendingIntent.getActivity(
+                    context,
+                    REQUEST_CODE,
+                    Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP),
+                    PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+                )
+            )
             .setContentTitle("Время для небольшого занятия")
             .setContentText("Открой Study with Love и продолжи свой прогресс.")
             .setPriority(NotificationCompat.PRIORITY_DEFAULT)
@@ -68,17 +80,28 @@ object StudyReminderScheduler {
 
 class StudyReminderReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent?) {
-        val pending = context.getSharedPreferences("app_settings_cache", Context.MODE_PRIVATE)
-        if (!pending.getBoolean("enabled", false)) return
-
-        val hour = pending.getInt("hour", 18)
-        val minute = pending.getInt("minute", 0)
-        if (intent?.action == Intent.ACTION_BOOT_COMPLETED) {
-            StudyReminderScheduler.schedule(context, hour, minute)
-            return
+        val pendingResult = goAsync()
+        CoroutineScope(Dispatchers.IO).launch {
+            try {
+                val reminder = SettingsStore(context.applicationContext).readReminderSettings()
+                if (!reminder.enabled) {
+                    StudyReminderScheduler.cancel(context)
+                    return@launch
+                }
+                when (intent?.action) {
+                    Intent.ACTION_BOOT_COMPLETED,
+                    Intent.ACTION_MY_PACKAGE_REPLACED,
+                    Intent.ACTION_TIMEZONE_CHANGED -> {
+                        StudyReminderScheduler.schedule(context, reminder.hour, reminder.minute)
+                    }
+                    else -> {
+                        StudyReminderScheduler.showNotification(context)
+                        StudyReminderScheduler.schedule(context, reminder.hour, reminder.minute)
+                    }
+                }
+            } finally {
+                pendingResult.finish()
+            }
         }
-
-        StudyReminderScheduler.showNotification(context)
-        StudyReminderScheduler.schedule(context, hour, minute)
     }
 }
