@@ -632,7 +632,7 @@ fun QuizScreen(onResultScreenChange: (Boolean) -> Unit = {}, onModePickerScreenC
                         color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.78f),
                         style = MaterialTheme.typography.labelSmall,
                         fontWeight = FontWeight.SemiBold,
-                        textAlign = TextAlign.End
+                        textAlign = androidx.compose.ui.text.style.TextAlign.End
                     )
                     LinearProgressIndicator(
                         progress = (answeredQuestions.toFloat() / questions.size.coerceAtLeast(1)).coerceIn(0f, 1f),
