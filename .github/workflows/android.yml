@@ -97,16 +97,23 @@ jobs:
           if-no-files-found: error
 
       - name: Publish latest in-app update
-        if: ${{ env.ANDROID_KEYSTORE_BASE64 != '' && env.ANDROID_KEYSTORE_PASSWORD != '' && env.ANDROID_KEY_ALIAS != '' && env.ANDROID_KEY_PASSWORD != '' }}
+        if: ${{ github.event_name != 'pull_request' && env.ANDROID_KEYSTORE_BASE64 != '' && env.ANDROID_KEYSTORE_PASSWORD != '' && env.ANDROID_KEY_ALIAS != '' && env.ANDROID_KEY_PASSWORD != '' }}
         env:
           GH_TOKEN: ${{ github.token }}
         shell: bash
         run: |
+          VERSION_CODE=$(sed -n 's/.*versionCode = \\([0-9]*\\).*/\\1/p' app/build.gradle.kts | head -n1)
+          VERSION_NAME=$(sed -n 's/.*versionName = "\\([^"]*\\)".*/\\1/p' app/build.gradle.kts | head -n1)
+          printf 'versionCode=%s\\nversionName=%s\\n' "$VERSION_CODE" "$VERSION_NAME" > app/build/outputs/apk/release/version.txt
+          RELEASE_NOTES="versionCode=$VERSION_CODE
+          versionName=$VERSION_NAME
+          Study with Love 2: APK скачивается из приложения. После загрузки Android попросит подтвердить установку."
           if ! gh release view latest >/dev/null 2>&1; then
-            gh release create latest app/build/outputs/apk/release/app-release.apk \
-              --title "Study with Love 2 — latest" \
-              --notes "Последняя стабильная версия Study with Love 2. Скачайте APK и подтвердите установку на устройстве." \
+            gh release create latest app/build/outputs/apk/release/app-release.apk app/build/outputs/apk/release/version.txt \
+              --title "Study with Love 2 — $VERSION_NAME" \
+              --notes "$RELEASE_NOTES" \
               --latest
           else
-            gh release upload latest app/build/outputs/apk/release/app-release.apk --clobber
+            gh release upload latest app/build/outputs/apk/release/app-release.apk app/build/outputs/apk/release/version.txt --clobber
+            gh release edit latest --title "Study with Love 2 — $VERSION_NAME" --notes "$RELEASE_NOTES" --latest
           fi
