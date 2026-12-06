@@ -376,6 +376,7 @@ fun QuizScreen(onResultScreenChange: (Boolean) -> Unit = {}, onModePickerScreenC
         QuizDifficulty.MEDIUM -> 9
         QuizDifficulty.HARD -> 5
     }
+    val activeTimerLimitSeconds = if (mode == QuizMode.SPEED) 60 else timeLimitSeconds
 
     LaunchedEffect(finished, remainingSeconds, timedMode, quizStarted, questionIndex, difficulty, mode) {
         if (quizStarted && timedMode && !finished && remainingSeconds > 0) {
@@ -470,6 +471,7 @@ fun QuizScreen(onResultScreenChange: (Boolean) -> Unit = {}, onModePickerScreenC
                 onBack = { subjectSelected = false; showMathModePicker = false },
                 onChooseMode = {
                     modeName = it.name
+                    if (it == QuizMode.SPEED) timedMode = true
                     showMathModePicker = false
                 }
             )
@@ -486,7 +488,10 @@ fun QuizScreen(onResultScreenChange: (Boolean) -> Unit = {}, onModePickerScreenC
                     else subjectSelected = false
                 },
                 selectedMode = mode,
-                onModeChange = { modeName = it.name },
+                onModeChange = {
+                    modeName = it.name
+                    if (it == QuizMode.SPEED) timedMode = true
+                },
                 onTimedModeChange = { timedMode = it },
                 onChooseDifficulty = {
                     difficultyName = it.name
@@ -567,7 +572,7 @@ fun QuizScreen(onResultScreenChange: (Boolean) -> Unit = {}, onModePickerScreenC
                 }
                 if (timedMode) {
                     LinearProgressIndicator(
-                        progress = (remainingSeconds / timeLimitSeconds.toFloat()).coerceIn(0f, 1f),
+                        progress = (remainingSeconds / activeTimerLimitSeconds.toFloat()).coerceIn(0f, 1f),
                         modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp).height(7.dp),
                         color = MaterialTheme.colorScheme.primary,
                         trackColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.45f)
@@ -1090,26 +1095,70 @@ private fun QuizSetupScreen(
                 }
             }
         }
-        Text("РЕЖИМ ТАЙМЕРА", color = accent, style = MaterialTheme.typography.labelMedium,
-            fontWeight = FontWeight.Bold)
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            listOf(true to "С таймером", false to "Без времени").forEach { (timed, label) ->
-                val selected = timedMode == timed
-                Surface(
-                    modifier = Modifier.weight(1f).clickable { onTimedModeChange(timed) },
-                    shape = RoundedCornerShape(16.dp),
-                    color = if (selected) MaterialTheme.colorScheme.primaryContainer
-                        else MaterialTheme.colorScheme.surfaceVariant,
-                    border = if (selected) androidx.compose.foundation.BorderStroke(1.dp, accent) else null
+        if (selectedMode == QuizMode.SPEED) {
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(16.dp),
+                color = MaterialTheme.colorScheme.primaryContainer
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(14.dp),
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Row(Modifier.padding(vertical = 9.dp, horizontal = 10.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.Center) {
-                        Text(if (timed) "◷" else "∞", style = MaterialTheme.typography.titleMedium,
-                            color = if (selected) accent else MaterialTheme.colorScheme.onSurfaceVariant)
-                        Spacer(Modifier.width(7.dp))
-                        Text(label, color = if (selected) accent else MaterialTheme.colorScheme.onSurfaceVariant,
-                            fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.labelMedium)
+                    Text("⏱️", style = MaterialTheme.typography.titleLarge)
+                    Spacer(Modifier.width(10.dp))
+                    Text(
+                        "В режиме «Скорость» на весь раунд даётся 60 секунд.",
+                        color = MaterialTheme.colorScheme.onPrimaryContainer,
+                        style = MaterialTheme.typography.bodyMedium,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                }
+            }
+        } else {
+            if (subject == QuizSubject.MATH) {
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(18.dp),
+                color = MaterialTheme.colorScheme.primaryContainer
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(selectedMode.icon, style = MaterialTheme.typography.headlineSmall)
+                    Spacer(Modifier.width(12.dp))
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(selectedMode.title, color = MaterialTheme.colorScheme.onPrimaryContainer,
+                            fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
+                        Text(selectedMode.subtitle, color = MaterialTheme.colorScheme.onPrimaryContainer,
+                            style = MaterialTheme.typography.bodySmall)
+                    }
+                    TextButton(onClick = onBack) { Text("Изменить") }
+                }
+            }
+        }
+        Text("РЕЖИМ ТАЙМЕРА", color = accent, style = MaterialTheme.typography.labelMedium,
+                fontWeight = FontWeight.Bold)
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                listOf(true to "С таймером", false to "Без времени").forEach { (timed, label) ->
+                    val selected = timedMode == timed
+                    Surface(
+                        modifier = Modifier.weight(1f).clickable { onTimedModeChange(timed) },
+                        shape = RoundedCornerShape(16.dp),
+                        color = if (selected) MaterialTheme.colorScheme.primaryContainer
+                            else MaterialTheme.colorScheme.surfaceVariant,
+                        border = if (selected) androidx.compose.foundation.BorderStroke(1.dp, accent) else null
+                    ) {
+                        Row(Modifier.padding(vertical = 9.dp, horizontal = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.Center) {
+                            Text(if (timed) "◷" else "∞", style = MaterialTheme.typography.titleMedium,
+                                color = if (selected) accent else MaterialTheme.colorScheme.onSurfaceVariant)
+                            Spacer(Modifier.width(7.dp))
+                            Text(label, color = if (selected) accent else MaterialTheme.colorScheme.onSurfaceVariant,
+                                fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.labelMedium)
+                        }
                     }
                 }
             }
