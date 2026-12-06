@@ -502,6 +502,7 @@ fun QuizScreen(onResultScreenChange: (Boolean) -> Unit = {}, onModePickerScreenC
         }
     } else if (finished) {
         QuizResultScreen(
+            mode = mode,
             correctAnswers = correctAnswers,
             totalQuestions = questions.size,
             score = score,
@@ -746,6 +747,7 @@ fun QuizScreen(onResultScreenChange: (Boolean) -> Unit = {}, onModePickerScreenC
 
 @Composable
 private fun QuizResultScreen(
+    mode: QuizMode,
     correctAnswers: Int,
     totalQuestions: Int,
     score: Int,
@@ -765,14 +767,36 @@ private fun QuizResultScreen(
         ) {
             Text("🏆", style = MaterialTheme.typography.displayLarge)
             Spacer(Modifier.height(16.dp))
-            Text("Викторина завершена!", style = MaterialTheme.typography.headlineMedium,
-                fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onPrimaryContainer)
+            Text(
+                when (mode) {
+                    QuizMode.DAILY -> "Ежедневный вызов завершён!"
+                    QuizMode.SPEED -> "Раунд на скорость завершён!"
+                    QuizMode.SURVIVAL -> "Испытание на выживание завершено!"
+                    QuizMode.MARATHON -> "Марафон завершён!"
+                    QuizMode.CLASSIC -> "Классический раунд завершён!"
+                    QuizMode.REVIEW -> "Повтор ошибок завершён!"
+                },
+                style = MaterialTheme.typography.headlineMedium,
+                fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onPrimaryContainer
+            )
             Spacer(Modifier.height(18.dp))
             Text(correctAnswers.toString() + " из " + totalQuestions,
                 style = MaterialTheme.typography.displayMedium, fontWeight = FontWeight.ExtraBold,
                 color = MaterialTheme.colorScheme.onPrimaryContainer)
             Text("правильных ответов", color = MaterialTheme.colorScheme.onPrimaryContainer,
                 style = MaterialTheme.typography.bodyLarge)
+            Text(
+                when (mode) {
+                    QuizMode.DAILY -> "Дневная цель: 10 вопросов"
+                    QuizMode.SPEED -> "Цель: набрать максимум очков за 60 секунд"
+                    QuizMode.SURVIVAL -> "Испытание заканчивается после трёх ошибок"
+                    QuizMode.MARATHON -> "Дистанция: 20 вопросов"
+                    QuizMode.CLASSIC -> "Свободная тренировка"
+                    QuizMode.REVIEW -> "Работа над сохранёнными ошибками"
+                },
+                color = MaterialTheme.colorScheme.onPrimaryContainer,
+                style = MaterialTheme.typography.bodySmall
+            )
             Spacer(Modifier.height(10.dp))
             Text("Точность: " + ((correctAnswers * 100) / totalQuestions.coerceAtLeast(1)) + "%  ·  Ошибок: " + mistakes,
                 color = MaterialTheme.colorScheme.onPrimaryContainer, style = MaterialTheme.typography.bodyMedium)
