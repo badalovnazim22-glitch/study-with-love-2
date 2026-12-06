@@ -12,9 +12,10 @@ enum class StudyModule(
     PLANNER("Планирование", "Задачи и расписание"),
     ACHIEVEMENTS("Достижения", "Твой учебный рост"),
     ATMOSPHERE("Атмосфера", "Звуки для фокуса"),
-    STUDY("Материалы", "Занятия и заметки")
+    STUDY("Уроки", "Добавляй уроки и отмечай изученное"),
+    EXAM("Мой экзамен", "Дата экзамена и обратный отсчёт")
 }
 
 object StudyModuleCatalog {
-    val modules: List<StudyModule> = StudyModule.entries
+    val modules: List<StudyModule> = StudyModule.entries.filter { it != StudyModule.QUIZ && it != StudyModule.PLANNER }
 }
