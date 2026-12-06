@@ -6,7 +6,7 @@ import org.junit.Test
 class ProjectIdentityTest {
     @Test
     fun appUsesConfiguredPackageAndVersion() {
-        assertEquals("com.studywithlove.app", BuildConfig.APPLICATION_ID)
+        assertEquals("com.studywithlove.app.v2", BuildConfig.APPLICATION_ID)
         assertEquals("6.0.0", BuildConfig.VERSION_NAME)
     }
 
