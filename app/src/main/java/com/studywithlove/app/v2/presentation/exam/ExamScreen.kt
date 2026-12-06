@@ -79,6 +79,7 @@ private fun saveTopics(context: Context, topics: List<ExamTopic>) {
 fun ExamScreen() {
     val context = LocalContext.current
     val today = LocalDate.now()
+    val accentColor = MaterialTheme.colorScheme.primary
     val todayEpoch = today.toEpochDay()
     val preferences = remember(context) { context.getSharedPreferences(EXAM_PREFS, Context.MODE_PRIVATE) }
     val goals = remember { mutableStateListOf<ExamGoal>().apply { addAll(loadGoals(context)) } }
@@ -129,11 +130,11 @@ fun ExamScreen() {
                         Box(Modifier.size(112.dp), contentAlignment = Alignment.Center) {
                             Canvas(Modifier.fillMaxWidth().height(60.dp).align(Alignment.TopCenter)) {
                                 val stroke = Stroke(width = 10.dp.toPx(), cap = StrokeCap.Round)
-                                drawArc(color = MaterialTheme.colorScheme.primary.copy(alpha = 0.16f),
+                                drawArc(color = accentColor.copy(alpha = 0.16f),
                                     startAngle = 180f, sweepAngle = -180f, useCenter = false, style = stroke)
                                 val total = maxOf(1L, ChronoUnit.DAYS.between(today, LocalDate.ofEpochDay(mainGoal.examDay)) + 1L)
                                 val fraction = (daysLeft.toFloat() / total.toFloat()).coerceIn(0f, 1f)
-                                drawArc(color = MaterialTheme.colorScheme.primary, startAngle = 180f,
+                                drawArc(color = accentColor, startAngle = 180f,
                                     sweepAngle = -180f * fraction, useCenter = false, style = stroke)
                             }
                             Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.align(Alignment.Center).padding(top = 12.dp)) {
