@@ -32,6 +32,11 @@
         </provider>
 
         <receiver
+            android:name=".data.planner.PlannerReminderReceiver"
+            android:enabled="true"
+            android:exported="false" />
+
+        <receiver
             android:name=".data.settings.StudyReminderReceiver"
             android:enabled="true"
             android:exported="false">
