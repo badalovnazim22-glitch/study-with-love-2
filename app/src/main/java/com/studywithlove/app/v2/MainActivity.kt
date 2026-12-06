@@ -93,6 +93,11 @@ import com.studywithlove.app.v2.presentation.atmosphere.AtmosphereScreen
 import com.studywithlove.app.v2.ui.theme.StudyWithLoveTheme
 
 class MainActivity : ComponentActivity() {
+    override fun onResume() {
+        super.onResume()
+        AppUpdateManager.resumePendingInstallation(this)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContent {
