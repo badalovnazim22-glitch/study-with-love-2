@@ -174,8 +174,7 @@ private fun FocusCard() {
                 }
                 Spacer(Modifier.height(18.dp))
                 Text(
-                    "Каждый шаг
-приближает к цели",
+                    "Каждый шаг\\nприближает к цели",
                     color = Color.White,
                     style = MaterialTheme.typography.headlineSmall,
                     fontWeight = FontWeight.Bold,
