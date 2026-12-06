@@ -10,6 +10,8 @@ import androidx.room.PrimaryKey
 import androidx.room.Query
 import androidx.room.Room
 import androidx.room.RoomDatabase
+import androidx.room.migration.Migration
+import androidx.sqlite.db.SupportSQLiteDatabase
 import androidx.room.withTransaction
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.intPreferencesKey
@@ -41,6 +43,12 @@ data class PlannerTaskEntity(
     @PrimaryKey val id: Long,
     val title: String,
     val isCompleted: Boolean
+)
+
+@Entity(tableName = "study_sessions")
+data class StudySessionEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val completedAtEpochMillis: Long
 )
 
 @Entity(tableName = "migration_state")
@@ -95,6 +103,15 @@ interface PlannerTaskDao {
 }
 
 @Dao
+interface StudySessionDao {
+    @Query("SELECT completedAtEpochMillis FROM study_sessions WHERE completedAtEpochMillis >= :sinceEpochMillis ORDER BY completedAtEpochMillis ASC")
+    fun observeSince(sinceEpochMillis: Long): kotlinx.coroutines.flow.Flow<List<Long>>
+
+    @Insert
+    suspend fun insert(session: StudySessionEntity)
+}
+
+@Dao
 interface MigrationStateDao {
     @Query("SELECT EXISTS(SELECT 1 FROM migration_state WHERE `key` = :key)")
     suspend fun isComplete(key: String): Boolean
@@ -104,25 +121,37 @@ interface MigrationStateDao {
 }
 
 @Database(
-    entities = [StudyStatsEntity::class, QuizRecordEntity::class, PlannerTaskEntity::class, MigrationStateEntity::class],
-    version = 1,
+    entities = [StudyStatsEntity::class, QuizRecordEntity::class, PlannerTaskEntity::class, StudySessionEntity::class, MigrationStateEntity::class],
+    version = 2,
     exportSchema = false
 )
 abstract class StudyDatabase : RoomDatabase() {
     abstract fun studyStatsDao(): StudyStatsDao
     abstract fun quizRecordDao(): QuizRecordDao
     abstract fun plannerTaskDao(): PlannerTaskDao
+    abstract fun studySessionDao(): StudySessionDao
     abstract fun migrationStateDao(): MigrationStateDao
 
     companion object {
         @Volatile private var INSTANCE: StudyDatabase? = null
+
+        private val MIGRATION_1_2 = object : Migration(1, 2) {
+            override fun migrate(database: SupportSQLiteDatabase) {
+                database.execSQL(
+                    "CREATE TABLE IF NOT EXISTS study_sessions (id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, completedAtEpochMillis INTEGER NOT NULL)"
+                )
+                database.execSQL(
+                    "CREATE INDEX IF NOT EXISTS index_study_sessions_completedAtEpochMillis ON study_sessions(completedAtEpochMillis)"
+                )
+            }
+        }
 
         fun get(context: Context): StudyDatabase = INSTANCE ?: synchronized(this) {
             INSTANCE ?: Room.databaseBuilder(
                 context.applicationContext,
                 StudyDatabase::class.java,
                 "study_with_love_v2.db"
-            ).build().also { INSTANCE = it }
+            ).addMigrations(MIGRATION_1_2).build().also { INSTANCE = it }
         }
     }
 }

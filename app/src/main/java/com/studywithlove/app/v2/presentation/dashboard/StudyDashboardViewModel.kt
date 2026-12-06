@@ -5,6 +5,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.studywithlove.app.v2.data.quiz.QuizRecordStore
 import com.studywithlove.app.v2.data.study.StudyStatsStore
+import com.studywithlove.app.v2.data.study.WeeklyStudyDay
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
@@ -15,7 +16,8 @@ data class StudyDashboardUiState(
     val completedSessions: Int = 0,
     val currentStreak: Int = 0,
     val longestStreak: Int = 0,
-    val bestQuizScore: Int = 0
+    val bestQuizScore: Int = 0,
+    val weeklyActivity: List<WeeklyStudyDay> = emptyList()
 )
 
 class StudyDashboardViewModel(application: Application) : AndroidViewModel(application) {
@@ -26,9 +28,10 @@ class StudyDashboardViewModel(application: Application) : AndroidViewModel(appli
         statsStore.completedSessions,
         statsStore.currentStreak,
         statsStore.longestStreak,
-        quizRecordStore.bestOverallScore
-    ) { sessions, streak, longest, quizBest ->
-        StudyDashboardUiState(sessions, streak, longest, quizBest)
+        quizRecordStore.bestOverallScore,
+        statsStore.weeklyActivity
+    ) { sessions, streak, longest, quizBest, weekly ->
+        StudyDashboardUiState(sessions, streak, longest, quizBest, weekly)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), StudyDashboardUiState())
 
     fun recordCompletedSession() {
