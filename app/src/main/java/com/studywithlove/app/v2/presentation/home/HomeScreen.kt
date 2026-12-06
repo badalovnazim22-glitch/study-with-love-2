@@ -374,12 +374,12 @@ private fun AiAssistantHomeCard() {
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
     ) {
         Box(
-            modifier = Modifier.fillMaxWidth().height(148.dp)
+            modifier = Modifier.fillMaxWidth().height(132.dp)
                 .background(colors.primary.copy(alpha = 0.035f))
         ) {
             Column(
                 modifier = Modifier.align(Alignment.CenterStart).fillMaxWidth(0.64f)
-                    .padding(start = 18.dp, top = 15.dp, bottom = 15.dp),
+                    .padding(start = 16.dp, top = 13.dp, bottom = 13.dp),
                 verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
                 Text("ТВОЙ AI-ПАРТНЁР", color = colors.primary,
@@ -396,7 +396,7 @@ private fun AiAssistantHomeCard() {
                 painter = painterResource(R.drawable.ai_assistant),
                 contentDescription = "Виртуальный ИИ-помощник",
                 contentScale = ContentScale.Crop,
-                modifier = Modifier.align(Alignment.BottomEnd).size(width = 142.dp, height = 148.dp)
+                modifier = Modifier.align(Alignment.BottomEnd).size(width = 128.dp, height = 132.dp)
                     .clip(RoundedCornerShape(topStart = 28.dp, bottomEnd = 24.dp))
             )
         }
