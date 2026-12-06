@@ -211,7 +211,19 @@ private fun questionsFor(subject: QuizSubject, difficulty: QuizDifficulty): List
                 QuizQuestion("14 + 19 = ?", listOf("31", "32", "33", "34"), 2),
                 QuizQuestion("8 × 7 = ?", listOf("54", "56", "58", "64"), 1),
                 QuizQuestion("50 − 17 = ?", listOf("31", "32", "33", "34"), 2),
-                QuizQuestion("81 ÷ 9 = ?", listOf("7", "8", "9", "10"), 2)
+                QuizQuestion("81 ÷ 9 = ?", listOf("7", "8", "9", "10"), 2),
+                QuizQuestion("16 + 27 = ?", listOf("41", "42", "43", "44"), 2),
+                QuizQuestion("90 − 36 = ?", listOf("52", "53", "54", "55"), 2),
+                QuizQuestion("6 × 8 = ?", listOf("42", "46", "48", "54"), 2),
+                QuizQuestion("72 ÷ 8 = ?", listOf("7", "8", "9", "10"), 2),
+                QuizQuestion("25 + 38 = ?", listOf("61", "62", "63", "64"), 2),
+                QuizQuestion("100 − 47 = ?", listOf("51", "52", "53", "54"), 2),
+                QuizQuestion("9 × 6 = ?", listOf("45", "48", "54", "56"), 2),
+                QuizQuestion("63 ÷ 7 = ?", listOf("7", "8", "9", "10"), 2),
+                QuizQuestion("18 + 24 = ?", listOf("40", "41", "42", "43"), 2),
+                QuizQuestion("5 × 9 = ?", listOf("40", "45", "50", "55"), 1),
+                QuizQuestion("84 ÷ 7 = ?", listOf("10", "11", "12", "13"), 2),
+                QuizQuestion("70 − 28 = ?", listOf("40", "41", "42", "43"), 2)
             )
             QuizDifficulty.MEDIUM -> listOf(
                 QuizQuestion("12 × 8 = ?", listOf("86", "92", "96", "108"), 2),
@@ -221,7 +233,19 @@ private fun questionsFor(subject: QuizSubject, difficulty: QuizDifficulty): List
                 QuizQuestion("18 × 14 = ?", listOf("242", "252", "262", "272"), 1),
                 QuizQuestion("√625 = ?", listOf("15", "20", "25", "30"), 2),
                 QuizQuestion("2/5 от 150 = ?", listOf("50", "55", "60", "65"), 2),
-                QuizQuestion("96 ÷ 8 + 7 = ?", listOf("17", "18", "19", "20"), 2)
+                QuizQuestion("96 ÷ 8 + 7 = ?", listOf("17", "18", "19", "20"), 2),
+                QuizQuestion("24 × 6 = ?", listOf("124", "134", "144", "154"), 2),
+                QuizQuestion("225 ÷ 15 = ?", listOf("12", "13", "14", "15"), 3),
+                QuizQuestion("18² = ?", listOf("284", "314", "324", "344"), 2),
+                QuizQuestion("5/8 от 64 = ?", listOf("32", "36", "40", "48"), 2),
+                QuizQuestion("35% от 200 = ?", listOf("60", "65", "70", "75"), 2),
+                QuizQuestion("Реши: 4x = 52", listOf("11", "12", "13", "14"), 2),
+                QuizQuestion("√729 = ?", listOf("25", "26", "27", "28"), 2),
+                QuizQuestion("17 × 12 = ?", listOf("194", "204", "214", "224"), 1),
+                QuizQuestion("Упрости: 3(4 + 5)", listOf("21", "24", "27", "30"), 2),
+                QuizQuestion("1,5 ×  आठ = ?", listOf("10", "11", "12", "13"), 2),
+                QuizQuestion("Периметр квадрата со стороной 7", listOf("14", "21", "28", "49"), 2),
+                QuizQuestion("2,4 + 3,75 = ?", listOf("5,15", "6,05", "6,15", "6,25"), 2)
             )
             QuizDifficulty.HARD -> listOf(
                 QuizQuestion("Реши: 3x + 7 = 22", listOf("3", "4", "5", "6"), 2),
@@ -231,7 +255,19 @@ private fun questionsFor(subject: QuizSubject, difficulty: QuizDifficulty): List
                 QuizQuestion("Реши: 5x − 9 = 26", listOf("5", "6", "7", "8"), 2),
                 QuizQuestion("Упрости: (2³)²", listOf("16", "32", "64", "128"), 2),
                 QuizQuestion("Корни уравнения x² − 5x + 6 = 0", listOf("1 и 6", "2 и 3", "−2 и −3", "0 и 5"), 1),
-                QuizQuestion("15% от 240 = ?", listOf("24", "30", "36", "42"), 2)
+                QuizQuestion("15% от 240 = ?", listOf("24", "30", "36", "42"), 2),
+                QuizQuestion("Реши: 7x + 4 = 39", listOf("4", "5", "6", "7"), 1),
+                QuizQuestion("√441 = ?", listOf("19", "20", "21", "22"), 2),
+                QuizQuestion("3⁴ ÷ 3² = ?", listOf("3", "6", "9", "27"), 2),
+                QuizQuestion("Если 2x − 5 = 17, x = ?", listOf("9", "10", "11", "12"), 2),
+                QuizQuestion("Разложи: x² − 9", listOf("(x − 3)(x + 3)", "(x − 9)(x + 1)", "(x − 3)²", "(x + 9)(x − 1)"), 0),
+                QuizQuestion("Сумма углов треугольника", listOf("90°", "180°", "270°", "360°"), 1),
+                QuizQuestion("2/3 + 1/6 = ?", listOf("1/2", "2/3", "5/6", "1"), 2),
+                QuizQuestion("Если f(x) = 2x + 1, f(6) = ?", listOf("11", "12", "13", "14"), 2),
+                QuizQuestion("Реши: x/4 = 7", listOf("21", "24", "28", "32"), 2),
+                QuizQuestion("Площадь круга радиуса 3", listOf("3π", "6π", "9π", "12π"), 2),
+                QuizQuestion("Упрости: 2(3x − 4) + x", listOf("5x − 4", "7x − 8", "6x − 8", "7x + 8"), 1),
+                QuizQuestion("Дискриминант x² − 6x + 9", listOf("0", "9", "18", "36"), 0)
             )
         }
         QuizSubject.ENGLISH -> when (difficulty) {
