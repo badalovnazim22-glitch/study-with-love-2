@@ -100,7 +100,18 @@ private fun questionsFor(subject: QuizSubject, difficulty: QuizDifficulty): List
                 QuizQuestion("Choose the translation: «учиться»", listOf("Study", "Sleep", "Travel", "Cook"), 0),
                 QuizQuestion("She ___ my sister.", listOf("am", "is", "are", "be"), 1),
                 QuizQuestion("Plural of «child»", listOf("childs", "childes", "children", "childrens"), 2),
-                QuizQuestion("Opposite of «early»", listOf("late", "soon", "fast", "quick"), 0)
+                QuizQuestion("Opposite of «early»", listOf("late", "soon", "fast", "quick"), 0),
+                QuizQuestion("«Окно» по-английски", listOf("Door", "Window", "Floor", "Wall"), 1),
+                QuizQuestion("«Дружелюбный» по-английски", listOf("Friendly", "Angry", "Lazy", "Shy"), 0),
+                QuizQuestion("Opposite of «clean»", listOf("Neat", "Dirty", "Fresh", "Bright"), 1),
+                QuizQuestion("«Путешествие» по-английски", listOf("Journey", "Lesson", "Weather", "Answer"), 0),
+                QuizQuestion("Choose the correct form: They ___ football.", listOf("plays", "playing", "play", "is play"), 2),
+                QuizQuestion("«Завтрак» по-английски", listOf("Dinner", "Lunch", "Breakfast", "Supper"), 2),
+                QuizQuestion("Opposite of «expensive»", listOf("Cheap", "Rich", "Useful", "Large"), 0),
+                QuizQuestion("«Всегда» по-английски", listOf("Never", "Sometimes", "Always", "Rarely"), 2),
+                QuizQuestion("Choose the correct word: I ___ coffee every morning.", listOf("drink", "drinks", "drinking", "drank"), 0),
+                QuizQuestion("«Погода» по-английски", listOf("Season", "Weather", "Nature", "Climate"), 1),
+                QuizQuestion("Opposite of «noisy»", listOf("Loud", "Quiet", "Busy", "Crowded"), 1)
             )
             QuizDifficulty.MEDIUM -> listOf(
                 QuizQuestion("She ___ to school every day.", listOf("go", "goes", "going", "gone"), 1),
@@ -110,7 +121,19 @@ private fun questionsFor(subject: QuizSubject, difficulty: QuizDifficulty): List
                 QuizQuestion("I have lived here ___ 2020.", listOf("for", "since", "during", "from"), 1),
                 QuizQuestion("If she ___ earlier, she would catch the bus.", listOf("leaves", "left", "will leave", "leave"), 1),
                 QuizQuestion("Synonym of «accurate»", listOf("careless", "precise", "ordinary", "unclear"), 1),
-                QuizQuestion("They ___ dinner when I arrived.", listOf("have", "had", "were having", "are having"), 2)
+                QuizQuestion("They ___ dinner when I arrived.", listOf("have", "had", "were having", "are having"), 2),
+                QuizQuestion("Synonym of «rapid»", listOf("Swift", "Distant", "Silent", "Weak"), 0),
+                QuizQuestion("Meaning of «accurate»", listOf("Precise", "Unusual", "Careless", "Doubtful"), 0),
+                QuizQuestion("Choose the correct preposition: depend ___", listOf("at", "on", "in", "by"), 1),
+                QuizQuestion("Past participle of «break»", listOf("Breaked", "Broke", "Broken", "Breaking"), 2),
+                QuizQuestion("Synonym of «purchase»", listOf("Borrow", "Buy", "Lend", "Waste"), 1),
+                QuizQuestion("Meaning of «expand»", listOf("Become larger", "Become weaker", "Disappear", "Move backward"), 0),
+                QuizQuestion("Choose the correct form: I wish I ___ taller.", listOf("am", "were", "will be", "be"), 1),
+                QuizQuestion("Opposite of «temporary»", listOf("Brief", "Permanent", "Recent", "Limited"), 1),
+                QuizQuestion("Synonym of «assist»", listOf("Refuse", "Help", "Prevent", "Delay"), 1),
+                QuizQuestion("Choose the correct phrase.", listOf("Much people", "Many people", "A people", "People is"), 1),
+                QuizQuestion("Meaning of «scarce»", listOf("Rare or insufficient", "Plentiful", "Ordinary", "Accurate"), 0),
+                QuizQuestion("The manager insisted ___ seeing the report.", listOf("on", "at", "for", "to"), 0)
             )
             QuizDifficulty.HARD -> listOf(
                 QuizQuestion("If I ___ more time, I would travel.", listOf("have", "had", "will have", "has"), 1),
@@ -120,7 +143,19 @@ private fun questionsFor(subject: QuizSubject, difficulty: QuizDifficulty): List
                 QuizQuestion("Hardly ___ the station when the train arrived.", listOf("I reached", "had I reached", "I had reach", "did I reached"), 1),
                 QuizQuestion("The proposal, ___ carefully, was approved.", listOf("review", "reviewing", "having reviewed", "having been reviewed"), 3),
                 QuizQuestion("Were he ___ the truth, he would understand.", listOf("know", "to know", "knew", "known"), 1),
-                QuizQuestion("Choose the closest meaning of «meticulous».", listOf("careful", "impatient", "uncertain", "generous"), 0)
+                QuizQuestion("Choose the closest meaning of «meticulous».", listOf("careful", "impatient", "uncertain", "generous"), 0),
+                QuizQuestion("Meaning of «pragmatic»", listOf("Practical", "Imaginative", "Careless", "Uncertain"), 0),
+                QuizQuestion("Synonym of «alleviate»", listOf("Worsen", "Relieve", "Complicate", "Ignore"), 1),
+                QuizQuestion("Meaning of «ubiquitous»", listOf("Found everywhere", "Very expensive", "Short-lived", "Hard to understand"), 0),
+                QuizQuestion("Synonym of «discrepancy»", listOf("Agreement", "Difference", "Prediction", "Permission"), 1),
+                QuizQuestion("Meaning of «eloquent»", listOf("Fluent and persuasive", "Quiet and shy", "Rough and careless", "Brief and unclear"), 0),
+                QuizQuestion("Synonym of «mitigate»", listOf("Intensify", "Lessen", "Measure", "Reject"), 1),
+                QuizQuestion("Meaning of «plausible»", listOf("Seemingly reasonable", "Clearly impossible", "Completely unrelated", "Highly unusual"), 0),
+                QuizQuestion("Synonym of «obsolete»", listOf("Outdated", "Innovative", "Essential", "Frequent"), 0),
+                QuizQuestion("Meaning of «scrupulous»", listOf("Careful and principled", "Impatient and loud", "Uncertain and vague", "Casual and careless"), 0),
+                QuizQuestion("Synonym of «exacerbate»", listOf("Worsen", "Resolve", "Explain", "Prevent"), 0),
+                QuizQuestion("Meaning of «concise»", listOf("Brief but clear", "Long and detailed", "Unclear and vague", "Formal and complex"), 0),
+                QuizQuestion("Synonym of «vindicate»", listOf("Clear from blame", "Accuse publicly", "Delay a decision", "Hide evidence"), 0)
             )
         }
     }
