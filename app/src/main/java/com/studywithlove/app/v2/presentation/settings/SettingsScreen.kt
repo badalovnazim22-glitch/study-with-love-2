@@ -96,6 +96,13 @@ fun SettingsScreen(
                 checked = studyReminders,
                 onCheckedChange = onStudyRemindersChange
             )
+            Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text("Время напоминания", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface)
+                    Text("Каждый день", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                OutlinedButton(onClick = onReminderTimeClick) { Text(reminderTime) }
+            }
             SettingsDivider()
             SettingSwitch(
                 title = "Виброотклик",
