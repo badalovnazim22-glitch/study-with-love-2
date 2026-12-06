@@ -1,23 +1,17 @@
-package com.studywithlove.app.v2.domain.study
+package com.studywithlove.app.v2
 
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertTrue
 import org.junit.Test
 
-class StudyModuleCatalogTest {
+class ProjectIdentityTest {
     @Test
-    fun catalogContainsTheCoreLearningCapabilities() {
-        assertEquals(5, StudyModuleCatalog.modules.size)
-        assertTrue(StudyModuleCatalog.modules.contains(StudyModule.QUIZ))
-        assertTrue(StudyModuleCatalog.modules.contains(StudyModule.PLANNER))
-        assertTrue(StudyModuleCatalog.modules.contains(StudyModule.ACHIEVEMENTS))
-        assertTrue(StudyModuleCatalog.modules.contains(StudyModule.ATMOSPHERE))
-        assertTrue(StudyModuleCatalog.modules.contains(StudyModule.STUDY))
+    fun appUsesIndependentPackageAndVersion() {
+        assertEquals("com.studywithlove.app.v2", BuildConfig.APPLICATION_ID)
+        assertEquals("2.0.0", BuildConfig.VERSION_NAME)
     }
 
     @Test
-    fun quizDescriptionKeepsBothLearningSubjects() {
-        assertTrue(StudyModule.QUIZ.shortDescription.contains("Математика"))
-        assertTrue(StudyModule.QUIZ.shortDescription.contains("English"))
+    fun appRequiresAndroidTwelveOrNewer() {
+        assertEquals(31, BuildConfig.MIN_SDK_VERSION)
     }
 }
