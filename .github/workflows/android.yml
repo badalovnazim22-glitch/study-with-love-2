@@ -107,6 +107,12 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         shell: bash
         run: |
+          # Only the current main-branch commit may publish the update.
+          MAIN_SHA=$(gh api repos/${GITHUB_REPOSITORY}/commits/main --jq .sha)
+          if [ "$MAIN_SHA" != "$GITHUB_SHA" ]; then
+            echo "Skipping stale run $GITHUB_SHA; main is now $MAIN_SHA."
+            exit 0
+          fi
           VERSION_CODE=$(grep -oP 'versionCode = \K[0-9]+' app/build.gradle.kts)
           VERSION_NAME=$(grep -oP 'versionName = "\K[^"]+' app/build.gradle.kts)
           printf 'versionCode=%s\nversionName=%s\n' "$VERSION_CODE" "$VERSION_NAME" > app/build/outputs/apk/release/version.txt
