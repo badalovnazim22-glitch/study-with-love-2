@@ -434,7 +434,7 @@ private fun ModuleDestination(
             )
         }
         Spacer(Modifier.height(24.dp))
-        if (module == StudyModule.ACHIEVEMENTS) {
+        if (module == StudyModule.PROGRESS || module == StudyModule.ACHIEVEMENTS) {
             ProgressScreen(completedSessions = completedSessions, bestQuizScore = bestQuizScore)
         } else if (module == StudyModule.QUIZ) {
             QuizScreen()

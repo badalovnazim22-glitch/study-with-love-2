@@ -29,6 +29,7 @@ import androidx.compose.material.icons.rounded.EmojiEvents
 import androidx.compose.material.icons.rounded.Headphones
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Timer
+import androidx.compose.material.icons.rounded.TrendingUp
 import androidx.compose.material.icons.rounded.ArrowForward
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -125,16 +126,6 @@ fun HomeScreen(
             style = MaterialTheme.typography.bodySmall
         )
         Spacer(Modifier.height(18.dp))
-        AnimatedVisibility(
-            visible = true,
-            enter = fadeIn(tween(420)) + slideInVertically(
-                initialOffsetY = { it / 5 },
-                animationSpec = tween(420)
-            )
-        ) {
-            ProgressHeroCard(completedSessions, onTimerClick)
-        }
-
         Spacer(Modifier.height(14.dp))
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -159,9 +150,6 @@ fun HomeScreen(
                 Modifier.weight(1f)
             )
         }
-
-        Spacer(Modifier.height(16.dp))
-        HomeProgressCard(completedSessions, currentStreak, bestQuizScore)
 
         Spacer(Modifier.height(13.dp))
         AiAssistantHomeCard()
@@ -200,109 +188,6 @@ fun HomeScreen(
             Spacer(Modifier.height(11.dp))
         }
         Spacer(Modifier.height(12.dp))
-    }
-}
-
-@Composable
-private fun ProgressHeroCard(completedSessions: Int, onTimerClick: () -> Unit) {
-    val colors = MaterialTheme.colorScheme
-    Card(
-        modifier = Modifier.fillMaxWidth().heightIn(min = 176.dp),
-        shape = RoundedCornerShape(24.dp),
-        colors = CardDefaults.cardColors(containerColor = colors.primaryContainer),
-        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
-    ) {
-        Box(modifier = Modifier.fillMaxWidth().heightIn(min = 176.dp).padding(horizontal = 18.dp, vertical = 16.dp)) {
-            Column(Modifier.fillMaxWidth(0.72f).align(Alignment.CenterStart), verticalArrangement = Arrangement.Center) {
-                Text("ТВОЙ ПРОГРЕСС", color = colors.primary, style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.ExtraBold, letterSpacing = 1.5.sp)
-                Spacer(Modifier.height(12.dp))
-                Text("Учебные сессии", color = colors.onPrimaryContainer,
-                    style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                Spacer(Modifier.height(9.dp))
-                Text("Завершено занятий: $completedSessions", color = colors.onPrimaryContainer.copy(alpha = 0.78f),
-                    style = MaterialTheme.typography.bodySmall)
-                Spacer(Modifier.height(14.dp))
-                Row(modifier = Modifier.clickable(onClick = onTimerClick), verticalAlignment = Alignment.CenterVertically) {
-                    Text("Открыть таймер", color = colors.primary, style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold)
-                    Spacer(Modifier.width(9.dp))
-                    Icon(Icons.Rounded.ArrowForward, contentDescription = null, tint = colors.primary, modifier = Modifier.size(18.dp))
-                }
-            }
-            Surface(modifier = Modifier.align(Alignment.CenterEnd).size(76.dp), shape = CircleShape,
-                color = colors.primary.copy(alpha = 0.12f)) {
-                Icon(Icons.Rounded.Timer, contentDescription = null, tint = colors.primary,
-                    modifier = Modifier.padding(20.dp).size(36.dp))
-            }
-        }
-    }
-}
-
-@Composable
-private fun HomeProgressCard(completedSessions: Int, currentStreak: Int, bestQuizScore: Int) {
-    val colors = MaterialTheme.colorScheme
-    val xp = completedSessions.coerceAtLeast(0) * 25
-    val level = xp / 250 + 1
-    val xpInLevel = xp % 250
-    val progress = xpInLevel / 250f
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(22.dp),
-        colors = CardDefaults.cardColors(containerColor = colors.surface),
-        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
-    ) {
-        Column(
-            Modifier.fillMaxWidth().padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(11.dp)
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
-                    Text("ПРОГРЕСС", color = colors.primary,
-                        style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
-                    Text("Твой учебный рост", color = colors.onSurface,
-                        style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                }
-                Surface(shape = CircleShape, color = colors.primary.copy(alpha = 0.10f)) {
-                    Icon(Icons.Rounded.EmojiEvents, contentDescription = null, tint = colors.primary,
-                        modifier = Modifier.padding(10.dp).size(23.dp))
-                }
-            }
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
-                    Text("Уровень \$level", color = colors.onSurface,
-                        style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-                    Text("\$xp XP · 25 XP за занятие", color = colors.onSurfaceVariant,
-                        style = MaterialTheme.typography.bodySmall)
-                }
-                Text("\${250 - xpInLevel} XP до уровня \${level + 1}",
-                    color = colors.primary, style = MaterialTheme.typography.labelMedium,
-                    fontWeight = FontWeight.SemiBold)
-            }
-            LinearProgressIndicator(
-                progress = { progress },
-                modifier = Modifier.fillMaxWidth().height(7.dp),
-                color = colors.primary,
-                trackColor = colors.surfaceVariant
-            )
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                HomeProgressMetric("Занятия", completedSessions.toString(), Modifier.weight(1f))
-                HomeProgressMetric("Серия", "\$currentStreak дн.", Modifier.weight(1f))
-                HomeProgressMetric("Рекорд", bestQuizScore.toString(), Modifier.weight(1f))
-            }
-        }
-    }
-}
-
-@Composable
-private fun HomeProgressMetric(label: String, value: String, modifier: Modifier = Modifier) {
-    val colors = MaterialTheme.colorScheme
-    Surface(modifier = modifier, shape = RoundedCornerShape(13.dp), color = colors.primary.copy(alpha = 0.07f)) {
-        Column(Modifier.padding(horizontal = 9.dp, vertical = 8.dp)) {
-            Text(value, color = colors.onSurface, fontWeight = FontWeight.Bold,
-                style = MaterialTheme.typography.titleSmall, maxLines = 1)
-            Text(label, color = colors.onSurfaceVariant, style = MaterialTheme.typography.labelSmall, maxLines = 1)
-        }
     }
 }
 
@@ -370,6 +255,7 @@ private fun QuickAccessTile(
         StudyModule.QUIZ -> Icons.Rounded.EmojiEvents to colors.primary
         StudyModule.PLANNER -> Icons.Rounded.CalendarMonth to colors.secondary
         StudyModule.ACHIEVEMENTS -> Icons.Rounded.EmojiEvents to colors.primary
+        StudyModule.PROGRESS -> Icons.Rounded.TrendingUp to colors.primary
         StudyModule.ATMOSPHERE -> Icons.Rounded.Headphones to colors.secondary
         StudyModule.STUDY -> Icons.Rounded.AutoStories to colors.primary
         StudyModule.EXAM -> Icons.Rounded.CalendarMonth to colors.secondary
