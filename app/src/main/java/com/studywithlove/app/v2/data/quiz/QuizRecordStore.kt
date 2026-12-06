@@ -20,6 +20,9 @@ class QuizRecordStore(context: Context) {
     private val appContext = context.applicationContext
     private val totalExperienceKey = intPreferencesKey("total_experience")
 
+    private val database = StudyDatabase.get(context)
+    private val migrator = LegacyDataStoreMigrator(context.applicationContext, database)
+
     val recentHistory: Flow<List<QuizHistoryEntity>> = database.quizHistoryDao().observeRecent()
     suspend fun saveHistory(history: QuizHistoryEntity) { database.quizHistoryDao().insert(history) }
 
@@ -33,9 +36,6 @@ class QuizRecordStore(context: Context) {
             preferences[totalExperienceKey] = ((preferences[totalExperienceKey] ?: 0) + points).coerceAtLeast(0)
         }
     }
-    private val database = StudyDatabase.get(context)
-    private val migrator = LegacyDataStoreMigrator(context.applicationContext, database)
-
     val bestOverallScore: Flow<Int> = flow {
         migrator.migrateIfNeeded()
         emitAll(database.quizRecordDao().observeRecords().map { records ->
