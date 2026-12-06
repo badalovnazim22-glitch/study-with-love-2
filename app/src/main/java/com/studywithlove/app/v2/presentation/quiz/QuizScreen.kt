@@ -407,7 +407,11 @@ fun QuizScreen(onResultScreenChange: (Boolean) -> Unit = {}, onModePickerScreenC
         QuizDifficulty.HARD -> 5
     }
     val activeTimerLimitSeconds = if (mode == QuizMode.SPEED) 60 else timeLimitSeconds
-    val answeredQuestions = (correctAnswers + mistakes).coerceAtMost(questions.size)
+    val answeredQuestions = if (mode == QuizMode.SPEED) {
+        correctAnswers + mistakes
+    } else {
+        (correctAnswers + mistakes).coerceAtMost(questions.size)
+    }
 
     LaunchedEffect(finished, remainingSeconds, timedMode, quizStarted, questionIndex, difficulty, mode) {
         if (quizStarted && timedMode && !finished && remainingSeconds > 0) {
@@ -421,7 +425,12 @@ fun QuizScreen(onResultScreenChange: (Boolean) -> Unit = {}, onModePickerScreenC
     LaunchedEffect(selectedAnswer, questionIndex, finished) {
         if (quizStarted && !finished && selectedAnswer >= 0) {
             delay(650)
-            if (questionIndex == questions.lastIndex || (mode == QuizMode.SURVIVAL && mistakes >= 3)) {
+            if (mode == QuizMode.SURVIVAL && mistakes >= 3) {
+                finished = true
+            } else if (questionIndex == questions.lastIndex && mode == QuizMode.SPEED) {
+                questionIndex = 0
+                selectedAnswer = -1
+            } else if (questionIndex == questions.lastIndex) {
                 finished = true
             } else {
                 questionIndex += 1
@@ -618,9 +627,14 @@ fun QuizScreen(onResultScreenChange: (Boolean) -> Unit = {}, onModePickerScreenC
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(
-                            (if (reviewMode) "ПОВТОР ОШИБОК" else mode.title.uppercase()) +
-                                " · ВОПРОС " + (questionIndex + 1) + " / " + questions.size +
-                                " · " + (answeredQuestions * 100 / questions.size.coerceAtLeast(1)) + "%",
+                            if (mode == QuizMode.SPEED) {
+                                "СКОРОСТЬ · ВОПРОС " + (answeredQuestions + 1) +
+                                    " · " + remainingSeconds + " СЕК."
+                            } else {
+                                (if (reviewMode) "ПОВТОР ОШИБОК" else mode.title.uppercase()) +
+                                    " · ВОПРОС " + (questionIndex + 1) + " / " + questions.size +
+                                    " · " + (answeredQuestions * 100 / questions.size.coerceAtLeast(1)) + "%"
+                            },
                             modifier = Modifier.weight(1f), color = MaterialTheme.colorScheme.onPrimaryContainer,
                             style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
                         Text("🔥 " + correctStreak + "  ·  " + score + " очков", color = MaterialTheme.colorScheme.onPrimaryContainer,
@@ -635,7 +649,12 @@ fun QuizScreen(onResultScreenChange: (Boolean) -> Unit = {}, onModePickerScreenC
                         textAlign = androidx.compose.ui.text.style.TextAlign.End
                     )
                     LinearProgressIndicator(
-                        progress = (answeredQuestions.toFloat() / questions.size.coerceAtLeast(1)).coerceIn(0f, 1f),
+                        progress = if (mode == QuizMode.SPEED) {
+                            ((activeTimerLimitSeconds - remainingSeconds).toFloat() /
+                                activeTimerLimitSeconds.coerceAtLeast(1)).coerceIn(0f, 1f)
+                        } else {
+                            (answeredQuestions.toFloat() / questions.size.coerceAtLeast(1)).coerceIn(0f, 1f)
+                        },
                         modifier = Modifier.fillMaxWidth().height(7.dp)
                     )
                 }
