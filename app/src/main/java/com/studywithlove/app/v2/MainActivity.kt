@@ -148,10 +148,10 @@ private fun StudyWithLoveApp() {
         if (settingsOpen) settingsOpen = false else selectedModuleName = null
     }
 
-    Column(modifier = Modifier.fillMaxSize()) {
+    Box(modifier = Modifier.fillMaxSize()) {
         AnimatedContent(
             targetState = destinationKey,
-            modifier = Modifier.weight(1f).fillMaxWidth(),
+            modifier = Modifier.fillMaxSize().padding(bottom = 78.dp),
             transitionSpec = {
                 (fadeIn(animationSpec = tween(190)) +
                     slideInVertically(
@@ -291,6 +291,7 @@ private fun StudyWithLoveApp() {
         }
 
         CompactBottomBar(
+            modifier = Modifier.align(Alignment.BottomCenter),
             selectedDestination = if (settingsOpen) null else selectedModuleName ?: "home",
             onDestinationSelected = { destination ->
                 settingsOpen = false
@@ -299,35 +300,24 @@ private fun StudyWithLoveApp() {
         )
     }
 }
-
 @Composable
 private fun CompactBottomBar(
+    modifier: Modifier = Modifier,
     selectedDestination: String?,
     onDestinationSelected: (String) -> Unit
 ) {
-    Surface(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 14.dp, vertical = 7.dp)
-            .navigationBarsPadding(),
-        shape = RoundedCornerShape(30.dp),
-        color = MaterialTheme.colorScheme.surface,
-        tonalElevation = 5.dp,
-        shadowElevation = 8.dp
+    Row(
+        modifier = modifier.fillMaxWidth().navigationBarsPadding()
+            .padding(horizontal = 10.dp, vertical = 5.dp).height(66.dp),
+        verticalAlignment = Alignment.CenterVertically
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth().height(68.dp).padding(horizontal = 5.dp, vertical = 5.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            CompactNavigationItem("home", Icons.Rounded.Home, "Главная", selectedDestination, onDestinationSelected)
-            CompactNavigationItem("STUDY", Icons.Rounded.MenuBook, "Уроки", selectedDestination, onDestinationSelected)
-            CompactNavigationItem("QUIZ", Icons.Rounded.Article, "Викторина", selectedDestination, onDestinationSelected)
-            CompactNavigationItem("EXAM", Icons.Rounded.School, "Мой экзамен", selectedDestination, onDestinationSelected)
-            CompactNavigationItem("TIMER", Icons.Rounded.Timer, "Таймер", selectedDestination, onDestinationSelected)
-        }
+        CompactNavigationItem("home", Icons.Rounded.Home, "Главная", selectedDestination, onDestinationSelected)
+        CompactNavigationItem("STUDY", Icons.Rounded.MenuBook, "Уроки", selectedDestination, onDestinationSelected)
+        CompactNavigationItem("QUIZ", Icons.Rounded.Article, "Викторина", selectedDestination, onDestinationSelected)
+        CompactNavigationItem("EXAM", Icons.Rounded.School, "Мой экзамен", selectedDestination, onDestinationSelected)
+        CompactNavigationItem("TIMER", Icons.Rounded.Timer, "Таймер", selectedDestination, onDestinationSelected)
     }
 }
-
 @Composable
 private fun RowScope.CompactNavigationItem(
     destination: String,
@@ -343,16 +333,14 @@ private fun RowScope.CompactNavigationItem(
         animationSpec = tween(180),
         label = "navigation-icon-tint"
     )
-    val selectedBackground = if (selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)
-        else androidx.compose.ui.graphics.Color.Transparent
-
     Column(
-        modifier = Modifier
-            .weight(1f)
-            .fillMaxHeight()
-            .background(selectedBackground, RoundedCornerShape(22.dp))
-            .clickable(role = Role.Tab) { onDestinationSelected(destination) }
-            .padding(horizontal = 2.dp, vertical = 5.dp),
+        modifier = Modifier.weight(1f).fillMaxHeight()
+            .clickable(
+                interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() },
+                indication = null,
+                role = Role.Tab
+            ) { onDestinationSelected(destination) }
+            .padding(horizontal = 1.dp, vertical = 5.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
@@ -360,7 +348,7 @@ private fun RowScope.CompactNavigationItem(
             imageVector = icon,
             contentDescription = description,
             tint = tint,
-            modifier = Modifier.size(21.dp)
+            modifier = Modifier.size(22.dp).scale(if (selected) 1.08f else 1f)
         )
         Spacer(Modifier.height(3.dp))
         Text(
