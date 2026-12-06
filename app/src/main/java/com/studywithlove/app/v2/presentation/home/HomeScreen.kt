@@ -53,6 +53,8 @@ import com.studywithlove.app.v2.domain.study.StudyModuleCatalog
 fun HomeScreen(
     onModuleClick: (StudyModule) -> Unit = {},
     completedSessions: Int = 0,
+    currentStreak: Int = 0,
+    bestQuizScore: Int = 0,
     onSettingsClick: () -> Unit = {},
     onTimerClick: () -> Unit = {}
 ) {
@@ -146,14 +148,14 @@ fun HomeScreen(
             )
             SummaryCard(
                 Icons.Rounded.AutoStories,
-                StudyModuleCatalog.modules.size.toString(),
-                "разделов",
+                currentStreak.toString(),
+                "дней подряд",
                 Modifier.weight(1f)
             )
             SummaryCard(
                 Icons.Rounded.EmojiEvents,
-                "—",
-                "рекорды",
+                bestQuizScore.toString(),
+                "рекорд викторины",
                 Modifier.weight(1f)
             )
         }
