@@ -377,6 +377,7 @@ fun QuizScreen(onResultScreenChange: (Boolean) -> Unit = {}, onModePickerScreenC
         QuizDifficulty.HARD -> 5
     }
     val activeTimerLimitSeconds = if (mode == QuizMode.SPEED) 60 else timeLimitSeconds
+    val answeredQuestions = (correctAnswers + mistakes).coerceAtMost(questions.size)
 
     LaunchedEffect(finished, remainingSeconds, timedMode, quizStarted, questionIndex, difficulty, mode) {
         if (quizStarted && timedMode && !finished && remainingSeconds > 0) {
@@ -405,7 +406,7 @@ fun QuizScreen(onResultScreenChange: (Boolean) -> Unit = {}, onModePickerScreenC
             if (!historySaved) {
                 historySaved = true
                 val duration = if (timedMode) elapsedSeconds else ((System.currentTimeMillis() - roundStartedAt) / 1000L).toInt().coerceAtLeast(0)
-                dashboardViewModel.saveQuizHistory(QuizHistoryEntity(subject = subject.name, mode = mode.name, difficulty = difficulty.name, score = score, totalQuestions = questions.size, correctAnswers = correctAnswers, wrongAnswers = (questions.size - correctAnswers).coerceAtLeast(0), accuracy = if (questions.isEmpty()) 0 else correctAnswers * 100 / questions.size, elapsedSeconds = duration, completedAtEpochMillis = System.currentTimeMillis()))
+                dashboardViewModel.saveQuizHistory(QuizHistoryEntity(subject = subject.name, mode = mode.name, difficulty = difficulty.name, score = score, totalQuestions = answeredQuestions, correctAnswers = correctAnswers, wrongAnswers = mistakes, accuracy = if (answeredQuestions == 0) 0 else correctAnswers * 100 / answeredQuestions, elapsedSeconds = duration, completedAtEpochMillis = System.currentTimeMillis()))
             }
         }
     }
@@ -504,7 +505,7 @@ fun QuizScreen(onResultScreenChange: (Boolean) -> Unit = {}, onModePickerScreenC
         QuizResultScreen(
             mode = mode,
             correctAnswers = correctAnswers,
-            totalQuestions = questions.size,
+            totalQuestions = answeredQuestions,
             score = score,
             bestScore = bestScore,
             bestStreak = bestStreak,
