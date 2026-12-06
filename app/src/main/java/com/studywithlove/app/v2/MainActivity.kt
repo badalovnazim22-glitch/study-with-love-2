@@ -2,11 +2,8 @@ package com.studywithlove.app.v2
 
 import android.os.Bundle
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
-import androidx.compose.animation.scaleOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
@@ -294,6 +291,16 @@ private fun RowScope.CompactNavigationItem(
         animationSpec = tween(180),
         label = "navigation-icon-scale"
     )
+    val indicatorScale by animateFloatAsState(
+        targetValue = if (selected) 1f else 0.72f,
+        animationSpec = tween(180),
+        label = "navigation-indicator-scale"
+    )
+    val indicatorAlpha by animateFloatAsState(
+        targetValue = if (selected) 1f else 0f,
+        animationSpec = tween(160),
+        label = "navigation-indicator-alpha"
+    )
 
     Box(
         modifier = Modifier
@@ -302,20 +309,15 @@ private fun RowScope.CompactNavigationItem(
             .clickable(role = Role.Tab) { onDestinationSelected(destination) },
         contentAlignment = Alignment.Center
     ) {
-        AnimatedVisibility(
-            visible = selected,
-            enter = fadeIn(tween(150)) + scaleIn(initialScale = 0.72f, animationSpec = tween(180)),
-            exit = fadeOut(tween(120)) + scaleOut(targetScale = 0.82f, animationSpec = tween(120))
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(36.dp)
-                    .background(
-                        color = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f),
-                        shape = CircleShape
-                    )
-            )
-        }
+        Box(
+            modifier = Modifier
+                .size(36.dp)
+                .scale(indicatorScale)
+                .background(
+                    color = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f * indicatorAlpha),
+                    shape = CircleShape
+                )
+        )
         Icon(
             imageVector = icon,
             contentDescription = description,
