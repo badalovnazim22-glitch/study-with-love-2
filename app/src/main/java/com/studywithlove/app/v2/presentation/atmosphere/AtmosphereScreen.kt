@@ -20,7 +20,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -37,6 +36,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
@@ -55,29 +55,21 @@ private data class AmbientPreset(
 )
 
 private val ambientPresets = listOf(
-    AmbientPreset(
-        "Мягкий шум", "Спокойный звуковой фон", "〰️",
+    AmbientPreset("Мягкий шум", "Спокойный звуковой фон", "〰️",
         listOf("https://sfxmint.com/dl/white-noise-04.mp3"),
-        listOf(Color(0xFF536C9C), Color(0xFF829CC4), Color(0xFFB6C9DF))
-    ),
-    AmbientPreset(
-        "Дождь", "Настоящая запись дождя", "🌧️",
+        listOf(Color(0xFF536C9C), Color(0xFF829CC4), Color(0xFFB6C9DF))),
+    AmbientPreset("Дождь", "Настоящая запись дождя", "🌧️",
         listOf("https://commons.wikimedia.org/wiki/Special:Redirect/file/Rain.ogg"),
-        listOf(Color(0xFF27445F), Color(0xFF527D9B), Color(0xFF8CAFC0))
-    ),
-    AmbientPreset(
-        "Глубокий шум", "Мягкий низкий фон", "〰️",
+        listOf(Color(0xFF27445F), Color(0xFF527D9B), Color(0xFF8CAFC0))),
+    AmbientPreset("Глубокий шум", "Мягкий низкий фон", "〰️",
         listOf("https://sfxmint.com/dl/night-ambience-01.mp3"),
-        listOf(Color(0xFF26334A), Color(0xFF455A78), Color(0xFF71849D))
-    ),
-    AmbientPreset(
-        "Кофейня и лес", "Уют кафе и звуки лесных птиц", "☕",
-        listOf(
-            "https://commons.wikimedia.org/wiki/Special:Redirect/file/Cafe_ambiance.ogg",
-            "https://commons.wikimedia.org/wiki/Special:Redirect/file/Birds_forest.ogg"
-        ),
-        listOf(Color(0xFF53604F), Color(0xFF8B806C), Color(0xFFC5AD91))
-    )
+        listOf(Color(0xFF26334A), Color(0xFF455A78), Color(0xFF71849D))),
+    AmbientPreset("Кофейня", "Тёплый шум уютного кафе", "☕",
+        listOf("https://commons.wikimedia.org/wiki/Special:Redirect/file/Cafe_ambiance.ogg"),
+        listOf(Color(0xFF76533F), Color(0xFFAA8061), Color(0xFFD0AD88))),
+    AmbientPreset("Лес", "Пение птиц и звуки природы", "🌲",
+        listOf("https://commons.wikimedia.org/wiki/Special:Redirect/file/Birds_forest.ogg"),
+        listOf(Color(0xFF294F43), Color(0xFF56816A), Color(0xFFA0B98A)))
 )
 
 @Composable
@@ -122,7 +114,7 @@ fun AtmosphereScreen() {
                         true
                     }
                     player.setOnPreparedListener { media ->
-                        media.setVolume(if (created.size > 1) 0.55f else 0.82f, if (created.size > 1) 0.55f else 0.82f)
+                        media.setVolume(0.82f, 0.82f)
                         media.start()
                     }
                     player.prepareAsync()
@@ -139,19 +131,22 @@ fun AtmosphereScreen() {
 
     val transition = rememberInfiniteTransition(label = "atmosphere-visuals")
     val motion by transition.animateFloat(
-        initialValue = 0f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(tween(3600, easing = LinearEasing), RepeatMode.Restart),
+        initialValue = 0f, targetValue = 1f,
+        animationSpec = infiniteRepeatable(tween(5200, easing = LinearEasing), RepeatMode.Restart),
         label = "motion"
     )
     val wave by transition.animateFloat(
-        initialValue = 0f,
-        targetValue = (2f * PI.toFloat()),
-        animationSpec = infiniteRepeatable(tween(4200, easing = LinearEasing), RepeatMode.Restart),
+        initialValue = 0f, targetValue = 2f * PI.toFloat(),
+        animationSpec = infiniteRepeatable(tween(6200, easing = LinearEasing), RepeatMode.Restart),
         label = "wave"
     )
+    val pulse by transition.animateFloat(
+        initialValue = 0.72f, targetValue = 1.18f,
+        animationSpec = infiniteRepeatable(tween(1700), RepeatMode.Reverse),
+        label = "pulse"
+    )
 
-    Column(verticalArrangement = Arrangement.spacedBy(16.dp), modifier = Modifier.fillMaxWidth()) {
+    Column(verticalArrangement = Arrangement.spacedBy(14.dp), modifier = Modifier.fillMaxWidth()) {
         Card(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(25.dp),
@@ -159,79 +154,123 @@ fun AtmosphereScreen() {
         ) {
             Box(
                 modifier = Modifier.fillMaxWidth()
-                    .height(210.dp)
+                    .height(175.dp)
                     .background(Brush.linearGradient(ambientPresets[selectedPreset].colors))
             ) {
                 Canvas(Modifier.fillMaxSize()) {
                     when (selectedPreset) {
                         0 -> {
-                            for (i in 0 until 34) {
-                                val x = (i * 83f + sin(wave + i) * 24f) % size.width
-                                val y = (i * 47f + motion * size.height) % size.height
-                                drawCircle(Color.White.copy(alpha = 0.12f + (i % 3) * 0.04f),
-                                    radius = 3f + (i % 4) * 2f, center = Offset(x, y))
+                            for (i in 0 until 42) {
+                                val x = (i * 73f + sin(wave * 0.8f + i * 0.6f) * 30f + size.width) % size.width
+                                val y = (i * 41f + motion * size.height * 1.5f) % size.height
+                                val radius = (2.5f + (i % 5) * 1.8f) * pulse
+                                drawCircle(Color.White.copy(alpha = 0.10f + (i % 4) * 0.035f), radius, Offset(x, y))
+                            }
+                            for (i in 0 until 4) {
+                                val y = size.height * (0.25f + i * 0.17f)
+                                val path = Path()
+                                for (step in 0..48) {
+                                    val x = size.width * step / 48f
+                                    val py = y + sin(step * 0.13f + wave + i) * 5f
+                                    if (step == 0) path.moveTo(x, py) else path.lineTo(x, py)
+                                }
+                                drawPath(path, Color.White.copy(alpha = 0.15f), style = Stroke(1.5f))
                             }
                         }
                         1 -> {
-                            for (i in 0 until 64) {
-                                val x = (i * 71f) % size.width
-                                val y = (i * 97f + motion * size.height * 1.7f) % size.height
-                                drawLine(Color.White.copy(alpha = 0.38f),
-                                    Offset(x, y), Offset(x - 7f, y + 24f), strokeWidth = 2.2f)
+                            // Dense rain with varied speed, direction and length.
+                            for (i in 0 until 92) {
+                                val speed = 1.1f + (i % 5) * 0.23f
+                                val x = (i * 47f + sin(wave * 0.45f + i) * 10f) % size.width
+                                val y = (i * 61f + motion * size.height * speed) % (size.height + 36f) - 18f
+                                val length = 13f + (i % 6) * 4f
+                                drawLine(
+                                    Color.White.copy(alpha = 0.22f + (i % 4) * 0.09f),
+                                    Offset(x, y), Offset(x - 5f, y + length),
+                                    strokeWidth = if (i % 4 == 0) 2.2f else 1.35f
+                                )
                             }
-                            for (i in 0 until 7) {
-                                val x = (i * 131f + 30f) % size.width
-                                val y = (i * 67f + motion * size.height) % size.height
-                                drawCircle(Color.White.copy(alpha = 0.28f), 5f, Offset(x, y))
-                                drawCircle(Color.White.copy(alpha = 0.12f), 10f, Offset(x, y))
+                            // Expanding puddle ripples.
+                            for (i in 0 until 8) {
+                                val x = (i * 109f + 45f) % size.width
+                                val phase = (motion * 1.7f + i * 0.19f) % 1f
+                                val y = size.height * (0.28f + (i % 4) * 0.18f)
+                                drawOval(
+                                    Color.White.copy(alpha = (1f - phase) * 0.32f),
+                                    topLeft = Offset(x - 5f - phase * 13f, y - phase * 3f),
+                                    size = Size(10f + phase * 26f, 3f + phase * 6f),
+                                    style = Stroke(width = 1.2f)
+                                )
                             }
                         }
                         2 -> {
-                            for (i in 0 until 5) {
+                            for (i in 0 until 7) {
                                 val path = Path()
-                                val centerY = size.height * (0.24f + i * 0.14f)
-                                for (step in 0..64) {
-                                    val x = size.width * step / 64f
-                                    val y = centerY + sin(step / 64f * 2f * PI.toFloat() * 1.8f + wave + i * 0.75f) * (9f + i * 2.5f)
+                                val centerY = size.height * (0.18f + i * 0.105f)
+                                for (step in 0..80) {
+                                    val x = size.width * step / 80f
+                                    val y = centerY +
+                                        sin(step / 80f * 2f * PI.toFloat() * (1.5f + i * 0.08f) + wave * (0.8f + i * 0.04f) + i) *
+                                        (7f + i * 2.4f) * pulse
                                     if (step == 0) path.moveTo(x, y) else path.lineTo(x, y)
                                 }
-                                drawPath(path, Color.White.copy(alpha = 0.34f - i * 0.035f),
-                                    style = Stroke(width = 2.4f))
+                                drawPath(path, Color.White.copy(alpha = 0.34f - i * 0.025f),
+                                    style = Stroke(width = 1.8f + (i % 3) * 0.35f))
+                            }
+                        }
+                        3 -> {
+                            // Coffee steam and softly drifting glowing coffee particles.
+                            for (i in 0 until 22) {
+                                val x = (i * 59f + sin(wave * 0.55f + i) * 18f) % size.width
+                                val y = (i * 37f + motion * size.height * (if (i % 2 == 0) 0.55f else -0.42f) + size.height) % size.height
+                                drawCircle(Color(0xFFFFE2B8).copy(alpha = 0.18f + (i % 3) * 0.08f),
+                                    (2f + i % 3) * pulse, Offset(x, y))
+                            }
+                            for (i in 0 until 4) {
+                                val path = Path()
+                                for (step in 0..32) {
+                                    val t = step / 32f
+                                    val x = size.width * (0.68f + i * 0.055f) + sin(t * 6f + wave + i * 0.8f) * (4f + i)
+                                    val y = size.height * (0.82f - t * 0.72f) - motion * 4f
+                                    if (step == 0) path.moveTo(x, y) else path.lineTo(x, y)
+                                }
+                                drawPath(path, Color.White.copy(alpha = 0.38f + (i % 2) * 0.12f),
+                                    style = Stroke(width = 2.1f))
                             }
                         }
                         else -> {
-                            // Floating leaves and rising coffee steam.
-                            for (i in 0 until 18) {
-                                val x = (i * 79f + sin(wave * 0.7f + i) * 28f + motion * 22f) % size.width
-                                val y = (i * 53f + motion * size.height * (if (i % 2 == 0) 0.7f else -0.45f) + size.height) % size.height
-                                drawOval(Color(0xFFDCE8C2).copy(alpha = 0.48f),
-                                    topLeft = Offset(x, y), size = androidx.compose.ui.geometry.Size(12f, 6f))
+                            // Forest leaves sway while fireflies glow and drift.
+                            for (i in 0 until 24) {
+                                val x = (i * 53f + sin(wave * 0.65f + i * 0.7f) * 24f + size.width) % size.width
+                                val y = (i * 31f + motion * size.height * (if (i % 2 == 0) 0.42f else -0.32f) + size.height) % size.height
+                                val angle = sin(wave + i) * 0.35f
+                                drawOval(
+                                    Color(0xFFDCEFC2).copy(alpha = 0.36f + (i % 3) * 0.08f),
+                                    topLeft = Offset(x, y),
+                                    size = Size(13f, 6f),
+                                    rotation = angle * 57f
+                                )
                             }
-                            for (i in 0 until 3) {
-                                val path = Path()
-                                for (step in 0..24) {
-                                    val t = step / 24f
-                                    val x = size.width * (0.72f + i * 0.07f) + sin(t * 5f + wave + i) * 5f
-                                    val y = size.height * (0.68f - t * 0.42f - motion * 0.08f)
-                                    if (step == 0) path.moveTo(x, y) else path.lineTo(x, y)
-                                }
-                                drawPath(path, Color.White.copy(alpha = 0.55f),
-                                    style = Stroke(width = 2.2f))
+                            for (i in 0 until 9) {
+                                val x = (i * 91f + sin(wave * 0.5f + i) * 17f) % size.width
+                                val y = (i * 47f + motion * size.height * 0.7f) % size.height
+                                drawCircle(Color(0xFFFFEBA1).copy(alpha = 0.25f * pulse), 7f * pulse, Offset(x, y))
+                                drawCircle(Color(0xFFFFF4C7).copy(alpha = 0.75f), 2.2f * pulse, Offset(x, y))
                             }
                         }
                     }
                 }
                 Column(
-                    modifier = Modifier.align(Alignment.Center).padding(18.dp),
+                    modifier = Modifier.align(Alignment.Center).padding(horizontal = 16.dp, vertical = 10.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(7.dp)
+                    verticalArrangement = Arrangement.spacedBy(3.dp)
                 ) {
-                    Text("Создай свою атмосферу", style = MaterialTheme.typography.titleLarge,
+                    Text("Создай свою атмосферу", style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold, color = Color.White)
                     Text("Звуки для спокойной и комфортной учёбы.",
                         style = MaterialTheme.typography.bodySmall, color = Color.White.copy(alpha = 0.9f))
-                    Text(ambientPresets[selectedPreset].emoji, style = MaterialTheme.typography.headlineMedium)
-                    Text(ambientPresets[selectedPreset].title, style = MaterialTheme.typography.titleMedium,
+                    Text(ambientPresets[selectedPreset].emoji, style = MaterialTheme.typography.headlineSmall)
+                    Text(ambientPresets[selectedPreset].title, style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.SemiBold, color = Color.White)
                     Text(
                         when {
@@ -239,7 +278,7 @@ fun AtmosphereScreen() {
                             playing -> "Звучит сейчас"
                             else -> "Нажми на карточку режима ниже"
                         },
-                        style = MaterialTheme.typography.bodySmall, color = Color.White.copy(alpha = 0.9f)
+                        style = MaterialTheme.typography.labelSmall, color = Color.White.copy(alpha = 0.9f)
                     )
                 }
             }
@@ -266,7 +305,7 @@ fun AtmosphereScreen() {
                 )
             ) {
                 Row(
-                    modifier = Modifier.fillMaxWidth().padding(17.dp),
+                    modifier = Modifier.fillMaxWidth().padding(16.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(preset.emoji, style = MaterialTheme.typography.headlineSmall)
