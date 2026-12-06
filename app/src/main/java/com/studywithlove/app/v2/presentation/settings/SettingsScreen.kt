@@ -65,7 +65,6 @@ fun SettingsScreen(
         Triple("appearance", "Внешний вид", "Оформление и цветовая тема"),
         Triple("study", "Учёба", "Длительность и параметры занятий"),
         Triple("reminders", "Напоминания", "Расписание и уведомления"),
-        Triple("controls", "Управление", "Отклик и звуки интерфейса"),
         Triple("about", "О приложении", "Версия и обновления")
     )
     Column(
@@ -73,14 +72,12 @@ fun SettingsScreen(
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         if (selectedCategory == null) {
-            SettingsIntro()
             categories.forEach { (key, title, subtitle) ->
                 val icon: @Composable () -> Unit = {
                     when (key) {
                         "appearance" -> Icon(Icons.Rounded.Palette, contentDescription = null)
                         "study" -> Icon(Icons.Rounded.School, contentDescription = null)
                         "reminders" -> Icon(Icons.Rounded.NotificationsActive, contentDescription = null)
-                        "controls" -> Icon(Icons.Rounded.Tune, contentDescription = null)
                         else -> Icon(Icons.Rounded.Info, contentDescription = null)
                     }
                 }
@@ -142,25 +139,15 @@ fun SettingsScreen(
                         OutlinedButton(onClick = onReminderTimeClick) { Text(reminderTime) }
                     }
                 }
-                "controls" -> SettingsCategory(
-                    icon = { Icon(Icons.Rounded.Tune, contentDescription = null) },
-                    title = "Отклик интерфейса",
-                    subtitle = "Настрой реакции приложения"
-                ) {
-                    SettingSwitch("Виброотклик", "Лёгкая вибрация при действиях", hapticsEnabled, onHapticsChange)
-                    SettingsDivider()
-                    SettingSwitch("Звуки интерфейса", "Звуковые эффекты при нажатиях", soundEffectsEnabled, onSoundEffectsChange)
-                }
                 "about" -> SettingsCategory(
                     icon = { Icon(Icons.Rounded.Info, contentDescription = null) },
                     title = "Study with Love",
                     subtitle = "Информация и обновления"
                 ) {
                     Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Text("Версия ${BuildConfig.VERSION_NAME} · Android 12 и новее", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text("Версия ${BuildConfig.VERSION_NAME}", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         OutlinedButton(onClick = onCheckUpdates, modifier = Modifier.fillMaxWidth()) { Text("Проверить обновления") }
                         updateDownloadInfo?.let { UpdateDownloadCard(info = it, onInstall = onInstallUpdate) }
-                        Text("Новая версия загружается прямо в приложении. Перед установкой Android попросит подтверждение.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
             }
