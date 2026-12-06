@@ -291,8 +291,15 @@ private fun questionsFor(subject: QuizSubject, difficulty: QuizDifficulty): List
                 QuizQuestion("«Вчера» по-английски", listOf("Tomorrow", "Today", "Yesterday", "Tonight"), 2),
                 QuizQuestion("Choose the correct article: ___ orange.", listOf("A", "An", "Thee", "No article"), 1),
                 QuizQuestion("Opposite of «young»", listOf("Old", "New", "Tall", "Short"), 0),
-                QuizQuestion("We ___ from Azerbaijan.", listOf("is", "am", "are", "be"), 2)
-            )
+                QuizQuestion("We ___ from Azerbaijan.", listOf("is", "am", "are", "be"), 2),
+                QuizQuestion("Choose the correct pronoun: ___ are my keys.", listOf("This", "That", "These", "It"), 2),
+                QuizQuestion("My brother ___ two bicycles.", listOf("have", "has", "having", "is have"), 1),
+                QuizQuestion("Can you ___ the window, please?", listOf("opens", "opening", "open", "opened"), 2),
+                QuizQuestion("The cat is ___ the table.", listOf("under", "between", "during", "through"), 0),
+                QuizQuestion("Look! The children ___ in the garden.", listOf("play", "plays", "are playing", "played"), 2),
+                QuizQuestion("This is Anna. ___ surname is Brown.", listOf("Her", "She", "Hers", "He"), 0),
+                QuizQuestion("There ___ a supermarket near my house.", listOf("are", "is", "be", "am"), 1),
+                QuizQuestion("Choose the correct question: You like music.", listOf("Do you like music?", "Are you like music?", "Does you like music?", "Like you music?"), 0)
             QuizDifficulty.MEDIUM -> listOf(
                 QuizQuestion("She ___ to school every day.", listOf("go", "goes", "going", "gone"), 1),
                 QuizQuestion("Past form of «write»", listOf("writed", "written", "wrote", "writes"), 2),
@@ -323,8 +330,15 @@ private fun questionsFor(subject: QuizSubject, difficulty: QuizDifficulty): List
                 QuizQuestion("Meaning of « reluctant »", listOf("Unwilling", "Excited", "Certain", "Careless"), 0),
                 QuizQuestion("If I had known, I ___ you.", listOf("will tell", "would have told", "told", "would tell"), 1),
                 QuizQuestion("Choose the correct phrase.", listOf("Despite of the rain", "Despite the rain", "Although the rain", "In spite the rain"), 1),
-                QuizQuestion("The book is worth ___.", listOf("read", "to read", "reading", "to reading"), 2)
-            )
+                QuizQuestion("The book is worth ___.", listOf("read", "to read", "reading", "to reading"), 2),
+                QuizQuestion("This is the town ___ I grew up.", listOf("which", "where", "who", "whose"), 1),
+                QuizQuestion("The new task is ___ than the previous one.", listOf("difficult", "most difficult", "more difficult", "the more difficult"), 2),
+                QuizQuestion("I ___ this film twice.", listOf("saw", "have seen", "am seeing", "see"), 1),
+                QuizQuestion("He said that he ___ tired.", listOf("is", "has", "was", "will"), 2),
+                QuizQuestion("You ___ wear a seat belt; it is the law.", listOf("might", "must", "would", "could"), 1),
+                QuizQuestion("We ran ___ milk, so I went to the shop.", listOf("out of", "away", "over", "into"), 0),
+                QuizQuestion("The letters ___ every morning.", listOf("deliver", "are delivered", "delivered", "are delivering"), 1),
+                QuizQuestion("It was ___ cold that we stayed indoors.", listOf("such", "so", "too much", "enough"), 1)
             QuizDifficulty.HARD -> listOf(
                 QuizQuestion("If I ___ more time, I would travel.", listOf("have", "had", "will have", "has"), 1),
                 QuizQuestion("Choose the correct form: «The report ___ yesterday.»", listOf("finished", "was finished", "is finish", "has finish"), 1),
@@ -355,8 +369,15 @@ private fun questionsFor(subject: QuizSubject, difficulty: QuizDifficulty): List
                 QuizQuestion("Meaning of «ephemeral»", listOf("Lasting a very short time", "Extremely common", "Difficult to change", "Clearly expressed"), 0),
                 QuizQuestion("The committee demanded that he ___ present.", listOf("is", "was", "be", "being"), 2),
                 QuizQuestion("Synonym of « corroborate »", listOf("Confirm", "Contradict", "Conceal", "Complicate"), 0),
-                QuizQuestion("The policy aims to ___ the impact of rising costs.", listOf("exacerbate", "mitigate", "neglect", "provoke"), 1)
-            )
+                QuizQuestion("The policy aims to ___ the impact of rising costs.", listOf("exacerbate", "mitigate", "neglect", "provoke"), 1),
+                QuizQuestion("Not until the meeting ended ___ the decision.", listOf("they announced", "did they announce", "they had announce", "announced they"), 1),
+                QuizQuestion("If she had taken the earlier train, she ___ here by now.", listOf("would be", "will be", "would have been", "had been"), 0),
+                QuizQuestion("The director insisted that the figures ___ checked again.", listOf("are", "were", "be", "being"), 2),
+                QuizQuestion("Rarely ___ such a convincing explanation.", listOf("we hear", "do we hear", "we do hear", "hear we"), 1),
+                QuizQuestion("His account was dismissed because it lacked ___.", listOf("credibility", "credulous", "credible", "credibly"), 0),
+                QuizQuestion("The results are inconclusive; further research is ___.", listOf("warranted", "warranting", "warranty", "warrant"), 0),
+                QuizQuestion("She spoke as though she ___ the entire incident.", listOf("witnesses", "has witnessed", "had witnessed", "would witness"), 2),
+                QuizQuestion("The contract, ___ by both parties, takes effect today.", listOf("having signed", "signed", "signing", "to sign"), 1)
         }
     }
 
