@@ -809,7 +809,7 @@ private fun QuizResultScreen(
                 color = MaterialTheme.colorScheme.onPrimaryContainer, style = MaterialTheme.typography.labelLarge)
             Text(
                 when {
-                    correctAnswers == totalQuestions -> "🏅 Достижение: Без ошибок"
+                    totalQuestions > 0 && correctAnswers == totalQuestions -> "🏅 Достижение: Без ошибок"
                     bestStreak >= 10 -> "🔥 Достижение: Огненная серия"
                     elapsedSeconds in 1..60 && correctAnswers >= totalQuestions / 2 -> "⚡ Достижение: Молниеносный"
                     correctAnswers * 100 / totalQuestions.coerceAtLeast(1) >= 80 -> "🎓 Достижение: Знаток"
@@ -833,7 +833,7 @@ private fun QuizResultScreen(
             Spacer(Modifier.height(18.dp))
             Text(
                 when {
-                    correctAnswers == totalQuestions -> "Прекрасный результат! Продолжай развиваться — у тебя всё получается."
+                    totalQuestions > 0 && correctAnswers == totalQuestions -> "Прекрасный результат! Продолжай развиваться — у тебя всё получается."
                     correctAnswers * 2 >= totalQuestions -> "Хорошая работа! Каждый новый раунд помогает стать увереннее."
                     else -> "Не останавливайся: практика шаг за шагом приближает тебя к цели."
                 },
