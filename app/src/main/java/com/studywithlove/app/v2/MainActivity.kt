@@ -1,6 +1,8 @@
 package com.studywithlove.app.v2
 
 import android.os.Bundle
+import androidx.core.view.WindowCompat
+import androidx.compose.runtime.SideEffect
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -94,7 +96,15 @@ class MainActivity : ComponentActivity() {
             val context = LocalContext.current
             val settingsStore = remember(context) { SettingsStore(context) }
             val darkTheme by settingsStore.darkTheme.collectAsState(initial = true)
-            val scope = rememberCoroutineScope()
+            SideEffect {
+                val systemBarColor = if (darkTheme) android.graphics.Color.rgb(9, 11, 18) else android.graphics.Color.rgb(247, 246, 252)
+                window.statusBarColor = systemBarColor
+                window.navigationBarColor = systemBarColor
+                WindowCompat.getInsetsController(window, window.decorView).apply {
+                    isAppearanceLightStatusBars = !darkTheme
+                    isAppearanceLightNavigationBars = !darkTheme
+                }
+            }
             StudyWithLoveTheme(darkTheme = darkTheme) {
                 Surface(color = MaterialTheme.colorScheme.background) {
                     StudyWithLoveApp()
