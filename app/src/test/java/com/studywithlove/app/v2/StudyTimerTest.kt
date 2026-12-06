@@ -19,7 +19,7 @@ class StudyTimerTest {
 
     @Test
     fun returnsExpectedRemainingMinutesAndSeconds() {
-        assertEquals(1_500, remainingStudySeconds(deadlineMillis = 90_000L, nowMillis = 0L))
+        assertEquals(1_500, remainingStudySeconds(deadlineMillis = 1_500_000L, nowMillis = 0L))
         assertEquals(59, remainingStudySeconds(deadlineMillis = 60_000L, nowMillis = 1_001L))
     }
 }
