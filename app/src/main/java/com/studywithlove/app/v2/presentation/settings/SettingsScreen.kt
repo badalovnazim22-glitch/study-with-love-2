@@ -22,49 +22,140 @@ import androidx.compose.ui.unit.dp
 @Composable
 fun SettingsScreen(
     darkTheme: Boolean,
-    onDarkThemeChange: (Boolean) -> Unit
+    onDarkThemeChange: (Boolean) -> Unit,
+    studyReminders: Boolean,
+    onStudyRemindersChange: (Boolean) -> Unit,
+    hapticsEnabled: Boolean,
+    onHapticsChange: (Boolean) -> Unit,
+    soundEffectsEnabled: Boolean,
+    onSoundEffectsChange: (Boolean) -> Unit
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        Text("Настройки", style = MaterialTheme.typography.headlineMedium,
-            fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onBackground)
-        Card(
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(22.dp),
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth().padding(18.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text("Тёмная тема", style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface)
-                    Text("Premium Dark оформление приложения",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-                Switch(checked = darkTheme, onCheckedChange = onDarkThemeChange)
-            }
+        Text(
+            "Внешний вид",
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.Bold,
+            color = MaterialTheme.colorScheme.primary
+        )
+        SettingsCard {
+            SettingSwitch(
+                title = "Светлая тема",
+                subtitle = "Белое оформление с мягкими контрастами",
+                checked = !darkTheme,
+                onCheckedChange = { onDarkThemeChange(!it) }
+            )
+            SettingsDivider()
+            SettingSwitch(
+                title = "Тёмная тема Premium",
+                subtitle = "Глубокий тёмный фон и фиолетовые акценты",
+                checked = darkTheme,
+                onCheckedChange = { onDarkThemeChange(it) }
+            )
         }
-        Text("ПРИЛОЖЕНИЕ", color = MaterialTheme.colorScheme.primary,
-            style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
-        Card(
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(22.dp),
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
-        ) {
+
+        Text(
+            "ПРЕДПОЧТЕНИЯ",
+            color = MaterialTheme.colorScheme.primary,
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.Bold
+        )
+        SettingsCard {
+            SettingSwitch(
+                title = "Напоминания о занятиях",
+                subtitle = "Сохранить предпочтение для будущего расписания уведомлений",
+                checked = studyReminders,
+                onCheckedChange = onStudyRemindersChange
+            )
+            SettingsDivider()
+            SettingSwitch(
+                title = "Виброотклик",
+                subtitle = "Предпочтение вибрации при действиях",
+                checked = hapticsEnabled,
+                onCheckedChange = onHapticsChange
+            )
+            SettingsDivider()
+            SettingSwitch(
+                title = "Звуки интерфейса",
+                subtitle = "Предпочтение звуковых эффектов приложения",
+                checked = soundEffectsEnabled,
+                onCheckedChange = onSoundEffectsChange
+            )
+        }
+
+        Text(
+            "О ПРИЛОЖЕНИИ",
+            color = MaterialTheme.colorScheme.primary,
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.Bold
+        )
+        SettingsCard {
             Column(modifier = Modifier.padding(18.dp)) {
-                Text("Study with Love", style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
+                Text(
+                    "Study with Love",
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
                 Spacer(Modifier.height(6.dp))
-                Text("Версия 2.0.0 · Android 12 и новее",
+                Text(
+                    "Версия 6.0.0 · Android 12 и новее",
                     style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Spacer(Modifier.height(10.dp))
-                Text("Настройки будут расширяться по мере переноса функций.",
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    "Настройки сохраняются на устройстве.",
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
             }
         }
     }
+}
+
+@Composable
+private fun SettingsCard(content: @Composable () -> Unit) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(22.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+    ) {
+        Column(content = content)
+    }
+}
+
+@Composable
+private fun SettingSwitch(
+    title: String,
+    subtitle: String,
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 16.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
+            Text(
+                title,
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+            Spacer(Modifier.height(4.dp))
+            Text(
+                subtitle,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+        Switch(checked = checked, onCheckedChange = onCheckedChange)
+    }
+}
+
+@Composable
+private fun SettingsDivider() {
+    androidx.compose.material3.HorizontalDivider(
+        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.07f)
+    )
 }
