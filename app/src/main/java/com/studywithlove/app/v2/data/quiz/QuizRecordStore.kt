@@ -20,6 +20,8 @@ private val Context.quizProgressDataStore by preferencesDataStore(name = "quiz_p
 class QuizRecordStore(context: Context) {
     private val appContext = context.applicationContext
     private val totalExperienceKey = intPreferencesKey("total_experience")
+    private val mathExperienceKey = intPreferencesKey("math_experience")
+    private val englishExperienceKey = intPreferencesKey("english_experience")
 
     private val database = StudyDatabase.get(context)
     private val migrator = LegacyDataStoreMigrator(context.applicationContext, database)
@@ -46,6 +48,20 @@ class QuizRecordStore(context: Context) {
 
     val totalExperience: Flow<Int> = appContext.quizProgressDataStore.data.map { preferences ->
         preferences[totalExperienceKey] ?: 0
+    }
+
+    fun experienceForSubject(subject: String): Flow<Int> {
+        val key = if (subject.equals("MATH", ignoreCase = true)) mathExperienceKey else englishExperienceKey
+        return appContext.quizProgressDataStore.data.map { preferences -> preferences[key] ?: 0 }
+    }
+
+    suspend fun addExperience(subject: String, points: Int) {
+        if (points <= 0) return
+        val subjectKey = if (subject.equals("MATH", ignoreCase = true)) mathExperienceKey else englishExperienceKey
+        appContext.quizProgressDataStore.edit { preferences ->
+            preferences[totalExperienceKey] = ((preferences[totalExperienceKey] ?: 0) + points).coerceAtLeast(0)
+            preferences[subjectKey] = ((preferences[subjectKey] ?: 0) + points).coerceAtLeast(0)
+        }
     }
 
     suspend fun addExperience(points: Int) {
