@@ -68,28 +68,28 @@ private data class DifficultyOption(val level: QuizDifficulty, val title: String
 
 private fun questionExplanation(subject: QuizSubject, prompt: String, answer: String): String {
     if (subject == QuizSubject.MATH) {
-        Regex("""(-?\\d+)\\s*\\+\\s*(-?\\d+)""").find(prompt)?.let {
+        Regex("""(-?\d+)\s*\+\s*(-?\d+)""").find(prompt)?.let {
             return "Сложи два числа: ${it.groupValues[1]} + ${it.groupValues[2]} = $answer."
         }
-        Regex("""(-?\\d+)\\s*[−-]\\s*(-?\\d+)""").find(prompt)?.let {
+        Regex("""(-?\d+)\s*[−-]\s*(-?\d+)""").find(prompt)?.let {
             return "Вычти второе число из первого: ${it.groupValues[1]} − ${it.groupValues[2]} = $answer."
         }
-        Regex("""(-?\\d+)\\s*[×x]\\s*(-?\\d+)""").find(prompt)?.let {
+        Regex("""(-?\d+)\s*[×x]\s*(-?\d+)""").find(prompt)?.let {
             return "Умножь ${it.groupValues[1]} на ${it.groupValues[2]} — получится $answer."
         }
-        Regex("""(-?\\d+)\\s*[÷/]\\s*(-?\\d+)""").find(prompt)?.let {
+        Regex("""(-?\d+)\s*[÷/]\s*(-?\d+)""").find(prompt)?.let {
             return "Раздели ${it.groupValues[1]} на ${it.groupValues[2]}: результат $answer."
         }
-        Regex("""(\\d+)%\\s*от\\s*(\\d+)""").find(prompt)?.let {
+        Regex("""(\d+)%\s*от\s*(\d+)""").find(prompt)?.let {
             return "Чтобы найти процент, умножь ${it.groupValues[2]} на ${it.groupValues[1]} и раздели на 100. Получится $answer."
         }
-        Regex("""√(\\d+)""").find(prompt)?.let {
+        Regex("""√(\d+)""").find(prompt)?.let {
             return "Квадратный корень — число, которое при умножении само на себя даёт ${it.groupValues[1]}. Здесь это $answer."
         }
-        Regex("""(\\d+)²""").find(prompt)?.let {
+        Regex("""(\d+)²""").find(prompt)?.let {
             return "Квадрат числа — это число, умноженное само на себя: ${it.groupValues[1]} × ${it.groupValues[1]} = $answer."
         }
-        Regex("""(\\d+)³""").find(prompt)?.let {
+        Regex("""(\d+)³""").find(prompt)?.let {
             return "Куб числа — это число, умноженное само на себя три раза. Результат: $answer."
         }
         if (prompt.contains("2⁵ × 2²")) {
