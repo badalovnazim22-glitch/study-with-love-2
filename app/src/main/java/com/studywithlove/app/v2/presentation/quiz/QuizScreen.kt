@@ -526,6 +526,7 @@ fun QuizScreen(onResultScreenChange: (Boolean) -> Unit = {}, onModePickerScreenC
                 historySaved = true
                 val duration = if (timedMode) elapsedSeconds else ((System.currentTimeMillis() - roundStartedAt) / 1000L).toInt().coerceAtLeast(0)
                 dashboardViewModel.saveQuizHistory(QuizHistoryEntity(subject = subject.name, mode = mode.name, difficulty = difficulty.name, score = score, totalQuestions = answeredQuestions, correctAnswers = correctAnswers, wrongAnswers = mistakes, accuracy = if (answeredQuestions == 0) 0 else correctAnswers * 100 / answeredQuestions, elapsedSeconds = duration, completedAtEpochMillis = System.currentTimeMillis()))
+                dashboardViewModel.addQuizExperience(subject.name, score)
             }
         }
     }
@@ -623,7 +624,6 @@ fun QuizScreen(onResultScreenChange: (Boolean) -> Unit = {}, onModePickerScreenC
             elapsedSeconds = elapsedSeconds,
             totalExperience = subjectExperience,
             onReplay = {
-                dashboardViewModel.addQuizExperience(subject.name, score)
                 if (reviewMode) {
                     val saved = if (subject == QuizSubject.MATH) mathMistakes else englishMistakes
                     if (saved.isEmpty()) {
@@ -648,7 +648,6 @@ fun QuizScreen(onResultScreenChange: (Boolean) -> Unit = {}, onModePickerScreenC
                 }
             },
             onBack = {
-                dashboardViewModel.addQuizExperience(subject.name, score)
                 quizStarted = false
                 finished = false
                 reviewMode = false
