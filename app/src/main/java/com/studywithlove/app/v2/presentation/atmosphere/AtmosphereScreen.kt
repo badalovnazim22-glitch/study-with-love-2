@@ -42,6 +42,8 @@ import androidx.compose.ui.unit.dp
 import kotlin.math.PI
 import kotlin.math.sin
 import kotlin.random.Random
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 private data class AmbientPreset(val title: String, val subtitle: String, val icon: ImageVector, val filter: Float)
 
@@ -50,6 +52,30 @@ private val presets = listOf(
     AmbientPreset("Дождь", "Спокойный рассеянный шум", Icons.Rounded.Cloud, 0.34f),
     AmbientPreset("Глубокий шум", "Низкий, приглушённый фон", Icons.Rounded.Waves, 0.04f)
 )
+
+/**
+ * Builds a short loop buffer away from the UI thread.
+ * The generated buffer is small and reused by AudioTrack in static looping mode.
+ */
+private fun createAmbientSamples(presetIndex: Int, sampleRate: Int): ShortArray {
+    val samples = ShortArray(sampleRate * 3)
+    val random = Random(presetIndex + 37)
+    var filtered = 0.0
+    val filter = presets[presetIndex].filter.toDouble()
+
+    for (i in samples.indices) {
+        val white = random.nextDouble(-1.0, 1.0)
+        filtered += (white - filtered) * filter
+        val shaped = when (presetIndex) {
+            0 -> filtered * 0.65 + white * 0.12
+            1 -> filtered * 1.25 + sin(2.0 * PI * 0.7 * i / sampleRate) * 0.12
+            else -> filtered * 1.8
+        }
+        val fade = minOf(1.0, i / 300.0, (samples.size - i) / 300.0)
+        samples[i] = (shaped * fade * 10500.0).toInt().coerceIn(-15000, 15000).toShort()
+    }
+    return samples
+}
 
 @Composable
 fun AtmosphereScreen() {
@@ -78,20 +104,8 @@ fun AtmosphereScreen() {
         track = null
         if (playing) {
             val sampleRate = 22050
-            val samples = ShortArray(sampleRate * 3)
-            val random = Random(selectedPreset + 37)
-            var filtered = 0.0
-            val filter = presets[selectedPreset].filter.toDouble()
-            for (i in samples.indices) {
-                val white = random.nextDouble(-1.0, 1.0)
-                filtered += (white - filtered) * filter
-                val shaped = when (selectedPreset) {
-                    0 -> filtered * 0.65 + white * 0.12
-                    1 -> filtered * 1.25 + sin(2.0 * PI * 0.7 * i / sampleRate) * 0.12
-                    else -> filtered * 1.8
-                }
-                val fade = minOf(1.0, i / 300.0, (samples.size - i) / 300.0)
-                samples[i] = (shaped * fade * 10500.0).toInt().coerceIn(-15000, 15000).toShort()
+            val samples = withContext(Dispatchers.Default) {
+                createAmbientSamples(selectedPreset, sampleRate)
             }
             val audio = runCatching {
                 AudioTrack.Builder()
