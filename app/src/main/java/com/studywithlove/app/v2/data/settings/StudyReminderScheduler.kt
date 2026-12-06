@@ -68,14 +68,17 @@ object StudyReminderScheduler {
 
 class StudyReminderReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent?) {
-        StudyReminderScheduler.showNotification(context)
         val pending = context.getSharedPreferences("app_settings_cache", Context.MODE_PRIVATE)
-        if (pending.getBoolean("enabled", false)) {
-            StudyReminderScheduler.schedule(
-                context,
-                pending.getInt("hour", 18),
-                pending.getInt("minute", 0)
-            )
+        if (!pending.getBoolean("enabled", false)) return
+
+        val hour = pending.getInt("hour", 18)
+        val minute = pending.getInt("minute", 0)
+        if (intent?.action == Intent.ACTION_BOOT_COMPLETED) {
+            StudyReminderScheduler.schedule(context, hour, minute)
+            return
         }
+
+        StudyReminderScheduler.showNotification(context)
+        StudyReminderScheduler.schedule(context, hour, minute)
     }
 }
