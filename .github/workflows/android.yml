@@ -95,6 +95,33 @@ jobs:
         run: |
           keytool -list -v -keystore "$ANDROID_KEYSTORE_PATH" -storepass "$ANDROID_KEYSTORE_PASSWORD" -alias "$ANDROID_KEY_ALIAS" | grep -m1 'SHA1:'
 
+      - name: Assign a new version for every published build
+        if: ${{ github.event_name != 'pull_request' && env.ANDROID_KEYSTORE_BASE64 != '' && env.ANDROID_KEYSTORE_PASSWORD != '' && env.ANDROID_KEY_ALIAS != '' && env.ANDROID_KEY_PASSWORD != '' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          BASE_CODE=$(grep -oP 'versionCode = \\K[0-9]+' app/build.gradle.kts)
+          BASE_NAME=$(grep -oP 'versionName = "\\K[^"]+' app/build.gradle.kts)
+          LATEST_BODY=$(gh api repos/${GITHUB_REPOSITORY}/releases/tags/latest --jq .body 2>/dev/null || true)
+          LATEST_CODE=$(printf '%s\\n' "$LATEST_BODY" | grep -oP 'versionCode=\\K[0-9]+' | head -n1 || true)
+          LATEST_NAME=$(printf '%s\\n' "$LATEST_BODY" | grep -oP 'versionName=\\K[^[:space:]]+' | head -n1 || true)
+          NEXT_CODE=$BASE_CODE
+          NEXT_NAME=$BASE_NAME
+          if [[ -n "$LATEST_CODE" ]]; then
+            if (( LATEST_CODE >= BASE_CODE )); then
+              NEXT_CODE=$((LATEST_CODE + 1))
+              VERSION_PARTS=(${LATEST_NAME//./ })
+              if (( ${#VERSION_PARTS[@]} >= 3 )) && [[ "${VERSION_PARTS[2]}" =~ ^[0-9]+$ ]]; then
+                NEXT_NAME="${VERSION_PARTS[0]}.${VERSION_PARTS[1]}.$((VERSION_PARTS[2] + 1))"
+              else
+                NEXT_NAME="$BASE_NAME"
+              fi
+            fi
+          fi
+          sed -i -E "s/versionCode = [0-9]+/versionCode = $NEXT_CODE/" app/build.gradle.kts
+          sed -i -E "s/versionName = \"[^\"]+\"/versionName = \"$NEXT_NAME\"/" app/build.gradle.kts
+          echo "Building in-app update version $NEXT_NAME (versionCode $NEXT_CODE)."
       - name: Run checks and build APKs in one Gradle invocation
         shell: bash
         run: |
