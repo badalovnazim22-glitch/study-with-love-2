@@ -929,6 +929,19 @@ private fun QuizResultScreen(
                 color = MaterialTheme.colorScheme.onPrimaryContainer,
                 style = MaterialTheme.typography.bodySmall
             )
+            Text(
+                when (mode) {
+                    QuizMode.DAILY -> "Прогресс дня: ${totalQuestions.coerceAtMost(10)} / 10 вопросов"
+                    QuizMode.SPEED -> "Отвечено за 60 секунд: $totalQuestions вопросов"
+                    QuizMode.SURVIVAL -> "Пройдено вопросов: $totalQuestions · Ошибки: ${mistakes.coerceAtMost(3)} / 3"
+                    QuizMode.MARATHON -> if (totalQuestions >= 20) "Дистанция пройдена: 20 / 20" else "Пройдено: $totalQuestions / 20 вопросов"
+                    QuizMode.CLASSIC -> "Пройдено вопросов: $totalQuestions"
+                    QuizMode.REVIEW -> "Разобрано ошибок: $totalQuestions"
+                },
+                color = MaterialTheme.colorScheme.onPrimaryContainer,
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.SemiBold
+            )
             Spacer(Modifier.height(10.dp))
             Text("Точность: " + ((correctAnswers * 100) / totalQuestions.coerceAtLeast(1)) + "%  ·  Ошибок: " + mistakes,
                 color = MaterialTheme.colorScheme.onPrimaryContainer, style = MaterialTheme.typography.bodyMedium)
