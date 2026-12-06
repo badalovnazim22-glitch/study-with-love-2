@@ -77,13 +77,13 @@ fun SettingsScreen(
             ) { Icon(Icons.Rounded.ArrowBack, contentDescription = "Назад") }
             Text(
                 text = if (selectedCategory == null) "Настройки" else categories.first { it.first == selectedCategory }.second,
-                style = MaterialTheme.typography.titleLarge,
+                style = MaterialTheme.typography.headlineSmall,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onBackground
             )
         }
         if (selectedCategory == null) {
-            Text("ПЕРСОНАЛИЗАЦИЯ", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp)
+            Text("ПЕРСОНАЛИЗАЦИЯ", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp)
             categories.forEach { (key, title, subtitle) ->
                 val icon: @Composable () -> Unit = {
                     when (key) {
@@ -106,8 +106,8 @@ fun SettingsScreen(
                 }
                 "study" -> SettingsGroup {
                     Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
-                        Text("Длительность занятия", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
-                        Text("Время для нового учебного таймера", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text("Длительность занятия", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                        Text("Время для нового учебного таймера", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
                             listOf(15, 25, 45).forEach { minutes ->
                                 FilterChip(selected = defaultSessionMinutes == minutes, onClick = { onDefaultSessionMinutesChange(minutes) }, label = { Text("$minutes мин") })
@@ -193,7 +193,7 @@ private fun UpdateSettingsCard(info: UpdateDownloadInfo?, onCheckUpdates: () -> 
     Card(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(20.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)) {
         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(11.dp)) {
             Text("Обновление приложения", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-            Text("Установлена версия \${BuildConfig.VERSION_NAME}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text("Установлена версия ${BuildConfig.VERSION_NAME}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             when {
                 info?.isDownloading == true -> {
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
