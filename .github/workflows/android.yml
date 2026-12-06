@@ -55,16 +55,6 @@ jobs:
       - name: Install Android platform
         run: sdkmanager "platforms;android-36" "build-tools;36.0.0"
 
-      - name: Run tests, Android Lint, and build debug APK
-        run: gradle :app:testDebugUnitTest :app:lintDebug :app:assembleDebug
-
-      - name: Upload debug APK for UI verification
-        uses: actions/upload-artifact@v5
-        with:
-          name: Study-with-Love-2-ui-check
-          path: app/build/outputs/apk/debug/app-debug.apk
-          if-no-files-found: error
-
       - name: Prepare independent app signing key
         if: ${{ env.ANDROID_KEYSTORE_BASE64 != '' && env.ANDROID_KEYSTORE_PASSWORD != '' && env.ANDROID_KEY_ALIAS != '' && env.ANDROID_KEY_PASSWORD != '' }}
         shell: bash
@@ -76,16 +66,27 @@ jobs:
         if: ${{ env.ANDROID_KEYSTORE_BASE64 == '' || env.ANDROID_KEYSTORE_PASSWORD == '' || env.ANDROID_KEY_ALIAS == '' || env.ANDROID_KEY_PASSWORD == '' }}
         run: echo "::warning::Debug APK and checks will finish, but the signed release APK is skipped until all four NEW Study with Love 2 signing secrets are configured. Do not use the Study with Love 3 key."
 
-
       - name: Verify independent signing certificate
         if: ${{ env.ANDROID_KEYSTORE_BASE64 != '' && env.ANDROID_KEYSTORE_PASSWORD != '' && env.ANDROID_KEY_ALIAS != '' && env.ANDROID_KEY_PASSWORD != '' }}
         shell: bash
         run: |
           keytool -list -v -keystore "$ANDROID_KEYSTORE_PATH" -storepass "$ANDROID_KEYSTORE_PASSWORD" -alias "$ANDROID_KEY_ALIAS" | grep -m1 'SHA1:'
 
-      - name: Build signed release APK
-        if: ${{ env.ANDROID_KEYSTORE_BASE64 != '' && env.ANDROID_KEYSTORE_PASSWORD != '' && env.ANDROID_KEY_ALIAS != '' && env.ANDROID_KEY_PASSWORD != '' }}
-        run: gradle :app:assembleRelease
+      - name: Run checks and build APKs in one Gradle invocation
+        shell: bash
+        run: |
+          TASKS=":app:testDebugUnitTest :app:lintDebug :app:assembleDebug"
+          if [[ -n "$ANDROID_KEYSTORE_BASE64" && -n "$ANDROID_KEYSTORE_PASSWORD" && -n "$ANDROID_KEY_ALIAS" && -n "$ANDROID_KEY_PASSWORD" ]]; then
+            TASKS="$TASKS :app:assembleRelease"
+          fi
+          gradle $TASKS
+
+      - name: Upload debug APK for UI verification
+        uses: actions/upload-artifact@v5
+        with:
+          name: Study-with-Love-2-ui-check
+          path: app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
 
       - name: Upload signed release APK
         if: ${{ env.ANDROID_KEYSTORE_BASE64 != '' && env.ANDROID_KEYSTORE_PASSWORD != '' && env.ANDROID_KEY_ALIAS != '' && env.ANDROID_KEY_PASSWORD != '' }}
