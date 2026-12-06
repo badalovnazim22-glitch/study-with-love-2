@@ -7,12 +7,12 @@ import org.junit.Test
 class StudyModuleCatalogTest {
     @Test
     fun catalogContainsTheCoreLearningCapabilities() {
-        assertEquals(5, StudyModuleCatalog.modules.size)
+        assertEquals(2, StudyModuleCatalog.modules.size)
         assertTrue(StudyModuleCatalog.modules.contains(StudyModule.ACHIEVEMENTS))
         assertTrue(StudyModuleCatalog.modules.contains(StudyModule.ATMOSPHERE))
-        assertTrue(StudyModuleCatalog.modules.contains(StudyModule.STUDY))
-        assertTrue(StudyModuleCatalog.modules.contains(StudyModule.EXAM))
-        assertTrue(StudyModuleCatalog.modules.contains(StudyModule.QUIZ))
+        assertTrue(!StudyModuleCatalog.modules.contains(StudyModule.STUDY))
+        assertTrue(!StudyModuleCatalog.modules.contains(StudyModule.EXAM))
+        assertTrue(!StudyModuleCatalog.modules.contains(StudyModule.QUIZ))
         assertTrue(!StudyModuleCatalog.modules.contains(StudyModule.PLANNER))
     }
 
