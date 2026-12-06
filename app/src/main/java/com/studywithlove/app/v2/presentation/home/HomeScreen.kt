@@ -126,6 +126,15 @@ fun HomeScreen(
             style = MaterialTheme.typography.bodySmall
         )
         Spacer(Modifier.height(18.dp))
+        AnimatedVisibility(
+            visible = true,
+            enter = fadeIn(tween(420)) + slideInVertically(
+                initialOffsetY = { it / 5 },
+                animationSpec = tween(420)
+            )
+        ) {
+            ProgressHeroCard(completedSessions, onTimerClick)
+        }
         Spacer(Modifier.height(14.dp))
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -188,6 +197,42 @@ fun HomeScreen(
             Spacer(Modifier.height(11.dp))
         }
         Spacer(Modifier.height(12.dp))
+    }
+}
+
+@Composable
+private fun ProgressHeroCard(completedSessions: Int, onTimerClick: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    Card(
+        modifier = Modifier.fillMaxWidth().heightIn(min = 176.dp),
+        shape = RoundedCornerShape(24.dp),
+        colors = CardDefaults.cardColors(containerColor = colors.primaryContainer),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
+    ) {
+        Box(modifier = Modifier.fillMaxWidth().heightIn(min = 176.dp).padding(horizontal = 18.dp, vertical = 16.dp)) {
+            Column(Modifier.fillMaxWidth(0.72f).align(Alignment.CenterStart), verticalArrangement = Arrangement.Center) {
+                Text("ТВОЙ ПРОГРЕСС", color = colors.primary, style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.ExtraBold, letterSpacing = 1.5.sp)
+                Spacer(Modifier.height(12.dp))
+                Text("Учебные сессии", color = colors.onPrimaryContainer,
+                    style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                Spacer(Modifier.height(9.dp))
+                Text("Завершено занятий: $completedSessions", color = colors.onPrimaryContainer.copy(alpha = 0.78f),
+                    style = MaterialTheme.typography.bodySmall)
+                Spacer(Modifier.height(14.dp))
+                Row(modifier = Modifier.clickable(onClick = onTimerClick), verticalAlignment = Alignment.CenterVertically) {
+                    Text("Открыть таймер", color = colors.primary, style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold)
+                    Spacer(Modifier.width(9.dp))
+                    Icon(Icons.Rounded.ArrowForward, contentDescription = null, tint = colors.primary, modifier = Modifier.size(18.dp))
+                }
+            }
+            Surface(modifier = Modifier.align(Alignment.CenterEnd).size(76.dp), shape = CircleShape,
+                color = colors.primary.copy(alpha = 0.12f)) {
+                Icon(Icons.Rounded.Timer, contentDescription = null, tint = colors.primary,
+                    modifier = Modifier.padding(20.dp).size(36.dp))
+            }
+        }
     }
 }
 
