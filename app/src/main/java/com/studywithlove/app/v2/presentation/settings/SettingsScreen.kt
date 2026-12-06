@@ -44,6 +44,7 @@ import androidx.compose.ui.unit.sp
 
 @Composable
 fun SettingsScreen(
+    onBack: () -> Unit,
     darkTheme: Boolean,
     onDarkThemeChange: (Boolean) -> Unit,
     studyReminders: Boolean,
@@ -71,6 +72,22 @@ fun SettingsScreen(
         modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            androidx.compose.material3.IconButton(
+                onClick = { if (selectedCategory == null) onBack() else selectedCategory = null }
+            ) {
+                Icon(Icons.Rounded.ArrowBack, contentDescription = "Назад")
+            }
+            Text(
+                text = if (selectedCategory == null) "Настройки" else categories.first { it.first == selectedCategory }.second,
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onBackground
+            )
+        }
         if (selectedCategory == null) {
             Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
                 Text("НАСТРОЙКИ", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp)
@@ -94,11 +111,6 @@ fun SettingsScreen(
             }
         } else {
             val selected = categories.first { it.first == selectedCategory }
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                androidx.compose.material3.IconButton(onClick = { selectedCategory = null }) {
-                    Icon(Icons.Rounded.ArrowBack, contentDescription = "Назад")
-                }
-            }
             when (selectedCategory) {
                 "appearance" -> SettingsCategory(
                     icon = { Icon(Icons.Rounded.Palette, contentDescription = null) },
@@ -225,40 +237,6 @@ private fun SettingsCategory(
     content: @Composable ColumnScope.() -> Unit
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            androidx.compose.material3.Surface(
-                shape = RoundedCornerShape(13.dp),
-                color = MaterialTheme.colorScheme.primary.copy(alpha = 0.11f)
-            ) {
-                androidx.compose.foundation.layout.Box(
-                    modifier = Modifier.padding(10.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    androidx.compose.runtime.CompositionLocalProvider(
-                        androidx.compose.material3.LocalContentColor provides MaterialTheme.colorScheme.primary
-                    ) { icon() }
-                }
-            }
-            Column(
-                modifier = Modifier.weight(1f).padding(start = 12.dp),
-                verticalArrangement = Arrangement.spacedBy(2.dp)
-            ) {
-                Text(
-                    title,
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onBackground
-                )
-                Text(
-                    subtitle,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-        }
         Card(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(18.dp),
