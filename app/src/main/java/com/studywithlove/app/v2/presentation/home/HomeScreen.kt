@@ -218,6 +218,18 @@ private fun QuickAccessTile(
             modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 14.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
+            Surface(
+                shape = RoundedCornerShape(16.dp),
+                color = tint.copy(alpha = 0.12f)
+            ) {
+                Icon(
+                    icon,
+                    contentDescription = null,
+                    tint = tint,
+                    modifier = Modifier.padding(11.dp).size(27.dp)
+                )
+            }
+            Spacer(Modifier.width(12.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     module.title,
@@ -230,18 +242,6 @@ private fun QuickAccessTile(
                     module.shortDescription,
                     color = colors.onSurfaceVariant,
                     style = MaterialTheme.typography.labelSmall
-                )
-            }
-            Spacer(Modifier.width(8.dp))
-            Surface(
-                shape = RoundedCornerShape(16.dp),
-                color = tint.copy(alpha = 0.12f)
-            ) {
-                Icon(
-                    icon,
-                    contentDescription = null,
-                    tint = tint,
-                    modifier = Modifier.padding(11.dp).size(27.dp)
                 )
             }
         }
