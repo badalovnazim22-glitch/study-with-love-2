@@ -51,7 +51,7 @@ import com.studywithlove.app.v2.ui.theme.TextSecondary
 import com.studywithlove.app.v2.ui.theme.Violet
 
 @Composable
-fun HomeScreen(onModuleClick: (StudyModule) -> Unit = {}) {
+fun HomeScreen(onModuleClick: (StudyModule) -> Unit = {}, completedSessions: Int = 0) {
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -132,7 +132,7 @@ fun HomeScreen(onModuleClick: (StudyModule) -> Unit = {}) {
         Spacer(Modifier.height(12.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             MetricCard("0", "дней серии", Modifier.weight(1f))
-            MetricCard("0", "занятий", Modifier.weight(1f))
+            MetricCard(completedSessions.toString(), "занятий", Modifier.weight(1f))
             MetricCard("0", "достижений", Modifier.weight(1f))
         }
         Spacer(Modifier.height(24.dp))
