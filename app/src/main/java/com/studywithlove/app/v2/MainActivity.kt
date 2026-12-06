@@ -17,6 +17,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.draw.scale
@@ -107,8 +109,8 @@ class MainActivity : ComponentActivity() {
             val darkTheme by settingsStore.darkTheme.collectAsState(initial = true)
             SideEffect {
                 val systemBarColor = if (darkTheme) android.graphics.Color.rgb(9, 11, 18) else android.graphics.Color.rgb(247, 246, 252)
-                window.statusBarColor = systemBarColor
-                window.navigationBarColor = systemBarColor
+                window.statusBarColor = android.graphics.Color.TRANSPARENT
+                window.navigationBarColor = android.graphics.Color.TRANSPARENT
                 WindowCompat.getInsetsController(window, window.decorView).apply {
                     isAppearanceLightStatusBars = !darkTheme
                     isAppearanceLightNavigationBars = !darkTheme
@@ -150,14 +152,14 @@ private fun StudyWithLoveApp() {
         else -> "home"
     }
 
-    BackHandler(enabled = settingsOpen || selectedModule != null) {
+    BackHandler(enabled = settingsOpen || selectedModuleName != null) {
         if (settingsOpen) settingsOpen = false else selectedModuleName = null
     }
 
     Box(modifier = Modifier.fillMaxSize()) {
         AnimatedContent(
             targetState = destinationKey,
-            modifier = Modifier.fillMaxSize().padding(bottom = 78.dp),
+            modifier = Modifier.fillMaxSize().statusBarsPadding().imePadding().padding(bottom = 78.dp),
             transitionSpec = {
                 (fadeIn(animationSpec = tween(190)) +
                     slideInVertically(
@@ -183,14 +185,10 @@ private fun StudyWithLoveApp() {
                     val reminderHour by settingsStore.reminderHour.collectAsState(initial = 18)
                     val reminderMinute by settingsStore.reminderMinute.collectAsState(initial = 0)
                     val notificationPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-                        val reminderCache = context.getSharedPreferences("app_settings_cache", android.content.Context.MODE_PRIVATE)
                         if (granted) {
-                            reminderCache.edit().putBoolean("enabled", true).putInt("hour", reminderHour).putInt("minute", reminderMinute).apply()
-                            StudyReminderScheduler.schedule(context, reminderHour, reminderMinute)
+                            if (remindersEnabled) StudyReminderScheduler.schedule(context, reminderHour, reminderMinute)
                         } else {
-                            // Keep the toggle and persisted setting in sync when permission is denied.
                             coroutineScope.launch { settingsStore.setStudyReminders(false) }
-                            reminderCache.edit().putBoolean("enabled", false).apply()
                             StudyReminderScheduler.cancel(context)
                         }
                     }
@@ -209,7 +207,6 @@ private fun StudyWithLoveApp() {
                         onReminderTimeClick = {
                             TimePickerDialog(context, { _, hour, minute ->
                                 coroutineScope.launch { settingsStore.setReminderTime(hour, minute) }
-                                context.getSharedPreferences("app_settings_cache", android.content.Context.MODE_PRIVATE).edit().putInt("hour", hour).putInt("minute", minute).apply()
                                 if (remindersEnabled) StudyReminderScheduler.schedule(context, hour, minute)
                             }, reminderHour, reminderMinute, true).show()
                         },
@@ -217,7 +214,6 @@ private fun StudyWithLoveApp() {
                             if (hapticsEnabled) view.performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK)
                             if (soundEffectsEnabled) audioManager.playSoundEffect(AudioManager.FX_KEY_CLICK)
                             coroutineScope.launch { settingsStore.setStudyReminders(enabled) }
-                            context.getSharedPreferences("app_settings_cache", android.content.Context.MODE_PRIVATE).edit().putBoolean("enabled", enabled).putInt("hour", reminderHour).putInt("minute", reminderMinute).apply()
                             if (enabled) {
                                 if (Build.VERSION.SDK_INT >= 33 && ContextCompat.checkSelfPermission(context, android.Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
                                     notificationPermission.launch(android.Manifest.permission.POST_NOTIFICATIONS)
@@ -314,6 +310,7 @@ private fun CompactBottomBar(
             .widthIn(max = 390.dp)
             .fillMaxWidth()
             .navigationBarsPadding()
+            .imePadding()
             .padding(horizontal = 12.dp)
             .padding(top = 8.dp, bottom = 16.dp)
             .height(64.dp),
