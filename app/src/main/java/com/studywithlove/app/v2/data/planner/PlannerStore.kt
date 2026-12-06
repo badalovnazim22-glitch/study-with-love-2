@@ -48,7 +48,7 @@ class PlannerStore(private val context: Context) {
         }
     }
 
-    suspend fun deleteTask(id: Long) {
+    suspend fun clearCompleted() {\n        context.plannerDataStore.edit { preferences ->\n            preferences[TASKS_KEY] = encode(decode(preferences[TASKS_KEY].orEmpty()).filterNot { it.isCompleted })\n        }\n    }\n\n    suspend fun deleteTask(id: Long) {
         context.plannerDataStore.edit { preferences ->
             preferences[TASKS_KEY] = encode(decode(preferences[TASKS_KEY].orEmpty()).filterNot { it.id == id })
         }
