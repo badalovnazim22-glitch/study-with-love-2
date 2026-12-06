@@ -1,47 +1,48 @@
 package com.studywithlove.app.v2.data.quiz
 
 import android.content.Context
-import androidx.datastore.core.DataStore
-import androidx.datastore.preferences.core.Preferences
-import androidx.datastore.preferences.core.edit
-import androidx.datastore.preferences.core.intPreferencesKey
-import androidx.datastore.preferences.preferencesDataStore
+import androidx.room.withTransaction
+import com.studywithlove.app.v2.data.database.LegacyDataStoreMigrator
+import com.studywithlove.app.v2.data.database.QuizRecordEntity
+import com.studywithlove.app.v2.data.database.StudyDatabase
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
-import java.io.IOException
 
-private val Context.quizRecordsDataStore: DataStore<Preferences> by preferencesDataStore(name = "quiz_records")
+class QuizRecordStore(context: Context) {
+    private val database = StudyDatabase.get(context)
+    private val migrator = LegacyDataStoreMigrator(context.applicationContext, database)
 
-class QuizRecordStore(private val context: Context) {
-    val bestOverallScore: Flow<Int> = context.quizRecordsDataStore.data
-        .catch { error ->
-            if (error is IOException) emit(androidx.datastore.preferences.core.emptyPreferences())
-            else throw error
-        }
-        .map { preferences ->
-            preferences.asMap()
-                .filterKeys { it.name.startsWith("best_") }
-                .values
-                .filterIsInstance<Int>()
-                .maxOrNull() ?: 0
-        }
+    val bestOverallScore: Flow<Int> = flow {
+        migrator.migrateIfNeeded()
+        emitAll(database.quizRecordDao().observeRecords().map { records ->
+            records.maxOfOrNull { it.bestScore } ?: 0
+        })
+    }
 
     fun bestScore(subject: String, difficulty: String): Flow<Int> {
-        val key = intPreferencesKey("best_${subject.lowercase()}_${difficulty.lowercase()}")
-        return context.quizRecordsDataStore.data
-            .catch { error ->
-                if (error is IOException) emit(androidx.datastore.preferences.core.emptyPreferences())
-                else throw error
-            }
-            .map { preferences -> preferences[key] ?: 0 }
+        val normalizedSubject = subject.lowercase()
+        val normalizedDifficulty = difficulty.lowercase()
+        val key = "best_${normalizedSubject}_${normalizedDifficulty}"
+        return flow {
+            migrator.migrateIfNeeded()
+            emitAll(database.quizRecordDao().observeBestScore(key).map { it ?: 0 })
+        }
     }
 
     suspend fun saveBestScore(subject: String, difficulty: String, score: Int) {
-        val key = intPreferencesKey("best_${subject.lowercase()}_${difficulty.lowercase()}")
-        context.quizRecordsDataStore.edit { preferences ->
-            val current = preferences[key] ?: 0
-            if (score > current) preferences[key] = score
+        migrator.migrateIfNeeded()
+        val normalizedSubject = subject.uppercase()
+        val normalizedDifficulty = difficulty.uppercase()
+        val key = "best_${normalizedSubject.lowercase()}_${normalizedDifficulty.lowercase()}"
+        database.withTransaction {
+            val current = database.quizRecordDao().getRecord(key)
+            if (score > (current?.bestScore ?: 0)) {
+                database.quizRecordDao().saveRecord(
+                    QuizRecordEntity(key, normalizedSubject, normalizedDifficulty, score.coerceAtLeast(0))
+                )
+            }
         }
     }
 }
