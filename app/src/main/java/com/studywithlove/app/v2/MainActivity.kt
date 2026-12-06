@@ -159,7 +159,7 @@ private fun StudyWithLoveApp() {
     Box(modifier = Modifier.fillMaxSize()) {
         AnimatedContent(
             targetState = destinationKey,
-            modifier = Modifier.fillMaxSize().statusBarsPadding().imePadding().padding(bottom = 78.dp),
+            modifier = Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().imePadding().padding(bottom = 78.dp),
             transitionSpec = {
                 (fadeIn(animationSpec = tween(190)) +
                     slideInVertically(
