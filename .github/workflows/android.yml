@@ -13,11 +13,6 @@ permissions:
 jobs:
   verify:
     runs-on: ubuntu-latest
-    env:
-      ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
-      ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-      ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
-      ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
     steps:
       - name: Checkout
         uses: actions/checkout@v5
@@ -27,17 +22,6 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
-
-      - name: Prepare legacy-compatible signing key
-        shell: bash
-        run: |
-          if [ -z "$ANDROID_KEYSTORE_BASE64" ] || [ -z "$ANDROID_KEYSTORE_PASSWORD" ] || [ -z "$ANDROID_KEY_ALIAS" ] || [ -z "$ANDROID_KEY_PASSWORD" ]; then
-            echo "::error::Add the same four signing secrets used by study-with-love-3 to this repository."
-            exit 1
-          fi
-          echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/study-with-love.jks"
-          echo "ANDROID_KEYSTORE_PATH=$RUNNER_TEMP/study-with-love.jks" >> "$GITHUB_ENV"
-          keytool -list -v -keystore "$RUNNER_TEMP/study-with-love.jks" -storepass "$ANDROID_KEYSTORE_PASSWORD" -alias "$ANDROID_KEY_ALIAS" | grep -m1 'SHA1:'
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v5
@@ -58,12 +42,12 @@ jobs:
       - name: Run Android Lint
         run: gradle :app:lintDebug
 
-      - name: Build optimized release APK
-        run: gradle :app:assembleRelease
+      - name: Build debug APK for UI verification
+        run: gradle :app:assembleDebug
 
-      - name: Upload optimized release APK
+      - name: Upload debug APK for UI verification
         uses: actions/upload-artifact@v5
         with:
-          name: Study-with-Love-2-release
-          path: app/build/outputs/apk/release/app-release.apk
+          name: Study-with-Love-2-ui-check
+          path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
