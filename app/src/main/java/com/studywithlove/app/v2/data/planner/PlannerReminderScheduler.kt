@@ -17,8 +17,9 @@ import com.studywithlove.app.v2.R
 import java.time.Instant
 import java.time.ZoneId
 
+private const val PLANNER_CHANNEL_ID = "planner_due_dates"
+
 object PlannerReminderScheduler {
-    private const val CHANNEL_ID = "planner_due_dates"
 
     fun schedule(context: Context, taskId: Long, title: String, dueAtEpochMillis: Long?) {
         cancel(context, taskId)
@@ -55,7 +56,7 @@ class PlannerReminderReceiver : BroadcastReceiver() {
         val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         if (Build.VERSION.SDK_INT >= 26) {
             manager.createNotificationChannel(
-                NotificationChannel(CHANNEL_ID, "Сроки уроков", NotificationManager.IMPORTANCE_DEFAULT)
+                NotificationChannel(PLANNER_CHANNEL_ID, "Сроки уроков", NotificationManager.IMPORTANCE_DEFAULT)
             )
         }
         val taskId = intent?.getLongExtra("task_id", 0L) ?: 0L
@@ -64,7 +65,7 @@ class PlannerReminderReceiver : BroadcastReceiver() {
             Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
-        val notification = NotificationCompat.Builder(context, CHANNEL_ID)
+        val notification = NotificationCompat.Builder(context, PLANNER_CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_notification_study)
             .setContentTitle("Сегодня запланирован урок")
             .setContentText(intent?.getStringExtra("task_title") ?: "Проверь свой учебный план")
