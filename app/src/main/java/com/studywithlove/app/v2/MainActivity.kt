@@ -307,20 +307,32 @@ private fun CompactBottomBar(
     selectedDestination: String?,
     onDestinationSelected: (String) -> Unit
 ) {
-    Row(
+    Surface(
         modifier = modifier
             .fillMaxWidth()
             .navigationBarsPadding()
-            .padding(horizontal = 18.dp, vertical = 8.dp)
-            .height(68.dp)
-            .padding(horizontal = 5.dp, vertical = 5.dp),
-        verticalAlignment = Alignment.CenterVertically
+            .padding(horizontal = 18.dp)
+            .padding(top = 8.dp, bottom = 16.dp)
+            .height(68.dp),
+        shape = RoundedCornerShape(36.dp),
+        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.78f),
+        tonalElevation = 3.dp,
+        shadowElevation = 14.dp,
+        border = androidx.compose.foundation.BorderStroke(
+            1.dp,
+            MaterialTheme.colorScheme.outline.copy(alpha = 0.16f)
+        )
     ) {
-        CompactNavigationItem("home", Icons.Rounded.Home, "Главная", selectedDestination, onDestinationSelected)
-        CompactNavigationItem("STUDY", Icons.Rounded.MenuBook, "Уроки", selectedDestination, onDestinationSelected)
-        CompactNavigationItem("QUIZ", Icons.Rounded.Article, "Викторина", selectedDestination, onDestinationSelected)
-        CompactNavigationItem("EXAM", Icons.Rounded.School, "Мой экзамен", selectedDestination, onDestinationSelected)
-        CompactNavigationItem("TIMER", Icons.Rounded.Timer, "Таймер", selectedDestination, onDestinationSelected)
+        Row(
+            modifier = Modifier.fillMaxSize().padding(horizontal = 5.dp, vertical = 5.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            CompactNavigationItem("home", Icons.Rounded.Home, "Главная", selectedDestination, onDestinationSelected)
+            CompactNavigationItem("STUDY", Icons.Rounded.MenuBook, "Уроки", selectedDestination, onDestinationSelected)
+            CompactNavigationItem("QUIZ", Icons.Rounded.Article, "Викторина", selectedDestination, onDestinationSelected)
+            CompactNavigationItem("EXAM", Icons.Rounded.School, "Мой экзамен", selectedDestination, onDestinationSelected)
+            CompactNavigationItem("TIMER", Icons.Rounded.Timer, "Таймер", selectedDestination, onDestinationSelected)
+        }
     }
 }
 @Composable
