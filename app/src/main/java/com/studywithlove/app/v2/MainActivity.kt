@@ -1,6 +1,8 @@
 package com.studywithlove.app.v2
 
 import android.os.Bundle
+import android.content.Intent
+import android.net.Uri
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -212,6 +214,10 @@ private fun StudyWithLoveApp() {
                             if (hapticsEnabled) view.performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK)
                             if (soundEffectsEnabled) audioManager.playSoundEffect(AudioManager.FX_KEY_CLICK)
                             coroutineScope.launch { settingsStore.setSoundEffectsEnabled(enabled) }
+                        },
+                        onCheckUpdates = {
+                            val updates = Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/badalovnazim22-glitch/study-with-love-2/releases/latest"))
+                            context.startActivity(updates)
                         }
                     )
                 }
