@@ -137,12 +137,14 @@ fun QuizScreen() {
     var remainingSeconds by rememberSaveable { mutableIntStateOf(60) }
     var quizStarted by rememberSaveable { mutableStateOf(false) }
     var timedMode by rememberSaveable { mutableStateOf(true) }
+    var correctStreak by rememberSaveable { mutableIntStateOf(0) }
 
     val dashboardViewModel: StudyDashboardViewModel = viewModel()
     val subject = QuizSubject.valueOf(subjectName)
     val difficulty = QuizDifficulty.valueOf(difficultyName)
     val questions = remember(subject, difficulty, shuffleSeed) {
-        questionsFor(subject, difficulty).shuffled(Random(shuffleSeed)).map { item ->
+        questionsFor(subject, difficulty).shuffled(Random(shuffleSeed))
+            .take(if (subject == QuizSubject.ENGLISH) 10 else 8).map { item ->
             val shuffledOptions = item.options.shuffled(Random(shuffleSeed + item.prompt.hashCode()))
             item.copy(options = shuffledOptions, answerIndex = shuffledOptions.indexOf(item.options[item.answerIndex]))
         }
@@ -167,11 +169,11 @@ fun QuizScreen() {
     val mathRecord by mathRecordFlow.collectAsState(initial = 0)
     val englishRecord by englishRecordFlow.collectAsState(initial = 0)
 
-    LaunchedEffect(finished, remainingSeconds, timedMode) {
-        if (timedMode && !finished && remainingSeconds > 0) {
+    LaunchedEffect(finished, remainingSeconds, timedMode, quizStarted) {
+        if (quizStarted && timedMode && !finished && remainingSeconds > 0) {
             delay(1_000)
             remainingSeconds -= 1
-        } else if (timedMode && !finished && remainingSeconds == 0) {
+        } else if (quizStarted && timedMode && !finished && remainingSeconds == 0) {
             finished = true
         }
     }
@@ -184,6 +186,7 @@ fun QuizScreen() {
         questionIndex = 0
         score = 0
         selectedAnswer = -1
+        correctStreak = 0
         finished = false
         remainingSeconds = 60
         shuffleSeed += 1
@@ -260,6 +263,10 @@ fun QuizScreen() {
             }
         } else {
             Text("Вопрос ${questionIndex + 1} из ${questions.size} · Баллы: $score", color = MaterialTheme.colorScheme.onSurfaceVariant)
+            if (correctStreak >= 2) {
+                Text("🔥 Серия правильных ответов: $correctStreak", color = MaterialTheme.colorScheme.primary,
+                    fontWeight = FontWeight.Bold)
+            }
             LinearProgressIndicator(progress = (questionIndex + if (selectedAnswer >= 0) 1f else 0f) / questions.size.toFloat(), modifier = Modifier.fillMaxWidth())
             Text((if (timedMode) "Осталось: $remainingSeconds сек. · " else "Без таймера · ") + "Рекорд: $bestScore", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.SemiBold)
             Card(
@@ -284,7 +291,12 @@ fun QuizScreen() {
                         }
                         Surface(modifier = Modifier.fillMaxWidth().clickable(enabled = selectedAnswer == -1) {
                             selectedAnswer = index
-                            if (isCorrect) score += 1
+                            if (isCorrect) {
+                                score += 1
+                                correctStreak += 1
+                            } else {
+                                correctStreak = 0
+                            }
                         }, shape = RoundedCornerShape(16.dp), color = answerColor) {
                             Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 15.dp), verticalAlignment = Alignment.CenterVertically) {
                                 Text(when { selectedAnswer >= 0 && isCorrect -> "✓"; wasSelected && !isCorrect -> "×"; else -> "•" }, color = answerTextColor, fontWeight = FontWeight.Bold)
