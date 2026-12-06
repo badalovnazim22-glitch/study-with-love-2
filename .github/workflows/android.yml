@@ -42,12 +42,12 @@ jobs:
       - name: Run Android Lint
         run: gradle :app:lintDebug
 
-      - name: Build debug APK
-        run: gradle :app:assembleDebug
+      - name: Build optimized release APK
+        run: gradle :app:assembleRelease
 
-      - name: Upload debug APK
+      - name: Upload optimized release APK
         uses: actions/upload-artifact@v5
         with:
-          name: Study-with-Love-2-debug
-          path: app/build/outputs/apk/debug/app-debug.apk
+          name: Study-with-Love-2-release
+          path: app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error
