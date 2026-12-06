@@ -377,14 +377,14 @@ private fun RowScope.CompactNavigationItem(
                     else androidx.compose.ui.graphics.Color.Transparent,
                     shape = RoundedCornerShape(18.dp)
                 )
-                .padding(horizontal = 13.dp, vertical = 4.dp),
+                .padding(horizontal = 10.dp, vertical = 5.dp),
             contentAlignment = Alignment.Center
         ) {
             Icon(
                 imageVector = icon,
                 contentDescription = description,
                 tint = tint,
-                modifier = Modifier.size(21.dp)
+                modifier = Modifier.size(27.dp)
             )
         }
     }
