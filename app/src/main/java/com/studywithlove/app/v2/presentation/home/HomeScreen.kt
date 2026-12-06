@@ -5,7 +5,6 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -31,6 +30,7 @@ import androidx.compose.material.icons.rounded.Headphones
 import androidx.compose.material.icons.rounded.Psychology
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Timer
+import androidx.compose.material.icons.rounded.ArrowForward
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
@@ -45,6 +45,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.graphics.Color
 import com.studywithlove.app.v2.domain.study.StudyModule
 import com.studywithlove.app.v2.domain.study.StudyModuleCatalog
 
@@ -52,7 +53,8 @@ import com.studywithlove.app.v2.domain.study.StudyModuleCatalog
 fun HomeScreen(
     onModuleClick: (StudyModule) -> Unit = {},
     completedSessions: Int = 0,
-    onSettingsClick: () -> Unit = {}
+    onSettingsClick: () -> Unit = {},
+    onTimerClick: () -> Unit = {}
 ) {
     val colors = MaterialTheme.colorScheme
     Column(
@@ -83,29 +85,43 @@ fun HomeScreen(
                 }
                 Spacer(Modifier.width(10.dp))
                 Text(
-                    "Твой прогресс",
-                    color = colors.onBackground,
-                    style = MaterialTheme.typography.headlineSmall,
-                    fontWeight = FontWeight.Bold
+                    "STUDY WITH LOVE",
+                    color = Color(0xFF83BFEA),
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.ExtraBold,
+                    letterSpacing = 2.2.sp
                 )
             }
             Surface(
                 shape = CircleShape,
-                color = colors.surface,
-                tonalElevation = 2.dp,
-                shadowElevation = 3.dp
+                color = Color(0xFF171927),
+                tonalElevation = 0.dp,
+                shadowElevation = 0.dp
             ) {
                 IconButton(onClick = onSettingsClick, modifier = Modifier.size(44.dp)) {
                     Icon(
                         Icons.Rounded.Settings,
                         contentDescription = "Настройки",
-                        tint = colors.onSurfaceVariant
+                        tint = Color(0xFFA38BFF)
                     )
                 }
             }
         }
 
-        Spacer(Modifier.height(16.dp))
+        Spacer(Modifier.height(48.dp))
+        Text(
+            "Добро пожаловать!",
+            color = colors.onBackground,
+            style = MaterialTheme.typography.headlineLarge,
+            fontWeight = FontWeight.ExtraBold
+        )
+        Spacer(Modifier.height(7.dp))
+        Text(
+            "Начни с малого и двигайся к своей цели в удобном темпе.",
+            color = colors.onSurfaceVariant,
+            style = MaterialTheme.typography.bodyLarge
+        )
+        Spacer(Modifier.height(40.dp))
         AnimatedVisibility(
             visible = true,
             enter = fadeIn(tween(420)) + slideInVertically(
@@ -113,7 +129,7 @@ fun HomeScreen(
                 animationSpec = tween(420)
             )
         ) {
-            WelcomeCard()
+            ProgressHeroCard(completedSessions, onTimerClick)
         }
 
         Spacer(Modifier.height(14.dp))
@@ -190,52 +206,67 @@ fun HomeScreen(
 }
 
 @Composable
-private fun WelcomeCard() {
-    val colors = MaterialTheme.colorScheme
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(158.dp)
-            .background(
-                Brush.linearGradient(
-                    listOf(colors.primary, colors.secondary)
-                ),
-                RoundedCornerShape(26.dp)
-            )
-            .padding(horizontal = 20.dp, vertical = 18.dp)
+private fun ProgressHeroCard(completedSessions: Int, onTimerClick: () -> Unit) {
+    Card(
+        modifier = Modifier.fillMaxWidth().height(258.dp),
+        shape = RoundedCornerShape(32.dp),
+        colors = CardDefaults.cardColors(containerColor = Color(0xFF171927)),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
     ) {
-        Column(
-            modifier = Modifier.fillMaxWidth(0.78f),
-            verticalArrangement = Arrangement.Center
-        ) {
-            Text(
-                "С возвращением!",
-                color = colors.onPrimary,
-                style = MaterialTheme.typography.headlineSmall,
-                fontWeight = FontWeight.Bold
-            )
-            Spacer(Modifier.height(7.dp))
-            Text(
-                "Каждый день — новая возможность стать ближе к своей цели.",
-                color = colors.onPrimary.copy(alpha = 0.88f),
-                style = MaterialTheme.typography.bodyMedium
-            )
-            Spacer(Modifier.height(8.dp))
-            Text(
-                "Продолжай в своём темпе — каждый шаг имеет значение.",
-                color = colors.onPrimary.copy(alpha = 0.9f),
-                style = MaterialTheme.typography.labelLarge,
-                fontWeight = FontWeight.Medium
-            )
+        Box(modifier = Modifier.fillMaxSize().padding(horizontal = 24.dp, vertical = 22.dp)) {
+            Column(
+                modifier = Modifier.fillMaxWidth(0.76f).align(Alignment.CenterStart),
+                verticalArrangement = Arrangement.Center
+            ) {
+                Text(
+                    "ТВОЙ ПРОГРЕСС",
+                    color = Color(0xFF83BFEA),
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.ExtraBold,
+                    letterSpacing = 1.5.sp
+                )
+                Spacer(Modifier.height(22.dp))
+                Text(
+                    "Учебные сессии",
+                    color = Color(0xFF55596D),
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Bold
+                )
+                Spacer(Modifier.height(9.dp))
+                Text(
+                    "Завершено занятий: $completedSessions",
+                    color = Color(0xFFB9BBC8),
+                    style = MaterialTheme.typography.bodyLarge
+                )
+                Spacer(Modifier.height(24.dp))
+                Row(
+                    modifier = Modifier.clickable(onClick = onTimerClick),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        "Открыть таймер",
+                        color = Color(0xFFA38BFF),
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Spacer(Modifier.width(9.dp))
+                    Icon(Icons.Rounded.ArrowForward, contentDescription = null,
+                        tint = Color(0xFFA38BFF), modifier = Modifier.size(18.dp))
+                }
+            }
+            Surface(
+                modifier = Modifier.align(Alignment.CenterEnd).size(112.dp),
+                shape = CircleShape,
+                color = Color(0xFF282943)
+            ) {
+                Icon(
+                    Icons.Rounded.Timer,
+                    contentDescription = null,
+                    tint = Color(0xFFA38BFF),
+                    modifier = Modifier.padding(29.dp).size(54.dp)
+                )
+            }
         }
-        Icon(
-            Icons.Rounded.AutoStories,
-            contentDescription = null,
-            tint = colors.onPrimary.copy(alpha = 0.18f),
-            modifier = Modifier
-                .align(Alignment.BottomEnd)
-                .size(82.dp)
-        )
     }
 }
 
