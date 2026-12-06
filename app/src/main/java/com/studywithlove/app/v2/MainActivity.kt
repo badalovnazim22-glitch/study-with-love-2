@@ -254,8 +254,7 @@ private fun StudyWithLoveApp() {
                     "home" -> HomeScreen(
                         onModuleClick = { selectedModuleName = it.name },
                         completedSessions = completedSessions,
-                        onSettingsClick = { settingsOpen = true },
-                        onExamClick = { selectedModuleName = "EXAM" }
+                        onSettingsClick = { settingsOpen = true }
                     )
                     "EXAM" -> Column(
                         modifier = Modifier.fillMaxSize().padding(horizontal = 22.dp, vertical = 18.dp)
@@ -311,19 +310,23 @@ private fun CompactBottomBar(
 ) {
     Surface(
         modifier = modifier
-            .widthIn(max = 350.dp)
+            .widthIn(max = 390.dp)
             .fillMaxWidth()
             .navigationBarsPadding()
-            .padding(horizontal = 22.dp)
-            .padding(top = 4.dp, bottom = 24.dp)
-            .height(52.dp),
+            .padding(horizontal = 12.dp)
+            .padding(top = 8.dp, bottom = 16.dp)
+            .height(64.dp),
         shape = RoundedCornerShape(36.dp),
-        color = androidx.compose.ui.graphics.Color.Transparent,
-        tonalElevation = 0.dp,
-        shadowElevation = 0.dp
+        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.78f),
+        tonalElevation = 3.dp,
+        shadowElevation = 14.dp,
+        border = androidx.compose.foundation.BorderStroke(
+            1.dp,
+            MaterialTheme.colorScheme.outline.copy(alpha = 0.16f)
+        )
     ) {
         Row(
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier.fillMaxSize().padding(horizontal = 5.dp, vertical = 5.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             CompactNavigationItem("home", Icons.Rounded.Home, "Главная", selectedDestination, onDestinationSelected)
@@ -366,14 +369,21 @@ private fun RowScope.CompactNavigationItem(
         verticalArrangement = Arrangement.Center
     ) {
         Box(
-            modifier = Modifier.scale(indicatorScale),
+            modifier = Modifier
+                .scale(indicatorScale)
+                .background(
+                    color = if (selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.13f)
+                    else androidx.compose.ui.graphics.Color.Transparent,
+                    shape = RoundedCornerShape(18.dp)
+                )
+                .padding(horizontal = 13.dp, vertical = 4.dp),
             contentAlignment = Alignment.Center
         ) {
             Icon(
                 imageVector = icon,
                 contentDescription = description,
                 tint = tint,
-                modifier = Modifier.size(25.dp)
+                modifier = Modifier.size(21.dp)
             )
         }
     }
