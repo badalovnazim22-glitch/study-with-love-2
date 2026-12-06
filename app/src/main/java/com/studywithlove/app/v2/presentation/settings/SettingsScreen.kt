@@ -71,8 +71,8 @@ fun SettingsScreen(
         Triple("appearance", "Внешний вид", "Тема и оформление"),
         Triple("study", "Учёба", "Занятия, звук и управление"),
         Triple("reminders", "Напоминания", "Расписание уведомлений"),
-        Triple("about", "О приложении", "Версия и обновления"),
-        Triple("data", "Данные", "Резервная копия и восстановление")
+        Triple("data", "Данные", "Резервная копия и восстановление"),
+        Triple("about", "О приложении", "Версия и обновления")
     )
     Column(
         modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
@@ -243,16 +243,16 @@ private fun UpdateSettingsCard(info: UpdateDownloadInfo?, onCheckUpdates: () -> 
                     Text("Загрузка выполняется в фоне. Можно продолжать пользоваться приложением.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 info?.isReadyToInstall == true -> {
-                    Text("Обновление загружено и готово к установке.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Button(onClick = onInstall, modifier = Modifier.fillMaxWidth()) { Text("Установить обновление") }
+                    Text("Загрузка завершена. Открываем системный установщик автоматически.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    OutlinedButton(onClick = onInstall, modifier = Modifier.fillMaxWidth()) { Text("Открыть установщик") }
                 }
                 info?.error != null -> {
                     Text(info.error, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
                     OutlinedButton(onClick = onCheckUpdates, modifier = Modifier.fillMaxWidth()) { Text("Повторить проверку") }
                 }
                 else -> {
-                    Text("Проверяйте наличие новой версии и загружайте её прямо здесь.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Button(onClick = onCheckUpdates, modifier = Modifier.fillMaxWidth()) { Text("Проверить обновления") }
+                    Text("Одно нажатие — проверка, загрузка и автоматический запуск установки.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Button(onClick = onCheckUpdates, modifier = Modifier.fillMaxWidth()) { Text("Обновить приложение") }
                 }
             }
         }

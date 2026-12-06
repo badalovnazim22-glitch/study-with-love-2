@@ -71,6 +71,7 @@ import androidx.compose.material.icons.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.MenuBook
 import androidx.compose.material.icons.rounded.Quiz
+import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Article
 import androidx.compose.material.icons.rounded.Timer
 import androidx.compose.material.icons.rounded.School
@@ -375,7 +376,7 @@ private fun CompactBottomBar(
         ) {
             CompactNavigationItem("home", Icons.Rounded.Home, "Главная", selectedDestination, onDestinationSelected)
             CompactNavigationItem("STUDY", Icons.Rounded.MenuBook, "Уроки", selectedDestination, onDestinationSelected)
-            CompactNavigationItem("QUIZ", Icons.Rounded.Quiz, "Викторина", selectedDestination, onDestinationSelected)
+            CompactNavigationItem("QUIZ", Icons.Rounded.AutoAwesome, "Викторина", selectedDestination, onDestinationSelected)
             CompactNavigationItem("EXAM", Icons.Rounded.School, "Мой экзамен", selectedDestination, onDestinationSelected)
             CompactNavigationItem("TIMER", Icons.Rounded.Timer, "Таймер", selectedDestination, onDestinationSelected)
         }

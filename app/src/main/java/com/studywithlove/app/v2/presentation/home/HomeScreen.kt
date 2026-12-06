@@ -31,6 +31,7 @@ import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Timer
 import androidx.compose.material.icons.rounded.TrendingUp
 import androidx.compose.material.icons.rounded.ArrowForward
+import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
@@ -371,16 +372,22 @@ private fun AiAssistantHomeCard() {
             modifier = Modifier.fillMaxWidth().padding(horizontal = 17.dp, vertical = 16.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Surface(shape = RoundedCornerShape(16.dp), color = colors.primary.copy(alpha = 0.14f)) {
-                Text("✦", modifier = Modifier.padding(13.dp), color = colors.primary, fontSize = 25.sp)
+            Surface(shape = RoundedCornerShape(18.dp), color = colors.primary.copy(alpha = 0.14f)) {
+                Box(Modifier.size(62.dp), contentAlignment = Alignment.Center) {
+                    Icon(Icons.Rounded.AutoAwesome, contentDescription = null, tint = colors.primary, modifier = Modifier.size(38.dp))
+                }
             }
             Spacer(Modifier.width(13.dp))
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                 Text("ИИ-помощник", color = colors.onSurface,
                     style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                Text("Помощь с учёбой и объяснение сложных тем",
+                Text("Твой умный помощник",
                     color = colors.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+                Text("Объяснит темы и поможет с заданиями",
+                    color = colors.onSurfaceVariant, style = MaterialTheme.typography.labelSmall)
             }
+            Spacer(Modifier.width(8.dp))
+            Icon(Icons.Rounded.AutoAwesome, contentDescription = null, tint = colors.primary.copy(alpha = 0.75f), modifier = Modifier.size(42.dp))
         }
     }
 }

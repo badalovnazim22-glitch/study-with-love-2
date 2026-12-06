@@ -101,7 +101,8 @@ object AppUpdateManager {
                     .putBoolean(KEY_PENDING_INSTALL, true)
                     .apply()
                 withContext(Dispatchers.Main) {
-                    onResult("Обновление загружено. Нажмите «Установить обновление».")
+                    onResult("Обновление загружено. Открываю установщик Android.")
+                    continueInstallation(appContext)
                 }
             } catch (error: Exception) {
                 val message = error.message ?: "Неизвестная ошибка загрузки."
