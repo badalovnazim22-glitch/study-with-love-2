@@ -142,6 +142,7 @@ private fun StudyWithLoveApp(settingsViewModel: SettingsViewModel) {
     val saveableStateHolder = rememberSaveableStateHolder()
     var quizEntryVersion by rememberSaveable { mutableStateOf(0) }
     var quizResultFullScreen by rememberSaveable { mutableStateOf(false) }
+    var quizModePickerFullScreen by rememberSaveable { mutableStateOf(false) }
     var selectedModuleName by rememberSaveable { mutableStateOf<String?>(null) }
     var settingsOpen by rememberSaveable { mutableStateOf(false) }
     var updateDownloadInfo by remember(context) { mutableStateOf(AppUpdateManager.getDownloadInfo(context)) }
@@ -191,7 +192,7 @@ private fun StudyWithLoveApp(settingsViewModel: SettingsViewModel) {
         AnimatedContent(
             targetState = destinationKey,
             modifier = Modifier.fillMaxSize().statusBarsPadding().imePadding().padding(
-                bottom = if (selectedModuleName == "QUIZ" && quizResultFullScreen) 0.dp else 80.dp + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+                bottom = if (selectedModuleName == "QUIZ" && (quizResultFullScreen || quizModePickerFullScreen)) 0.dp else 80.dp + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
             ),
             transitionSpec = {
                 (fadeIn(animationSpec = tween(190)) +
@@ -327,7 +328,8 @@ private fun StudyWithLoveApp(settingsViewModel: SettingsViewModel) {
                                 onSessionCompleted = {
                                     dashboardViewModel.recordCompletedSession()
                                 },
-                                onQuizResultScreenChange = { quizResultFullScreen = it }
+                                onQuizResultScreenChange = { quizResultFullScreen = it },
+                                onQuizModePickerScreenChange = { quizModePickerFullScreen = it }
                             )
                         }
                     }
@@ -335,7 +337,7 @@ private fun StudyWithLoveApp(settingsViewModel: SettingsViewModel) {
             }
         }
 
-        if (selectedModuleName != "QUIZ" || !quizResultFullScreen) {
+        if (selectedModuleName != "QUIZ" || (!quizResultFullScreen && !quizModePickerFullScreen)) {
             CompactBottomBar(
                 modifier = Modifier.align(Alignment.BottomCenter),
                 selectedDestination = if (settingsOpen) null else selectedModuleName ?: "home",
@@ -489,7 +491,7 @@ private fun ModuleDestination(
         if (module == StudyModule.PROGRESS || module == StudyModule.ACHIEVEMENTS) {
             ProgressScreen(completedSessions = completedSessions, bestQuizScore = bestQuizScore)
         } else if (module == StudyModule.QUIZ) {
-            QuizScreen(onResultScreenChange = onQuizResultScreenChange)
+            QuizScreen(onResultScreenChange = onQuizResultScreenChange, onModePickerScreenChange = onQuizModePickerScreenChange)
         } else if (module == StudyModule.PLANNER) {
             PlannerScreen()
         } else if (module == StudyModule.STUDY) {
