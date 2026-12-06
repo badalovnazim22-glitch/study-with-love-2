@@ -139,7 +139,7 @@ private fun StudyWithLoveApp(settingsViewModel: SettingsViewModel) {
     val currentStreak = dashboardState.currentStreak
     val bestQuizScore = dashboardState.bestQuizScore
     val saveableStateHolder = rememberSaveableStateHolder()
-    var quizEntryVersion by rememberSaveable { mutableIntStateOf(0) }
+    var quizEntryVersion by rememberSaveable { mutableStateOf(0) }
     var selectedModuleName by rememberSaveable { mutableStateOf<String?>(null) }
     var settingsOpen by rememberSaveable { mutableStateOf(false) }
     var updateDownloadInfo by remember(context) { mutableStateOf(AppUpdateManager.getDownloadInfo(context)) }
