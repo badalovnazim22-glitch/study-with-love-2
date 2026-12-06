@@ -1,5 +1,11 @@
 package com.studywithlove.app.v2.presentation.quiz
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -272,22 +278,28 @@ fun QuizScreen() {
                             Text(label)
                         }
                     }
-                    if (selectedAnswer >= 0) {
-                        Text(
-                            if (selectedAnswer == question.answerIndex) "Верно!"
-                            else "Правильный ответ: ${question.options[question.answerIndex]}",
-                            color = MaterialTheme.colorScheme.primary,
-                            fontWeight = FontWeight.SemiBold
-                        )
-                        Button(
-                            onClick = {
-                                if (questionIndex == questions.lastIndex) finished = true
-                                else questionIndex += 1
-                                selectedAnswer = -1
-                            },
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Text(if (questionIndex == questions.lastIndex) "Результат" else "Следующий вопрос")
+                    AnimatedVisibility(
+                        visible = selectedAnswer >= 0,
+                        enter = fadeIn(tween(160)) + expandVertically(animationSpec = tween(180)),
+                        exit = fadeOut(tween(100)) + shrinkVertically(animationSpec = tween(140))
+                    ) {
+                        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Text(
+                                if (selectedAnswer == question.answerIndex) "Верно!"
+                                else "Правильный ответ: ${question.options[question.answerIndex]}",
+                                color = MaterialTheme.colorScheme.primary,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                            Button(
+                                onClick = {
+                                    if (questionIndex == questions.lastIndex) finished = true
+                                    else questionIndex += 1
+                                    selectedAnswer = -1
+                                },
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Text(if (questionIndex == questions.lastIndex) "Результат" else "Следующий вопрос")
+                            }
                         }
                     }
                 }
