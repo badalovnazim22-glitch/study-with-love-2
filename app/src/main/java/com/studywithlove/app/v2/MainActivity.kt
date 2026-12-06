@@ -1,6 +1,12 @@
 package com.studywithlove.app.v2
 
 import android.os.Bundle
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.collectAsState
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
+import com.studywithlove.app.v2.data.study.StudyStatsStore
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
@@ -51,6 +57,10 @@ class MainActivity : ComponentActivity() {
 
 @Composable
 private fun StudyWithLoveApp() {
+    val context = LocalContext.current
+    val statsStore = remember(context) { StudyStatsStore(context) }
+    val completedSessions by statsStore.completedSessions.collectAsState(initial = 0)
+    val coroutineScope = rememberCoroutineScope()
     var selectedModuleName by rememberSaveable { mutableStateOf<String?>(null) }
     val selectedModule = StudyModule.entries.firstOrNull { it.name == selectedModuleName }
 
@@ -59,11 +69,16 @@ private fun StudyWithLoveApp() {
     }
 
     if (selectedModule == null) {
-        HomeScreen(onModuleClick = { selectedModuleName = it.name })
+        HomeScreen(
+            onModuleClick = { selectedModuleName = it.name },
+            completedSessions = completedSessions
+        )
     } else {
         ModuleDestination(
             module = selectedModule,
-            onBack = { selectedModuleName = null }
+            onBack = { selectedModuleName = null },
+            completedSessions = completedSessions,
+            onSessionCompleted = { coroutineScope.launch { statsStore.recordCompletedSession() } }
         )
     }
 }
@@ -71,7 +86,9 @@ private fun StudyWithLoveApp() {
 @Composable
 private fun ModuleDestination(
     module: StudyModule,
-    onBack: () -> Unit
+    onBack: () -> Unit,
+    completedSessions: Int,
+    onSessionCompleted: () -> Unit
 ) {
     Column(
         modifier = Modifier
@@ -100,7 +117,10 @@ private fun ModuleDestination(
         }
         Spacer(Modifier.height(24.dp))
         if (module == StudyModule.STUDY) {
-            StudySessionScreen()
+            StudySessionScreen(
+                completedSessions = completedSessions,
+                onSessionCompleted = onSessionCompleted
+            )
         } else {
             Surface(
                 modifier = Modifier.fillMaxWidth(),
