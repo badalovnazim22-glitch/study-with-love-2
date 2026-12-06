@@ -66,6 +66,7 @@ import androidx.compose.material.icons.rounded.Checklist
 import androidx.compose.material.icons.rounded.Article
 import androidx.compose.material.icons.rounded.Timer
 import androidx.compose.material.icons.rounded.Headphones
+import androidx.compose.material.icons.rounded.School
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -253,6 +254,24 @@ private fun StudyWithLoveApp() {
                         completedSessions = completedSessions,
                         onSettingsClick = { settingsOpen = true }
                     )
+                    "EXAM" -> Column(
+                        modifier = Modifier.fillMaxSize().padding(horizontal = 22.dp, vertical = 18.dp)
+                    ) {
+                        Text("Мой экзамен", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                        Spacer(Modifier.height(18.dp))
+                        PlannerScreen()
+                    }
+                    "TIMER" -> Column(
+                        modifier = Modifier.fillMaxSize().padding(horizontal = 22.dp, vertical = 18.dp)
+                    ) {
+                        Text("Таймер", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                        Spacer(Modifier.height(18.dp))
+                        StudySessionScreen(
+                            completedSessions = completedSessions,
+                            defaultMinutes = defaultSessionMinutes,
+                            onSessionCompleted = { coroutineScope.launch { statsStore.recordCompletedSession() } }
+                        )
+                    }
                     else -> {
                         val destinationModule = StudyModule.entries.firstOrNull { it.name == destination }
                         if (destinationModule != null) {
@@ -286,20 +305,26 @@ private fun CompactBottomBar(
     selectedDestination: String?,
     onDestinationSelected: (String) -> Unit
 ) {
-    Row(
+    Surface(
         modifier = Modifier
             .fillMaxWidth()
-            .navigationBarsPadding()
-            .height(54.dp)
-            .padding(horizontal = 12.dp),
-        verticalAlignment = Alignment.CenterVertically
+            .padding(horizontal = 14.dp, vertical = 7.dp)
+            .navigationBarsPadding(),
+        shape = RoundedCornerShape(30.dp),
+        color = MaterialTheme.colorScheme.surface,
+        tonalElevation = 5.dp,
+        shadowElevation = 8.dp
     ) {
-        CompactNavigationItem("home", Icons.Rounded.Home, "Главная", selectedDestination, onDestinationSelected)
-        CompactNavigationItem("STUDY", Icons.Rounded.MenuBook, "Учёба", selectedDestination, onDestinationSelected)
-        CompactNavigationItem("ACHIEVEMENTS", Icons.Rounded.TrendingUp, "Прогресс", selectedDestination, onDestinationSelected)
-        CompactNavigationItem("PLANNER", Icons.Rounded.Checklist, "План", selectedDestination, onDestinationSelected)
-        CompactNavigationItem("QUIZ", Icons.Rounded.Article, "Викторина", selectedDestination, onDestinationSelected)
-        CompactNavigationItem("ATMOSPHERE", Icons.Rounded.Headphones, "Атмосфера", selectedDestination, onDestinationSelected)
+        Row(
+            modifier = Modifier.fillMaxWidth().height(68.dp).padding(horizontal = 5.dp, vertical = 5.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            CompactNavigationItem("home", Icons.Rounded.Home, "Главная", selectedDestination, onDestinationSelected)
+            CompactNavigationItem("STUDY", Icons.Rounded.MenuBook, "Уроки", selectedDestination, onDestinationSelected)
+            CompactNavigationItem("QUIZ", Icons.Rounded.Article, "Викторина", selectedDestination, onDestinationSelected)
+            CompactNavigationItem("EXAM", Icons.Rounded.School, "Мой экзамен", selectedDestination, onDestinationSelected)
+            CompactNavigationItem("TIMER", Icons.Rounded.Timer, "Таймер", selectedDestination, onDestinationSelected)
+        }
     }
 }
 
@@ -318,43 +343,32 @@ private fun RowScope.CompactNavigationItem(
         animationSpec = tween(180),
         label = "navigation-icon-tint"
     )
-    val iconScale by animateFloatAsState(
-        targetValue = if (selected) 1.08f else 1f,
-        animationSpec = tween(180),
-        label = "navigation-icon-scale"
-    )
-    val indicatorScale by animateFloatAsState(
-        targetValue = if (selected) 1f else 0.72f,
-        animationSpec = tween(180),
-        label = "navigation-indicator-scale"
-    )
-    val indicatorAlpha by animateFloatAsState(
-        targetValue = if (selected) 1f else 0f,
-        animationSpec = tween(160),
-        label = "navigation-indicator-alpha"
-    )
+    val selectedBackground = if (selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)
+        else androidx.compose.ui.graphics.Color.Transparent
 
-    Box(
+    Column(
         modifier = Modifier
             .weight(1f)
             .fillMaxHeight()
-            .clickable(role = Role.Tab) { onDestinationSelected(destination) },
-        contentAlignment = Alignment.Center
+            .background(selectedBackground, RoundedCornerShape(22.dp))
+            .clickable(role = Role.Tab) { onDestinationSelected(destination) }
+            .padding(horizontal = 2.dp, vertical = 5.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
     ) {
-        Box(
-            modifier = Modifier
-                .size(36.dp)
-                .scale(indicatorScale)
-                .background(
-                    color = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f * indicatorAlpha),
-                    shape = CircleShape
-                )
-        )
         Icon(
             imageVector = icon,
             contentDescription = description,
             tint = tint,
-            modifier = Modifier.size(22.dp).scale(iconScale)
+            modifier = Modifier.size(21.dp)
+        )
+        Spacer(Modifier.height(3.dp))
+        Text(
+            text = description,
+            color = tint,
+            style = MaterialTheme.typography.labelSmall,
+            maxLines = 1,
+            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
         )
     }
 }
