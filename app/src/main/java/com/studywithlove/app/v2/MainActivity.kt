@@ -119,9 +119,15 @@ private fun StudyWithLoveApp() {
                     val reminderHour by settingsStore.reminderHour.collectAsState(initial = 18)
                     val reminderMinute by settingsStore.reminderMinute.collectAsState(initial = 0)
                     val notificationPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+                        val reminderCache = context.getSharedPreferences("app_settings_cache", android.content.Context.MODE_PRIVATE)
                         if (granted) {
-                            context.getSharedPreferences("app_settings_cache", android.content.Context.MODE_PRIVATE).edit().putBoolean("enabled", true).putInt("hour", reminderHour).putInt("minute", reminderMinute).apply()
+                            reminderCache.edit().putBoolean("enabled", true).putInt("hour", reminderHour).putInt("minute", reminderMinute).apply()
                             StudyReminderScheduler.schedule(context, reminderHour, reminderMinute)
+                        } else {
+                            // Keep the toggle and persisted setting in sync when permission is denied.
+                            coroutineScope.launch { settingsStore.setStudyReminders(false) }
+                            reminderCache.edit().putBoolean("enabled", false).apply()
+                            StudyReminderScheduler.cancel(context)
                         }
                     }
                     val hapticsEnabled by settingsStore.hapticsEnabled.collectAsState(initial = true)
