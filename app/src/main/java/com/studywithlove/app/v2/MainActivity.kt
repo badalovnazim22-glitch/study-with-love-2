@@ -22,10 +22,18 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.Home
+import androidx.compose.material.icons.rounded.MenuBook
+import androidx.compose.material.icons.rounded.TrendingUp
+import androidx.compose.material.icons.rounded.Checklist
+import androidx.compose.material.icons.rounded.Article
+import androidx.compose.material.icons.rounded.Timer
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -70,18 +78,63 @@ private fun StudyWithLoveApp() {
         selectedModuleName = null
     }
 
-    if (selectedModule == null) {
-        HomeScreen(
-            onModuleClick = { selectedModuleName = it.name },
-            completedSessions = completedSessions
-        )
-    } else {
-        ModuleDestination(
-            module = selectedModule,
-            onBack = { selectedModuleName = null },
-            completedSessions = completedSessions,
-            onSessionCompleted = { coroutineScope.launch { statsStore.recordCompletedSession() } }
-        )
+    Column(modifier = Modifier.fillMaxSize()) {
+        androidx.compose.foundation.layout.Box(modifier = Modifier.weight(1f)) {
+            if (selectedModule == null) {
+                HomeScreen(
+                    onModuleClick = { selectedModuleName = it.name },
+                    completedSessions = completedSessions
+                )
+            } else {
+                ModuleDestination(
+                    module = selectedModule,
+                    onBack = { selectedModuleName = null },
+                    completedSessions = completedSessions,
+                    onSessionCompleted = { coroutineScope.launch { statsStore.recordCompletedSession() } }
+                )
+            }
+        }
+        NavigationBar(
+            containerColor = MaterialTheme.colorScheme.surface,
+            contentColor = MaterialTheme.colorScheme.onSurface
+        ) {
+            NavigationBarItem(
+                selected = selectedModule == null,
+                onClick = { selectedModuleName = null },
+                icon = { Icon(Icons.Rounded.Home, contentDescription = "Главная") },
+                label = { Text("Главная") }
+            )
+            NavigationBarItem(
+                selected = selectedModule == StudyModule.STUDY,
+                onClick = { selectedModuleName = StudyModule.STUDY.name },
+                icon = { Icon(Icons.Rounded.MenuBook, contentDescription = "Учёба") },
+                label = { Text("Учёба") }
+            )
+            NavigationBarItem(
+                selected = selectedModule == StudyModule.ACHIEVEMENTS,
+                onClick = { selectedModuleName = StudyModule.ACHIEVEMENTS.name },
+                icon = { Icon(Icons.Rounded.TrendingUp, contentDescription = "Прогресс") },
+                label = { Text("Прогресс") }
+            )
+            NavigationBarItem(
+                selected = selectedModule == StudyModule.PLANNER,
+                onClick = { selectedModuleName = StudyModule.PLANNER.name },
+                icon = { Icon(Icons.Rounded.Checklist, contentDescription = "План") },
+                label = { Text("План") }
+            )
+            NavigationBarItem(
+                selected = selectedModule == StudyModule.QUIZ,
+                onClick = { selectedModuleName = StudyModule.QUIZ.name },
+                icon = { Icon(Icons.Rounded.Article, contentDescription = "Викторина") },
+                label = { Text("Викторина") }
+            )
+            NavigationBarItem(
+                selected = selectedModule == StudyModule.STUDY,
+                onClick = { selectedModuleName = StudyModule.STUDY.name },
+                icon = { Icon(Icons.Rounded.Timer, contentDescription = "Фокус") },
+                label = { Text("Фокус") }
+            )
+        }
     }
 }
 
