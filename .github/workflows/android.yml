@@ -28,26 +28,6 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Prepare permanent APK signing key
-        if: ${{ env.ANDROID_KEYSTORE_BASE64 != '' }}
-        shell: bash
-        run: |
-          echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/study-with-love.jks"
-          echo "ANDROID_KEYSTORE_PATH=$RUNNER_TEMP/study-with-love.jks" >> "$GITHUB_ENV"
-
-      - name: Require permanent APK signing key
-        shell: bash
-        run: |
-          if [ -z "$ANDROID_KEYSTORE_BASE64" ] || [ -z "$ANDROID_KEYSTORE_PASSWORD" ] || [ -z "$ANDROID_KEY_ALIAS" ] || [ -z "$ANDROID_KEY_PASSWORD" ]; then
-            echo "::error::Add the four permanent signing secrets from the old repository to this repository before building an update APK."
-            exit 1
-          fi
-
-      - name: Verify signing certificate
-        shell: bash
-        run: |
-          keytool -list -v -keystore "$ANDROID_KEYSTORE_PATH" -storepass "$ANDROID_KEYSTORE_PASSWORD" -alias "$ANDROID_KEY_ALIAS" | grep -m1 'SHA1:'
-
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v5
         with:
@@ -67,16 +47,6 @@ jobs:
       - name: Run Android Lint
         run: gradle :app:lintDebug
 
-      - name: Build signed release APK for in-place update
-        run: gradle :app:assembleRelease
-
-      - name: Upload signed release APK
-        uses: actions/upload-artifact@v5
-        with:
-          name: Study-with-Love-2-release
-          path: app/build/outputs/apk/release/app-release.apk
-          if-no-files-found: error
-
       - name: Build debug APK for UI verification
         run: gradle :app:assembleDebug
 
@@ -85,4 +55,34 @@ jobs:
         with:
           name: Study-with-Love-2-ui-check
           path: app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+
+      - name: Prepare independent app signing key
+        if: ${{ env.ANDROID_KEYSTORE_BASE64 != '' }}
+        shell: bash
+        run: |
+          echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/study-with-love-2.jks"
+          echo "ANDROID_KEYSTORE_PATH=$RUNNER_TEMP/study-with-love-2.jks" >> "$GITHUB_ENV"
+
+      - name: Require permanent signing key for release
+        shell: bash
+        run: |
+          if [ -z "$ANDROID_KEYSTORE_BASE64" ] || [ -z "$ANDROID_KEYSTORE_PASSWORD" ] || [ -z "$ANDROID_KEY_ALIAS" ] || [ -z "$ANDROID_KEY_PASSWORD" ]; then
+            echo "::error::Add the four NEW signing secrets for Study with Love 2. Do not reuse the signing key from Study with Love 3."
+            exit 1
+          fi
+
+      - name: Verify independent signing certificate
+        shell: bash
+        run: |
+          keytool -list -v -keystore "$ANDROID_KEYSTORE_PATH" -storepass "$ANDROID_KEYSTORE_PASSWORD" -alias "$ANDROID_KEY_ALIAS" | grep -m1 'SHA1:'
+
+      - name: Build signed release APK
+        run: gradle :app:assembleRelease
+
+      - name: Upload signed release APK
+        uses: actions/upload-artifact@v5
+        with:
+          name: Study-with-Love-2-release
+          path: app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error
