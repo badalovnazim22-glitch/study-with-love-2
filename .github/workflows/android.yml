@@ -101,11 +101,11 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         shell: bash
         run: |
-          BASE_CODE=$(grep -oP 'versionCode = \\K[0-9]+' app/build.gradle.kts)
-          BASE_NAME=$(grep -oP 'versionName = "\\K[^"]+' app/build.gradle.kts)
+          BASE_CODE=$(sed -nE 's/.*versionCode = ([0-9]+).*/\1/p' app/build.gradle.kts)
+          BASE_NAME=$(sed -nE 's/.*versionName = "([^"]+)".*/\1/p' app/build.gradle.kts)
           LATEST_BODY=$(gh api repos/${GITHUB_REPOSITORY}/releases/tags/latest --jq .body 2>/dev/null || true)
-          LATEST_CODE=$(printf '%s\\n' "$LATEST_BODY" | grep -oP 'versionCode=\\K[0-9]+' | head -n1 || true)
-          LATEST_NAME=$(printf '%s\\n' "$LATEST_BODY" | grep -oP 'versionName=\\K[^[:space:]]+' | head -n1 || true)
+          LATEST_CODE=$(printf '%s\n' "$LATEST_BODY" | sed -nE 's/^versionCode=([0-9]+).*/\1/p' | head -n1 || true)
+          LATEST_NAME=$(printf '%s\n' "$LATEST_BODY" | sed -nE 's/^versionName=([^[:space:]]+).*/\1/p' | head -n1 || true)
           NEXT_CODE=$BASE_CODE
           NEXT_NAME=$BASE_NAME
           if [[ -n "$LATEST_CODE" ]]; then
