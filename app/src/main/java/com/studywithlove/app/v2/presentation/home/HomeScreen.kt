@@ -211,16 +211,13 @@ private fun QuickAccessTile(
     Card(
         modifier = modifier.height(112.dp).clickable(onClick = onClick),
         shape = RoundedCornerShape(22.dp),
-        colors = CardDefaults.cardColors(containerColor = colors.surface)
+        colors = CardDefaults.cardColors(containerColor = colors.surface),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
     ) {
         Row(
-            modifier = Modifier.fillMaxSize().padding(15.dp),
+            modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 14.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Surface(shape = RoundedCornerShape(15.dp), color = tint.copy(alpha = 0.12f)) {
-                Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.padding(10.dp).size(25.dp))
-            }
-            Spacer(Modifier.width(11.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     module.title,
