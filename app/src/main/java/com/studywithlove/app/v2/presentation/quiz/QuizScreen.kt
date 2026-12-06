@@ -705,12 +705,12 @@ fun QuizScreen(onResultScreenChange: (Boolean) -> Unit = {}, onModePickerScreenC
                         Text("✨", style = MaterialTheme.typography.displaySmall)
                         Text("Викторина завершена", style = MaterialTheme.typography.headlineSmall,
                             fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onPrimaryContainer)
-                        Text(correctAnswers.toString() + " из " + questions.size + " ответов",
+                        Text(correctAnswers.toString() + " из " + answeredQuestions + " ответов",
                             style = MaterialTheme.typography.displaySmall, fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onPrimaryContainer)
-                        Text("Личный рекорд: " + maxOf(bestScore, score) + " из " + questions.size,
+                        Text("Личный рекорд: " + maxOf(bestScore, score) + " очков",
                             color = MaterialTheme.colorScheme.onPrimaryContainer, fontWeight = FontWeight.SemiBold)
-                        Text(if (score == questions.size) "Прекрасно! Все ответы правильные."
+                        Text(if (answeredQuestions > 0 && mistakes == 0) "Прекрасно! Все ответы правильные."
                             else "Хорошая работа. Попробуй ещё раз и улучши результат.",
                             color = MaterialTheme.colorScheme.onPrimaryContainer)
                         Button(onClick = { restart() }, modifier = Modifier.fillMaxWidth()) {
