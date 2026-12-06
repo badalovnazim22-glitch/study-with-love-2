@@ -1,0 +1,31 @@
+package com.studywithlove.app.v2.presentation.settings
+
+import android.app.Application
+import android.content.res.Configuration
+import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
+import com.studywithlove.app.v2.data.settings.SettingsStore
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+
+class SettingsViewModel(application: Application) : AndroidViewModel(application) {
+    private val store = SettingsStore(application)
+    private val systemDark = (application.resources.configuration.uiMode and
+        Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
+
+    val darkTheme = store.darkTheme.stateIn(viewModelScope, SharingStarted.Eagerly, systemDark)
+    val studyReminders = store.studyReminders.stateIn(viewModelScope, SharingStarted.Eagerly, false)
+    val hapticsEnabled = store.hapticsEnabled.stateIn(viewModelScope, SharingStarted.Eagerly, true)
+    val soundEffectsEnabled = store.soundEffectsEnabled.stateIn(viewModelScope, SharingStarted.Eagerly, true)
+    val defaultSessionMinutes = store.defaultSessionMinutes.stateIn(viewModelScope, SharingStarted.Eagerly, 25)
+    val reminderHour = store.reminderHour.stateIn(viewModelScope, SharingStarted.Eagerly, 18)
+    val reminderMinute = store.reminderMinute.stateIn(viewModelScope, SharingStarted.Eagerly, 0)
+
+    fun setDarkTheme(enabled: Boolean) = viewModelScope.launch { store.setDarkTheme(enabled) }
+    fun setStudyReminders(enabled: Boolean) = viewModelScope.launch { store.setStudyReminders(enabled) }
+    fun setHapticsEnabled(enabled: Boolean) = viewModelScope.launch { store.setHapticsEnabled(enabled) }
+    fun setSoundEffectsEnabled(enabled: Boolean) = viewModelScope.launch { store.setSoundEffectsEnabled(enabled) }
+    fun setDefaultSessionMinutes(minutes: Int) = viewModelScope.launch { store.setDefaultSessionMinutes(minutes) }
+    fun setReminderTime(hour: Int, minute: Int) = viewModelScope.launch { store.setReminderTime(hour, minute) }
+}
