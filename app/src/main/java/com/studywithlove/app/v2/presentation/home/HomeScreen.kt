@@ -30,7 +30,6 @@ import androidx.compose.material.icons.rounded.EmojiEvents
 import androidx.compose.material.icons.rounded.Headphones
 import androidx.compose.material.icons.rounded.Psychology
 import androidx.compose.material.icons.rounded.Settings
-import androidx.compose.material.icons.rounded.School
 import androidx.compose.material.icons.rounded.Timer
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -53,8 +52,7 @@ import com.studywithlove.app.v2.domain.study.StudyModuleCatalog
 fun HomeScreen(
     onModuleClick: (StudyModule) -> Unit = {},
     completedSessions: Int = 0,
-    onSettingsClick: () -> Unit = {},
-    onExamClick: () -> Unit = {}
+    onSettingsClick: () -> Unit = {}
 ) {
     val colors = MaterialTheme.colorScheme
     Column(
@@ -85,9 +83,9 @@ fun HomeScreen(
                 }
                 Spacer(Modifier.width(10.dp))
                 Text(
-                    "Study with Love",
+                    "Твой прогресс",
                     color = colors.onBackground,
-                    style = MaterialTheme.typography.titleLarge,
+                    style = MaterialTheme.typography.headlineSmall,
                     fontWeight = FontWeight.Bold
                 )
             }
@@ -115,22 +113,9 @@ fun HomeScreen(
                 animationSpec = tween(420)
             )
         ) {
-            WelcomeCard(onExamClick = onExamClick)
+            WelcomeCard()
         }
 
-        Spacer(Modifier.height(18.dp))
-        Text(
-            "Твой прогресс",
-            color = colors.onBackground,
-            style = MaterialTheme.typography.headlineSmall,
-            fontWeight = FontWeight.Bold
-        )
-        Spacer(Modifier.height(4.dp))
-        Text(
-            "Небольшие шаги каждый день приводят к цели.",
-            color = colors.onSurfaceVariant,
-            style = MaterialTheme.typography.bodyMedium
-        )
         Spacer(Modifier.height(14.dp))
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -164,7 +149,7 @@ fun HomeScreen(
                 animationSpec = tween(520, delayMillis = 100)
             )
         ) {
-            ExamHomeCard(onClick = onExamClick)
+            AiHomeCard()
         }
 
         Spacer(Modifier.height(25.dp))
@@ -205,7 +190,7 @@ fun HomeScreen(
 }
 
 @Composable
-private fun WelcomeCard(onExamClick: () -> Unit) {
+private fun WelcomeCard() {
     val colors = MaterialTheme.colorScheme
     Box(
         modifier = Modifier
@@ -235,31 +220,13 @@ private fun WelcomeCard(onExamClick: () -> Unit) {
                 color = colors.onPrimary.copy(alpha = 0.88f),
                 style = MaterialTheme.typography.bodyMedium
             )
-            Spacer(Modifier.height(12.dp))
-            Surface(
-                shape = RoundedCornerShape(50.dp),
-                color = colors.onPrimary.copy(alpha = 0.18f),
-                modifier = Modifier.clickable(onClick = onExamClick)
-            ) {
-                Row(
-                    modifier = Modifier.padding(horizontal = 13.dp, vertical = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        "Подготовка к экзамену",
-                        color = colors.onPrimary,
-                        style = MaterialTheme.typography.labelLarge,
-                        fontWeight = FontWeight.SemiBold
-                    )
-                    Spacer(Modifier.width(6.dp))
-                    Icon(
-                        Icons.Rounded.School,
-                        contentDescription = null,
-                        tint = colors.onPrimary,
-                        modifier = Modifier.size(17.dp)
-                    )
-                }
-            }
+            Spacer(Modifier.height(8.dp))
+            Text(
+                "Продолжай в своём темпе — каждый шаг имеет значение.",
+                color = colors.onPrimary.copy(alpha = 0.9f),
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = FontWeight.Medium
+            )
         }
         Icon(
             Icons.Rounded.AutoStories,
@@ -273,16 +240,16 @@ private fun WelcomeCard(onExamClick: () -> Unit) {
 }
 
 @Composable
-private fun ExamHomeCard(onClick: () -> Unit) {
+private fun AiHomeCard() {
     val colors = MaterialTheme.colorScheme
     Card(
-        modifier = Modifier.fillMaxWidth().clickable(onClick = onClick),
+        modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(22.dp),
         colors = CardDefaults.cardColors(containerColor = colors.primary.copy(alpha = 0.08f)),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
     ) {
         Row(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 15.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Surface(
@@ -290,7 +257,7 @@ private fun ExamHomeCard(onClick: () -> Unit) {
                 color = colors.primary.copy(alpha = 0.13f)
             ) {
                 Icon(
-                    Icons.Rounded.School,
+                    Icons.Rounded.Psychology,
                     contentDescription = null,
                     tint = colors.primary,
                     modifier = Modifier.padding(11.dp).size(25.dp)
@@ -301,23 +268,17 @@ private fun ExamHomeCard(onClick: () -> Unit) {
                 verticalArrangement = Arrangement.spacedBy(3.dp)
             ) {
                 Text(
-                    "Мой экзамен",
+                    "ИИ-помощник",
                     color = colors.onSurface,
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold
                 )
                 Text(
-                    "Планируй подготовку и следи за задачами",
+                    "Скоро здесь появится умный помощник для учёбы",
                     color = colors.onSurfaceVariant,
                     style = MaterialTheme.typography.bodySmall
                 )
             }
-            Icon(
-                Icons.Rounded.ArrowForwardIos,
-                contentDescription = "Открыть экзамен",
-                tint = colors.primary,
-                modifier = Modifier.size(17.dp)
-            )
         }
     }
 }
