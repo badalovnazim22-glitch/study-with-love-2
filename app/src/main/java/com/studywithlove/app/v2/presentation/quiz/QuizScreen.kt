@@ -82,7 +82,7 @@ import androidx.compose.ui.platform.LocalContext
 private enum class QuizSubject { MATH, ENGLISH }
 private enum class QuizDifficulty { EASY, MEDIUM, HARD }
 private enum class QuizMode(val title: String, val subtitle: String, val icon: String) {
-    CLASSIC("Классика", "Обычный раунд", "🎯"), DAILY("Ежедневный вызов", "10 вопросов дня", "📅"),
+    CLASSIC("Классика", "Обычный раунд", "🎯"), DAILY("Ежедневный вызов", "10 вопросов дня", "FEB 7"),
     SPEED("Скорость", "60 секунд на раунд", "⚡"), SURVIVAL("Выживание", "Три ошибки — конец", "❤️"),
     MARATHON("Марафон", "20 вопросов подряд", "🏁"), REVIEW("Повтор ошибок", "Работа над сложными вопросами", "↻")
 }
@@ -1140,8 +1140,8 @@ private fun QuizModeSelectionScreen(
         listOf(Color(0xFF5478F5), Color(0xFF7895FF)),
         listOf(Color(0xFF8A61E8), Color(0xFFB18BFF)),
         listOf(Color(0xFFFF8A4C), Color(0xFFFFB15F)),
-        listOf(Color(0xFF16A58B), Color(0xFF51C7A7)),
-        listOf(Color(0xFFDB5D89), Color(0xFFF28BAA))
+        listOf(Color(0xFFD62839), Color(0xFFFF5964)),
+        listOf(Color(0xFF171717), Color(0xFF555555))
     )
     Column(
         modifier = Modifier.fillMaxSize()
@@ -1296,11 +1296,24 @@ private fun QuizModeCard(
                         shape = RoundedCornerShape(if (compact) 11.dp else 15.dp),
                         color = Color.White.copy(alpha = 0.22f)
                     ) {
-                        Text(
-                            option.icon,
-                            modifier = Modifier.padding(if (compact) 7.dp else 10.dp),
-                            style = if (compact) MaterialTheme.typography.titleLarge else MaterialTheme.typography.headlineMedium
-                        )
+                        if (option == QuizMode.DAILY) {
+                            Column(
+                                modifier = Modifier.padding(horizontal = 7.dp, vertical = 5.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy((-3).dp)
+                            ) {
+                                Text("FEB", style = MaterialTheme.typography.labelSmall,
+                                    color = Color.White, fontWeight = FontWeight.Bold)
+                                Text("7", style = MaterialTheme.typography.titleLarge,
+                                    color = Color.White, fontWeight = FontWeight.ExtraBold)
+                            }
+                        } else {
+                            Text(
+                                option.icon,
+                                modifier = Modifier.padding(if (compact) 7.dp else 10.dp),
+                                style = if (compact) MaterialTheme.typography.titleLarge else MaterialTheme.typography.headlineMedium
+                            )
+                        }
                     }
                     Spacer(Modifier.weight(1f))
                     Text(
