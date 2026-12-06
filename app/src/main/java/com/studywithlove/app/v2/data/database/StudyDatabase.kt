@@ -237,7 +237,7 @@ abstract class StudyDatabase : RoomDatabase() {
 
         private val MIGRATION_4_5 = object : Migration(4, 5) {
             override fun migrate(database: SupportSQLiteDatabase) {
-                database.execSQL("CREATE TABLE IF NOT EXISTS quiz_mistakes (id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, subject TEXT NOT NULL, difficulty TEXT NOT NULL, prompt TEXT NOT NULL, optionsJson TEXT NOT NULL, correctAnswer TEXT NOT NULL, chosenAnswer TEXT NOT NULL, wrongCount INTEGER NOT NULL, lastWrongAtEpochMillis INTEGER NOT NULL, isResolved INTEGER NOT NULL DEFAULT 0)")
+                database.execSQL("CREATE TABLE IF NOT EXISTS quiz_mistakes (id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, subject TEXT NOT NULL, difficulty TEXT NOT NULL, prompt TEXT NOT NULL, optionsJson TEXT NOT NULL, correctAnswer TEXT NOT NULL, chosenAnswer TEXT NOT NULL, wrongCount INTEGER NOT NULL, lastWrongAtEpochMillis INTEGER NOT NULL, isResolved INTEGER NOT NULL)")
                 database.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS index_quiz_mistakes_subject_difficulty_prompt ON quiz_mistakes(subject, difficulty, prompt)")
             }
         }
