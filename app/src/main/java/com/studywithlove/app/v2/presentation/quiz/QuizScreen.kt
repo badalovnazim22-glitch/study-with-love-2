@@ -66,6 +66,104 @@ private enum class QuizMode(val title: String, val subtitle: String, val icon: S
 }
 private data class DifficultyOption(val level: QuizDifficulty, val title: String, val time: String, val icon: String)
 
+private fun questionExplanation(subject: QuizSubject, prompt: String, answer: String): String {
+    if (subject == QuizSubject.MATH) {
+        Regex("""(-?\\d+)\\s*\\+\\s*(-?\\d+)""").find(prompt)?.let {
+            return "Сложи два числа: ${it.groupValues[1]} + ${it.groupValues[2]} = $answer."
+        }
+        Regex("""(-?\\d+)\\s*[−-]\\s*(-?\\d+)""").find(prompt)?.let {
+            return "Вычти второе число из первого: ${it.groupValues[1]} − ${it.groupValues[2]} = $answer."
+        }
+        Regex("""(-?\\d+)\\s*[×x]\\s*(-?\\d+)""").find(prompt)?.let {
+            return "Умножь ${it.groupValues[1]} на ${it.groupValues[2]} — получится $answer."
+        }
+        Regex("""(-?\\d+)\\s*[÷/]\\s*(-?\\d+)""").find(prompt)?.let {
+            return "Раздели ${it.groupValues[1]} на ${it.groupValues[2]}: результат $answer."
+        }
+        Regex("""(\\d+)%\\s*от\\s*(\\d+)""").find(prompt)?.let {
+            return "Чтобы найти процент, умножь ${it.groupValues[2]} на ${it.groupValues[1]} и раздели на 100. Получится $answer."
+        }
+        Regex("""√(\\d+)""").find(prompt)?.let {
+            return "Квадратный корень — число, которое при умножении само на себя даёт ${it.groupValues[1]}. Здесь это $answer."
+        }
+        Regex("""(\\d+)²""").find(prompt)?.let {
+            return "Квадрат числа — это число, умноженное само на себя: ${it.groupValues[1]} × ${it.groupValues[1]} = $answer."
+        }
+        Regex("""(\\d+)³""").find(prompt)?.let {
+            return "Куб числа — это число, умноженное само на себя три раза. Результат: $answer."
+        }
+        if (prompt.contains("2⁵ × 2²")) {
+            return "При умножении степеней с одинаковым основанием показатели складываются: 5 + 2 = 7, поэтому 2⁷ = $answer."
+        }
+        if (prompt.contains("3x + 7 = 22")) {
+            return "Перенеси 7 вправо: 3x = 15. Раздели обе части на 3 — x = $answer."
+        }
+        if (prompt.contains("5x − 9 = 26")) {
+            return "Прибавь 9 к обеим частям: 5x = 35. Раздели на 5 — x = $answer."
+        }
+        if (prompt.contains("x² − 5x + 6")) {
+            return "Разложи выражение на множители: (x − 2)(x − 3) = 0. Поэтому корни — 2 и 3."
+        }
+        if (prompt.contains("96 ÷ 8 + 7")) {
+            return "Сначала выполни деление: 96 ÷ 8 = 12. Затем прибавь 7: получится $answer."
+        }
+        if (prompt.contains("2/5 от 150")) {
+            return "Найди одну пятую: 150 ÷ 5 = 30. Умножь на 2 — получится $answer."
+        }
+        if (prompt.contains("3/4 от 40")) {
+            return "Раздели 40 на 4, затем умножь на 3: 10 × 3 = $answer."
+        }
+        return "Проверь вычисление и порядок действий: правильный результат — $answer."
+    }
+
+    return when {
+        prompt == "I ___ a student." ->
+            "С местоимением I в настоящем времени используется форма глагола to be — am."
+        prompt == "She ___ my sister." ->
+            "С he, she и it используется форма is: She is."
+        prompt == "Choose the correct form: They ___ football." ->
+            "С местоимением they в Present Simple используется начальная форма глагола без окончания -s: play."
+        prompt == "She ___ to school every day." ->
+            "В Present Simple после she, he или it к глаголу обычно добавляется -s: go → goes."
+        prompt == "Plural of «book»" ->
+            "У большинства существительных для множественного числа добавляется окончание -s: book → books."
+        prompt == "Plural of «child»" ->
+            "Child — исключение: это неправильное множественное число, поэтому child → children."
+        prompt == "Past form of «write»" ->
+            "Write — неправильный глагол. Его форма Past Simple — wrote, а не writed."
+        prompt == "Past participle of «break»" ->
+            "У неправильного глагола break три формы: break — broke — broken. После have или be нужна третья форма."
+        prompt == "I have lived here ___ 2020." ->
+            "Since указывает на начальную точку периода. For используют с его продолжительностью."
+        prompt.startsWith("If she ___ earlier") || prompt.startsWith("If I ___ more time") ->
+            "Это Second Conditional: после if используется Past Simple, а в главной части — would + глагол."
+        prompt == "Neither of the answers ___ correct." ->
+            "Neither означает «ни один» и в таком предложении обычно согласуется с глаголом в единственном числе: is."
+        prompt.startsWith("Hardly ___ the station") ->
+            "После Hardly в начале предложения используется обратный порядок слов: вспомогательный глагол ставится перед подлежащим."
+        prompt.startsWith("The proposal, ___ carefully") ->
+            "Предложение одобрили после того, как его проверили. Нужна пассивная форма причастия: having been reviewed."
+        prompt == "Choose the correct form: I wish I ___ taller." ->
+            "После I wish для описания нереальной ситуации в настоящем часто используют were, даже с I."
+        prompt == "Choose the correct phrase." && answer == "There are many" ->
+            "There are используется с существительными во множественном числе. Many people — исчисляемое существительное во множественном числе."
+        prompt == "Choose the correct phrase." && answer == "Many people" ->
+            "People — исчисляемое существительное во множественном числе, поэтому используем many, а не much."
+        prompt.contains("depend ___") ->
+            "Устойчивое сочетание — depend on: этот предлог запоминается вместе с глаголом."
+        prompt.contains("insisted ___ seeing") ->
+            "После глагола insist используется предлог on, а после предлога — форма глагола с окончанием -ing."
+        prompt.contains("Synonym of") ->
+            "Синоним — слово с близким значением. Вариант «$answer» наиболее близок по смыслу к слову из вопроса."
+        prompt.contains("Opposite of") ->
+            "Нужно выбрать антоним — слово с противоположным значением. Здесь это «$answer»."
+        prompt.startsWith("Meaning of") || prompt.startsWith("Choose the translation") ||
+            prompt.startsWith("«") || prompt.startsWith("Choose the correct translation") ->
+            "«$answer» — правильное значение или перевод слова в этом контексте."
+        else -> "«$answer» подходит по грамматике и смыслу. Обрати внимание на это сочетание и запомни его."
+    }
+}
+
 private data class QuizQuestion(
     val prompt: String,
     val options: List<String>,
@@ -555,6 +653,34 @@ fun QuizScreen(onResultScreenChange: (Boolean) -> Unit = {}) {
                                     color = if (selectedAnswer == question.answerIndex) Color(0xFF23834A)
                                         else MaterialTheme.colorScheme.error,
                                     fontWeight = FontWeight.SemiBold)
+                                if (selectedAnswer != question.answerIndex) {
+                                    Surface(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        shape = RoundedCornerShape(14.dp),
+                                        color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.72f)
+                                    ) {
+                                        Column(
+                                            modifier = Modifier.fillMaxWidth().padding(13.dp),
+                                            verticalArrangement = Arrangement.spacedBy(5.dp)
+                                        ) {
+                                            Text(
+                                                "ПОЧЕМУ ЭТО ПРАВИЛЬНО",
+                                                color = MaterialTheme.colorScheme.primary,
+                                                style = MaterialTheme.typography.labelSmall,
+                                                fontWeight = FontWeight.Bold
+                                            )
+                                            Text(
+                                                questionExplanation(
+                                                    subject,
+                                                    question.prompt,
+                                                    question.options[question.answerIndex]
+                                                ),
+                                                color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                                style = MaterialTheme.typography.bodyMedium
+                                            )
+                                        }
+                                    }
+                                }
                                 Text(
                                     "Следующий вопрос появится автоматически",
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
