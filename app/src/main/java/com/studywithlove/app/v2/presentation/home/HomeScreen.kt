@@ -221,18 +221,30 @@ private fun QuickAccessTile(
                 Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.padding(10.dp).size(25.dp))
             }
             Spacer(Modifier.width(11.dp))
-            Column {
+            Column(modifier = Modifier.weight(1f)) {
                 Text(
                     module.title,
                     color = colors.onSurface,
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.SemiBold
                 )
-                Spacer(Modifier.height(3.dp))
+                Spacer(Modifier.height(4.dp))
                 Text(
                     module.shortDescription,
                     color = colors.onSurfaceVariant,
                     style = MaterialTheme.typography.labelSmall
+                )
+            }
+            Spacer(Modifier.width(8.dp))
+            Surface(
+                shape = RoundedCornerShape(16.dp),
+                color = tint.copy(alpha = 0.12f)
+            ) {
+                Icon(
+                    icon,
+                    contentDescription = null,
+                    tint = tint,
+                    modifier = Modifier.padding(11.dp).size(27.dp)
                 )
             }
         }
