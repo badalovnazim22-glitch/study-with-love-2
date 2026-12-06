@@ -300,6 +300,7 @@ private fun questionsFor(subject: QuizSubject, difficulty: QuizDifficulty): List
                 QuizQuestion("This is Anna. ___ surname is Brown.", listOf("Her", "She", "Hers", "He"), 0),
                 QuizQuestion("There ___ a supermarket near my house.", listOf("are", "is", "be", "am"), 1),
                 QuizQuestion("Choose the correct question: You like music.", listOf("Do you like music?", "Are you like music?", "Does you like music?", "Like you music?"), 0)
+            ),
             QuizDifficulty.MEDIUM -> listOf(
                 QuizQuestion("She ___ to school every day.", listOf("go", "goes", "going", "gone"), 1),
                 QuizQuestion("Past form of «write»", listOf("writed", "written", "wrote", "writes"), 2),
@@ -339,6 +340,7 @@ private fun questionsFor(subject: QuizSubject, difficulty: QuizDifficulty): List
                 QuizQuestion("We ran ___ milk, so I went to the shop.", listOf("out of", "away", "over", "into"), 0),
                 QuizQuestion("The letters ___ every morning.", listOf("deliver", "are delivered", "delivered", "are delivering"), 1),
                 QuizQuestion("It was ___ cold that we stayed indoors.", listOf("such", "so", "too much", "enough"), 1)
+            ),
             QuizDifficulty.HARD -> listOf(
                 QuizQuestion("If I ___ more time, I would travel.", listOf("have", "had", "will have", "has"), 1),
                 QuizQuestion("Choose the correct form: «The report ___ yesterday.»", listOf("finished", "was finished", "is finish", "has finish"), 1),
@@ -378,6 +380,7 @@ private fun questionsFor(subject: QuizSubject, difficulty: QuizDifficulty): List
                 QuizQuestion("The results are inconclusive; further research is ___.", listOf("warranted", "warranting", "warranty", "warrant"), 0),
                 QuizQuestion("She spoke as though she ___ the entire incident.", listOf("witnesses", "has witnessed", "had witnessed", "would witness"), 2),
                 QuizQuestion("The contract, ___ by both parties, takes effect today.", listOf("having signed", "signed", "signing", "to sign"), 1)
+            )
         }
     }
 
