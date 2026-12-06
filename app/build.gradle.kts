@@ -9,7 +9,8 @@ android {
     compileSdk = 36
 
     defaultConfig {
-        applicationId = "com.studywithlove.app"
+        // Deliberately distinct from Study with Love 3 so both apps can coexist.
+        applicationId = "com.studywithlove.app.v2"
         minSdk = 31
         buildConfigField("int", "MIN_SUPPORTED_SDK", "31")
         targetSdk = 36
