@@ -96,11 +96,7 @@ fun SettingsScreen(
             val selected = categories.first { it.first == selectedCategory }
             Row(verticalAlignment = Alignment.CenterVertically) {
                 androidx.compose.material3.IconButton(onClick = { selectedCategory = null }) {
-                    Icon(Icons.Rounded.ArrowBack, contentDescription = "К категориям")
-                }
-                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text(selected.second, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-                    Text(selected.third, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Icon(Icons.Rounded.ArrowBack, contentDescription = "Назад")
                 }
             }
             when (selectedCategory) {
@@ -141,16 +137,18 @@ fun SettingsScreen(
                         OutlinedButton(onClick = onReminderTimeClick) { Text(reminderTime) }
                     }
                 }
-                "about" -> SettingsCategory(
-                    icon = { Icon(Icons.Rounded.Info, contentDescription = null) },
-                    title = "Study with Love",
-                    subtitle = "Информация и обновления"
-                ) {
-                    Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
-                        Text("Версия ${BuildConfig.VERSION_NAME}", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        OutlinedButton(onClick = onCheckUpdates, modifier = Modifier.fillMaxWidth()) { Text("Проверить обновления") }
-                        updateDownloadInfo?.let { UpdateDownloadCard(info = it, onInstall = onInstallUpdate) }
+                "about" -> {
+                    SettingsCategory(
+                        icon = { Icon(Icons.Rounded.Info, contentDescription = null) },
+                        title = "Study with Love",
+                        subtitle = "Информация и обновления"
+                    ) {
+                        Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                            Text("Версия ${BuildConfig.VERSION_NAME}", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            OutlinedButton(onClick = onCheckUpdates, modifier = Modifier.fillMaxWidth()) { Text("Проверить обновления") }
+                        }
                     }
+                    updateDownloadInfo?.let { UpdateDownloadCard(info = it, onInstall = onInstallUpdate) }
                 }
             }
         }
