@@ -1,10 +1,14 @@
 package com.studywithlove.app.v2.presentation.quiz
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
@@ -26,6 +30,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.Alignment
 import kotlinx.coroutines.delay
 import kotlin.random.Random
 import com.studywithlove.app.v2.data.quiz.QuizRecordStore
@@ -93,6 +98,7 @@ fun QuizScreen() {
     var finished by rememberSaveable { mutableStateOf(false) }
     var shuffleSeed by rememberSaveable { mutableIntStateOf(0) }
     var remainingSeconds by rememberSaveable { mutableIntStateOf(60) }
+    var quizStarted by rememberSaveable { mutableStateOf(false) }
 
     val context = LocalContext.current
     val recordStore = remember(context) { QuizRecordStore(context) }
@@ -105,6 +111,12 @@ fun QuizScreen() {
         }
     }
     val bestScore by recordStore.bestScore(subject.name, difficulty.name).collectAsState(initial = 0)
+    val mathRecord by listOf("EASY", "MEDIUM", "HARD").map { recordStore.bestScore("MATH", it) }
+        .let { flows -> kotlinx.coroutines.flow.combine(flows) { values -> values.maxOrNull() ?: 0 } }
+        .collectAsState(initial = 0)
+    val englishRecord by listOf("EASY", "MEDIUM", "HARD").map { recordStore.bestScore("ENGLISH", it) }
+        .let { flows -> kotlinx.coroutines.flow.combine(flows) { values -> values.maxOrNull() ?: 0 } }
+        .collectAsState(initial = 0)
 
     LaunchedEffect(finished, remainingSeconds) {
         if (!finished && remainingSeconds > 0) {
@@ -128,7 +140,18 @@ fun QuizScreen() {
         shuffleSeed += 1
     }
 
-    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+    if (!quizStarted) {
+        QuizLandingScreen(
+            mathRecord = mathRecord,
+            englishRecord = englishRecord,
+            onChooseSubject = { chosen ->
+                subjectName = chosen.name
+                quizStarted = true
+                restart()
+            }
+        )
+    } else Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        OutlinedButton(onClick = { quizStarted = false }, modifier = Modifier.fillMaxWidth()) { Text("← К предметам") }
         Text(
             "ПРОВЕРЬ СЕБЯ",
             color = MaterialTheme.colorScheme.primary,
@@ -232,6 +255,102 @@ fun QuizScreen() {
                     }
                 }
             }
+        }
+    }
+}
+
+
+@Composable
+private fun QuizLandingScreen(
+    mathRecord: Int,
+    englishRecord: Int,
+    onChooseSubject: (QuizSubject) -> Unit
+) {
+    Column(
+        modifier = Modifier.fillMaxSize(),
+        verticalArrangement = Arrangement.spacedBy(18.dp)
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text("ТВОЯ УЧЕБНАЯ ИГРА", color = MaterialTheme.colorScheme.primary,
+                    style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
+                Text("Учись играя ✨", style = MaterialTheme.typography.headlineSmall,
+                    fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onBackground)
+                Text("Выбирай предмет и открывай новые знания",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            Text("📚", style = MaterialTheme.typography.displayMedium)
+        }
+        Text("ВЫБЕРИ ПРЕДМЕТ", color = MaterialTheme.colorScheme.primary,
+            style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            SubjectChoiceCard(
+                emoji = "🧮",
+                title = "Математика",
+                subtitle = "Примеры и уровни",
+                modifier = Modifier.weight(1f),
+                onClick = { onChooseSubject(QuizSubject.MATH) }
+            )
+            SubjectChoiceCard(
+                emoji = "🇬🇧",
+                title = "Английский",
+                subtitle = "Слова и перевод",
+                modifier = Modifier.weight(1f),
+                onClick = { onChooseSubject(QuizSubject.ENGLISH) }
+            )
+        }
+        Text("ТВОИ РЕЗУЛЬТАТЫ", color = MaterialTheme.colorScheme.primary,
+            style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(24.dp),
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(18.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text("🏆", style = MaterialTheme.typography.headlineMedium)
+                Spacer(Modifier.width(16.dp))
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Математика  ·  $mathRecord очков",
+                        color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold)
+                    Text("Английский  ·  $englishRecord очков",
+                        color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SubjectChoiceCard(
+    emoji: String,
+    title: String,
+    subtitle: String,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit
+) {
+    Card(
+        modifier = modifier.height(170.dp).clickable(onClick = onClick),
+        shape = RoundedCornerShape(24.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+    ) {
+        Column(
+            modifier = Modifier.fillMaxSize().padding(12.dp),
+            verticalArrangement = Arrangement.Center,
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Text(emoji, style = MaterialTheme.typography.displaySmall)
+            Spacer(Modifier.height(12.dp))
+            Text(title, style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
+            Text(subtitle, style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }
