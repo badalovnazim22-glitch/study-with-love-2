@@ -15,12 +15,16 @@ class SettingsStore(private val context: Context) {
     private val hapticsKey = booleanPreferencesKey("haptics_enabled")
     private val soundEffectsKey = booleanPreferencesKey("sound_effects_enabled")
     private val defaultSessionMinutesKey = androidx.datastore.preferences.core.intPreferencesKey("default_session_minutes")
+    private val reminderHourKey = androidx.datastore.preferences.core.intPreferencesKey("reminder_hour")
+    private val reminderMinuteKey = androidx.datastore.preferences.core.intPreferencesKey("reminder_minute")
 
     val darkTheme: Flow<Boolean> = context.settingsDataStore.data.map { it[darkThemeKey] ?: true }
     val studyReminders: Flow<Boolean> = context.settingsDataStore.data.map { it[remindersKey] ?: false }
     val hapticsEnabled: Flow<Boolean> = context.settingsDataStore.data.map { it[hapticsKey] ?: true }
     val soundEffectsEnabled: Flow<Boolean> = context.settingsDataStore.data.map { it[soundEffectsKey] ?: true }
     val defaultSessionMinutes: Flow<Int> = context.settingsDataStore.data.map { it[defaultSessionMinutesKey] ?: 25 }
+    val reminderHour: Flow<Int> = context.settingsDataStore.data.map { it[reminderHourKey] ?: 18 }
+    val reminderMinute: Flow<Int> = context.settingsDataStore.data.map { it[reminderMinuteKey] ?: 0 }
 
     suspend fun setDarkTheme(enabled: Boolean) {
         context.settingsDataStore.edit { it[darkThemeKey] = enabled }
@@ -32,6 +36,13 @@ class SettingsStore(private val context: Context) {
 
     suspend fun setHapticsEnabled(enabled: Boolean) {
         context.settingsDataStore.edit { it[hapticsKey] = enabled }
+    }
+
+    suspend fun setReminderTime(hour: Int, minute: Int) {
+        context.settingsDataStore.edit {
+            it[reminderHourKey] = hour.coerceIn(0, 23)
+            it[reminderMinuteKey] = minute.coerceIn(0, 59)
+        }
     }
 
     suspend fun setDefaultSessionMinutes(minutes: Int) {
