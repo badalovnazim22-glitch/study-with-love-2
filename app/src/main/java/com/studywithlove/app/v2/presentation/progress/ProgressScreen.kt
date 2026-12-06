@@ -22,7 +22,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 
 @Composable
-fun ProgressScreen(completedSessions: Int) {
+fun ProgressScreen(completedSessions: Int, bestQuizScore: Int = 0) {
     val milestones = listOf(1, 5, 10, 25, 50, 100)
     val next = milestones.firstOrNull { completedSessions < it } ?: 100
     val previous = milestones.lastOrNull { completedSessions >= it } ?: 0
@@ -63,6 +63,26 @@ fun ProgressScreen(completedSessions: Int) {
                 Text(if (completedSessions >= 100) "Все основные рубежи пройдены!"
                     else "Следующая цель: $next занятий",
                     color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold)
+            }
+        }
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(20.dp),
+            colors = CardDefaults.cardColors(
+                containerColor = if (bestQuizScore > 0) MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)
+                else MaterialTheme.colorScheme.surface
+            )
+        ) {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text("РЕЗУЛЬТАТЫ ВИКТОРИНЫ", color = MaterialTheme.colorScheme.primary,
+                    style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
+                Text(if (bestQuizScore > 0) "Лучший результат: $bestQuizScore баллов"
+                    else "Пройди первую викторину, чтобы открыть это достижение.",
+                    color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold)
+                Text(if (bestQuizScore >= 8) "Награда открыта: Знаток викторин"
+                    else "Цель: набрать 8 баллов в одном раунде",
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = MaterialTheme.typography.bodySmall)
             }
         }
         Text("ТВОИ НАГРАДЫ", color = MaterialTheme.colorScheme.primary,
