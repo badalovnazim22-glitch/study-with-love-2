@@ -546,7 +546,7 @@ private fun ModuleDestination(
         if (module == StudyModule.PROGRESS || module == StudyModule.ACHIEVEMENTS) {
             ProgressScreen(completedSessions = completedSessions, bestQuizScore = bestQuizScore)
         } else if (module == StudyModule.QUIZ) {
-            QuizScreen(onResultScreenChange = onQuizResultScreenChange, onModePickerScreenChange = onQuizModePickerScreenChange)
+            QuizScreen(onResultScreenChange = onQuizResultScreenChange, onModePickerScreenChange = onQuizModePickerScreenChange, onExit = onBack)
         } else if (module == StudyModule.PLANNER) {
             PlannerScreen()
         } else if (module == StudyModule.STUDY) {
