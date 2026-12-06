@@ -30,11 +30,10 @@ import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
 
 @Composable
-fun StudySessionScreen() {
+fun StudySessionScreen(completedSessions: Int, onSessionCompleted: () -> Unit) {
     var selectedMinutes by rememberSaveable { mutableIntStateOf(25) }
     var remainingSeconds by rememberSaveable { mutableIntStateOf(25 * 60) }
     var isRunning by rememberSaveable { mutableStateOf(false) }
-    var completedSessions by rememberSaveable { mutableIntStateOf(0) }
 
     LaunchedEffect(isRunning, remainingSeconds) {
         if (isRunning && remainingSeconds > 0) {
@@ -42,7 +41,7 @@ fun StudySessionScreen() {
             remainingSeconds -= 1
         } else if (isRunning && remainingSeconds == 0) {
             isRunning = false
-            completedSessions += 1
+            onSessionCompleted()
         }
     }
 
@@ -168,7 +167,7 @@ fun StudySessionScreen() {
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     Text(
-                        "$completedSessions",
+                        completedSessions.toString(),
                         style = MaterialTheme.typography.headlineMedium,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onSurface
