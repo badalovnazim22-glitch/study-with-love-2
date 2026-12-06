@@ -312,7 +312,6 @@ fun QuizScreen(onResultScreenChange: (Boolean) -> Unit = {}) {
     val mode = QuizMode.valueOf(modeName)
 
     val dashboardViewModel: StudyDashboardViewModel = viewModel()
-    val totalExperience by dashboardViewModel.quizExperience.collectAsState(initial = 0)
     val subjectExperienceFlow = remember(dashboardViewModel, subjectName) { dashboardViewModel.quizExperience(subjectName) }
     val subjectExperience by subjectExperienceFlow.collectAsState(initial = 0)
     val recentQuizHistory by dashboardViewModel.recentQuizHistory.collectAsState(initial = emptyList())
@@ -513,7 +512,7 @@ fun QuizScreen(onResultScreenChange: (Boolean) -> Unit = {}) {
                 }
             },
             onBack = {
-                dashboardViewModel.addQuizExperience(score)
+                dashboardViewModel.addQuizExperience(subject.name, score)
                 quizStarted = false
                 finished = false
                 reviewMode = false
