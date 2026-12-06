@@ -17,6 +17,7 @@ import java.time.Instant
 import java.util.Locale
 
 data class WeeklyStudyDay(val label: String, val sessions: Int)
+data class DailyStudyActivity(val label: String, val sessions: Int)
 
 class StudyStatsStore(context: Context) {
     private val database = StudyDatabase.get(context)
@@ -55,6 +56,22 @@ class StudyStatsStore(context: Context) {
                         .replaceFirstChar { it.uppercase(Locale("ru")) },
                     counts[date] ?: 0
                 )
+            }
+        })
+    }
+
+    val heatmapActivity: Flow<List<DailyStudyActivity>> = flow {
+        migrator.migrateIfNeeded()
+        val today = LocalDate.now()
+        val firstDay = today.minusDays(27)
+        val startMillis = firstDay.atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli()
+        emitAll(database.studySessionDao().observeSince(startMillis).map { timestamps ->
+            val counts = timestamps.mapNotNull { timestamp ->
+                runCatching { Instant.ofEpochMilli(timestamp).atZone(ZoneId.systemDefault()).toLocalDate() }.getOrNull()
+            }.groupingBy { it }.eachCount()
+            (0L..27L).map { offset ->
+                val date = firstDay.plusDays(offset)
+                DailyStudyActivity(date.dayOfMonth.toString(), counts[date] ?: 0)
             }
         })
     }

@@ -46,6 +46,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.graphics.Color
+import com.studywithlove.app.v2.data.study.DailyStudyActivity
 import com.studywithlove.app.v2.domain.study.StudyModule
 import com.studywithlove.app.v2.domain.study.StudyModuleCatalog
 
@@ -55,6 +56,7 @@ fun HomeScreen(
     completedSessions: Int = 0,
     currentStreak: Int = 0,
     bestQuizScore: Int = 0,
+    heatmapActivity: List<DailyStudyActivity> = emptyList(),
     onSettingsClick: () -> Unit = {},
     onTimerClick: () -> Unit = {}
 ) {
@@ -160,6 +162,9 @@ fun HomeScreen(
             )
         }
 
+        Spacer(Modifier.height(16.dp))
+        HomeProgressCard(completedSessions, currentStreak, bestQuizScore, heatmapActivity)
+
         Spacer(Modifier.height(18.dp))
         AnimatedVisibility(
             visible = true,
@@ -210,65 +215,99 @@ fun HomeScreen(
 
 @Composable
 private fun ProgressHeroCard(completedSessions: Int, onTimerClick: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
     Card(
         modifier = Modifier.fillMaxWidth().heightIn(min = 176.dp),
         shape = RoundedCornerShape(24.dp),
-        colors = CardDefaults.cardColors(containerColor = Color(0xFF171927)),
+        colors = CardDefaults.cardColors(containerColor = colors.primaryContainer),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
     ) {
         Box(modifier = Modifier.fillMaxWidth().heightIn(min = 176.dp).padding(horizontal = 18.dp, vertical = 16.dp)) {
-            Column(
-                modifier = Modifier.fillMaxWidth(0.72f).align(Alignment.CenterStart),
-                verticalArrangement = Arrangement.Center
-            ) {
-                Text(
-                    "ТВОЙ ПРОГРЕСС",
-                    color = Color(0xFF83BFEA),
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.ExtraBold,
-                    letterSpacing = 1.5.sp
-                )
+            Column(Modifier.fillMaxWidth(0.72f).align(Alignment.CenterStart), verticalArrangement = Arrangement.Center) {
+                Text("ТВОЙ ПРОГРЕСС", color = colors.primary, style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.ExtraBold, letterSpacing = 1.5.sp)
                 Spacer(Modifier.height(12.dp))
-                Text(
-                    "Учебные сессии",
-                    color = Color(0xFF55596D),
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold
-                )
+                Text("Учебные сессии", color = colors.onPrimaryContainer,
+                    style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.height(9.dp))
-                Text(
-                    "Завершено занятий: $completedSessions",
-                    color = Color(0xFFB9BBC8),
-                    style = MaterialTheme.typography.bodySmall
-                )
+                Text("Завершено занятий: $completedSessions", color = colors.onPrimaryContainer.copy(alpha = 0.78f),
+                    style = MaterialTheme.typography.bodySmall)
                 Spacer(Modifier.height(14.dp))
-                Row(
-                    modifier = Modifier.clickable(onClick = onTimerClick),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        "Открыть таймер",
-                        color = Color(0xFFA38BFF),
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold
-                    )
+                Row(modifier = Modifier.clickable(onClick = onTimerClick), verticalAlignment = Alignment.CenterVertically) {
+                    Text("Открыть таймер", color = colors.primary, style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold)
                     Spacer(Modifier.width(9.dp))
-                    Icon(Icons.Rounded.ArrowForward, contentDescription = null,
-                        tint = Color(0xFFA38BFF), modifier = Modifier.size(18.dp))
+                    Icon(Icons.Rounded.ArrowForward, contentDescription = null, tint = colors.primary, modifier = Modifier.size(18.dp))
                 }
             }
-            Surface(
-                modifier = Modifier.align(Alignment.CenterEnd).size(76.dp),
-                shape = CircleShape,
-                color = Color(0xFF282943)
-            ) {
-                Icon(
-                    Icons.Rounded.Timer,
-                    contentDescription = null,
-                    tint = Color(0xFFA38BFF),
-                    modifier = Modifier.padding(20.dp).size(36.dp)
-                )
+            Surface(modifier = Modifier.align(Alignment.CenterEnd).size(76.dp), shape = CircleShape,
+                color = colors.primary.copy(alpha = 0.12f)) {
+                Icon(Icons.Rounded.Timer, contentDescription = null, tint = colors.primary,
+                    modifier = Modifier.padding(20.dp).size(36.dp))
             }
+        }
+    }
+}
+
+@Composable
+private fun HomeProgressCard(completedSessions: Int, currentStreak: Int, bestQuizScore: Int,
+    heatmapActivity: List<DailyStudyActivity>) {
+    val colors = MaterialTheme.colorScheme
+    Card(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(22.dp),
+        colors = CardDefaults.cardColors(containerColor = colors.surface),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)) {
+        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text("ПРОГРЕСС", color = colors.primary, style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.Bold)
+                    Text("Твоя учебная активность", color = colors.onSurface,
+                        style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                }
+                Icon(Icons.Rounded.CalendarMonth, contentDescription = null, tint = colors.primary, modifier = Modifier.size(24.dp))
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                HomeProgressMetric("Занятия", completedSessions.toString(), Modifier.weight(1f))
+                HomeProgressMetric("Серия", "$currentStreak дн.", Modifier.weight(1f))
+                HomeProgressMetric("Рекорд", bestQuizScore.toString(), Modifier.weight(1f))
+            }
+            Text("Последние 4 недели", color = colors.onSurfaceVariant,
+                style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold)
+            val days = if (heatmapActivity.size == 28) heatmapActivity else
+                List(28) { DailyStudyActivity("", 0) }
+            val maxSessions = (days.maxOfOrNull { it.sessions } ?: 0).coerceAtLeast(1)
+            days.chunked(7).forEach { week ->
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    week.forEach { day ->
+                        val intensity = day.sessions.toFloat() / maxSessions
+                        Surface(modifier = Modifier.weight(1f).height(27.dp), shape = RoundedCornerShape(6.dp),
+                            color = if (day.sessions == 0) colors.surfaceVariant
+                                else colors.primary.copy(alpha = 0.25f + intensity * 0.75f)) {}
+                    }
+                }
+            }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("Меньше", color = colors.onSurfaceVariant, style = MaterialTheme.typography.labelSmall)
+                Spacer(Modifier.width(6.dp))
+                listOf(0.12f, 0.35f, 0.6f, 0.9f).forEach { alpha ->
+                    Surface(Modifier.size(10.dp), shape = RoundedCornerShape(3.dp), color = colors.primary.copy(alpha = alpha)) {}
+                    Spacer(Modifier.width(4.dp))
+                }
+                Spacer(Modifier.weight(1f))
+                Text("Больше", color = colors.onSurfaceVariant, style = MaterialTheme.typography.labelSmall)
+            }
+        }
+    }
+}
+
+@Composable
+private fun HomeProgressMetric(label: String, value: String, modifier: Modifier = Modifier) {
+    val colors = MaterialTheme.colorScheme
+    Surface(modifier = modifier, shape = RoundedCornerShape(13.dp), color = colors.primary.copy(alpha = 0.07f)) {
+        Column(Modifier.padding(horizontal = 9.dp, vertical = 8.dp)) {
+            Text(value, color = colors.onSurface, fontWeight = FontWeight.Bold,
+                style = MaterialTheme.typography.titleSmall, maxLines = 1)
+            Text(label, color = colors.onSurfaceVariant, style = MaterialTheme.typography.labelSmall, maxLines = 1)
         }
     }
 }

@@ -252,6 +252,7 @@ private fun StudyWithLoveApp(settingsViewModel: SettingsViewModel) {
                         completedSessions = completedSessions,
                         currentStreak = currentStreak,
                         bestQuizScore = bestQuizScore,
+                        heatmapActivity = dashboardState.heatmapActivity,
                         onSettingsClick = { settingsOpen = true },
                         onTimerClick = { selectedModuleName = "TIMER" }
                     )

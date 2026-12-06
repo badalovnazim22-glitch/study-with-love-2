@@ -231,7 +231,7 @@ private fun UpdateSettingsCard(info: UpdateDownloadInfo?, onCheckUpdates: () -> 
                 info?.isDownloading == true -> {
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                         Text("Загрузка обновления", modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
-                        Text("\${info.progress}%", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
+                        Text("${info.progress}%", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
                     }
                     LinearProgressIndicator(progress = info.progress / 100f, modifier = Modifier.fillMaxWidth())
                     Text("Загрузка выполняется в фоне. Можно продолжать пользоваться приложением.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)

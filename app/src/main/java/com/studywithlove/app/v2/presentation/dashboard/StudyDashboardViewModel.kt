@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import com.studywithlove.app.v2.data.quiz.QuizRecordStore
 import com.studywithlove.app.v2.data.study.StudyStatsStore
 import com.studywithlove.app.v2.data.study.WeeklyStudyDay
+import com.studywithlove.app.v2.data.study.DailyStudyActivity
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
@@ -17,14 +18,15 @@ data class StudyDashboardUiState(
     val currentStreak: Int = 0,
     val longestStreak: Int = 0,
     val bestQuizScore: Int = 0,
-    val weeklyActivity: List<WeeklyStudyDay> = emptyList()
+    val weeklyActivity: List<WeeklyStudyDay> = emptyList(),
+    val heatmapActivity: List<DailyStudyActivity> = emptyList()
 )
 
 class StudyDashboardViewModel(application: Application) : AndroidViewModel(application) {
     private val statsStore = StudyStatsStore(application)
     private val quizRecordStore = QuizRecordStore(application)
 
-    val uiState: StateFlow<StudyDashboardUiState> = combine(
+    private val baseUiState = combine(
         statsStore.completedSessions,
         statsStore.currentStreak,
         statsStore.longestStreak,
@@ -32,6 +34,10 @@ class StudyDashboardViewModel(application: Application) : AndroidViewModel(appli
         statsStore.weeklyActivity
     ) { sessions, streak, longest, quizBest, weekly ->
         StudyDashboardUiState(sessions, streak, longest, quizBest, weekly)
+    }
+
+    val uiState: StateFlow<StudyDashboardUiState> = combine(baseUiState, statsStore.heatmapActivity) { state, heatmap ->
+        state.copy(heatmapActivity = heatmap)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), StudyDashboardUiState())
 
     fun recordCompletedSession() {
