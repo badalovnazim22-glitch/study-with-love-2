@@ -14,6 +14,19 @@ import java.io.IOException
 private val Context.quizRecordsDataStore: DataStore<Preferences> by preferencesDataStore(name = "quiz_records")
 
 class QuizRecordStore(private val context: Context) {
+    val bestOverallScore: Flow<Int> = context.quizRecordsDataStore.data
+        .catch { error ->
+            if (error is IOException) emit(androidx.datastore.preferences.core.emptyPreferences())
+            else throw error
+        }
+        .map { preferences ->
+            preferences.asMap()
+                .filterKeys { it.name.startsWith("best_") }
+                .values
+                .filterIsInstance<Int>()
+                .maxOrNull() ?: 0
+        }
+
     fun bestScore(subject: String, difficulty: String): Flow<Int> {
         val key = intPreferencesKey("best_${subject.lowercase()}_${difficulty.lowercase()}")
         return context.quizRecordsDataStore.data
