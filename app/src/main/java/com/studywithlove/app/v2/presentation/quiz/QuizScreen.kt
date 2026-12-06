@@ -310,7 +310,7 @@ private fun questionsFor(subject: QuizSubject, difficulty: QuizDifficulty): List
                 QuizQuestion("Synonym of «accurate»", listOf("careless", "precise", "ordinary", "unclear"), 1),
                 QuizQuestion("They ___ dinner when I arrived.", listOf("have", "had", "were having", "are having"), 2),
                 QuizQuestion("Synonym of «rapid»", listOf("Swift", "Distant", "Silent", "Weak"), 0),
-                QuizQuestion("Meaning of «accurate»", listOf("Precise", "Unusual", "Careless", "Doubtful"), 0),
+                QuizQuestion("The instructions were so ___ that nobody made a mistake.", listOf("clear", "clearly", "clarity", "clearing"), 0),
                 QuizQuestion("Choose the correct preposition: depend ___", listOf("at", "on", "in", "by"), 1),
                 QuizQuestion("Past participle of «break»", listOf("Breaked", "Broke", "Broken", "Breaking"), 2),
                 QuizQuestion("Synonym of «purchase»", listOf("Borrow", "Buy", "Lend", "Waste"), 1),
