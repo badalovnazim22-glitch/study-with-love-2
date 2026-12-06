@@ -440,13 +440,44 @@ fun QuizScreen(onResultScreenChange: (Boolean) -> Unit = {}, onModePickerScreenC
         (correctAnswers + mistakes).coerceAtMost(questions.size)
     }
 
-    LaunchedEffect(finished, remainingSeconds, timedMode, quizStarted, questionIndex, difficulty, mode) {
-        if (quizStarted && timedMode && !finished && remainingSeconds > 0) {
+    LaunchedEffect(finished, remainingSeconds, timedMode, quizStarted, questionIndex, difficulty, mode, selectedAnswer) {
+        if (quizStarted && timedMode && !finished && selectedAnswer == -1 && remainingSeconds > 0) {
             delay(1_000)
-            remainingSeconds -= 1
-            elapsedSeconds += 1
-        } else if (quizStarted && timedMode && !finished && remainingSeconds == 0) {
-            finished = true
+            if (quizStarted && !finished && selectedAnswer == -1) {
+                remainingSeconds -= 1
+                elapsedSeconds += 1
+            }
+        } else if (quizStarted && timedMode && !finished && selectedAnswer == -1 && remainingSeconds == 0) {
+            if (mode == QuizMode.SPEED) {
+                finished = true
+            } else {
+                val timedOutQuestion = questions.getOrNull(questionIndex)
+                if (timedOutQuestion != null) {
+                    mistakes += 1
+                    correctStreak = 0
+                    val activeDifficulty = timedOutQuestion.difficulty ?: difficulty
+                    dashboardViewModel.saveQuizMistake(
+                        QuizMistakeEntity(
+                            subject = subject.name,
+                            difficulty = activeDifficulty.name,
+                            prompt = timedOutQuestion.prompt,
+                            optionsJson = JSONArray(timedOutQuestion.options).toString(),
+                            correctAnswer = timedOutQuestion.options[timedOutQuestion.answerIndex],
+                            chosenAnswer = "Время вышло",
+                            lastWrongAtEpochMillis = System.currentTimeMillis()
+                        )
+                    )
+                }
+                if ((mode == QuizMode.SURVIVAL && mistakes >= 3) ||
+                    questionIndex == questions.lastIndex
+                ) {
+                    finished = true
+                } else {
+                    questionIndex += 1
+                    selectedAnswer = -1
+                    remainingSeconds = timeLimitSeconds
+                }
+            }
         }
     }
     LaunchedEffect(selectedAnswer, questionIndex, finished) {
