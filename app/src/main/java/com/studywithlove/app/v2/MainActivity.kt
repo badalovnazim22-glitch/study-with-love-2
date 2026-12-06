@@ -18,6 +18,9 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.size
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -155,7 +158,7 @@ private fun StudyWithLoveApp(settingsViewModel: SettingsViewModel) {
     Box(modifier = Modifier.fillMaxSize()) {
         AnimatedContent(
             targetState = destinationKey,
-            modifier = Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().imePadding().padding(bottom = 78.dp),
+            modifier = Modifier.fillMaxSize().statusBarsPadding().imePadding().padding(bottom = 80.dp + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()),
             transitionSpec = {
                 (fadeIn(animationSpec = tween(190)) +
                     slideInVertically(
