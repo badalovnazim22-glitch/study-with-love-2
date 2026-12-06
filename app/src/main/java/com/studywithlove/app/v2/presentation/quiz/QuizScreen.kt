@@ -17,6 +17,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -24,6 +26,9 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.Surface
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -130,6 +135,7 @@ fun QuizScreen() {
     var shuffleSeed by rememberSaveable { mutableIntStateOf(0) }
     var remainingSeconds by rememberSaveable { mutableIntStateOf(60) }
     var quizStarted by rememberSaveable { mutableStateOf(false) }
+    var timedMode by rememberSaveable { mutableStateOf(true) }
 
     val context = LocalContext.current
     val recordStore = remember(context) { QuizRecordStore(context) }
@@ -161,11 +167,11 @@ fun QuizScreen() {
     val mathRecord by mathRecordFlow.collectAsState(initial = 0)
     val englishRecord by englishRecordFlow.collectAsState(initial = 0)
 
-    LaunchedEffect(finished, remainingSeconds) {
-        if (!finished && remainingSeconds > 0) {
+    LaunchedEffect(finished, remainingSeconds, timedMode) {
+        if (timedMode && !finished && remainingSeconds > 0) {
             delay(1_000)
             remainingSeconds -= 1
-        } else if (!finished && remainingSeconds == 0) {
+        } else if (timedMode && !finished && remainingSeconds == 0) {
             finished = true
         }
     }
@@ -193,7 +199,7 @@ fun QuizScreen() {
                 restart()
             }
         )
-    } else Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+    } else Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         OutlinedButton(onClick = { quizStarted = false }, modifier = Modifier.fillMaxWidth()) { Text("← К предметам") }
         Text(
             "ПРОВЕРЬ СЕБЯ",
@@ -212,6 +218,10 @@ fun QuizScreen() {
             } else {
                 OutlinedButton(onClick = { subjectName = QuizSubject.ENGLISH.name; restart() }, modifier = Modifier.weight(1f)) { Text("English") }
             }
+        }
+        Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Text(if (timedMode) "Режим: 60 секунд" else "Режим: без таймера", modifier = Modifier.weight(1f), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+            TextButton(onClick = { timedMode = !timedMode; remainingSeconds = 60 }) { Text(if (timedMode) "Без таймера" else "Включить таймер") }
         }
         Text("Сложность", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -239,7 +249,7 @@ fun QuizScreen() {
                     Text("Викторина завершена", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
                     Text("Твой результат: $score из ${questions.size}", style = MaterialTheme.typography.titleLarge)
                     Text("Личный рекорд: ${maxOf(bestScore, score)} из ${questions.size}", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.SemiBold)
-                    Text(if (remainingSeconds == 0) "Время закончилось" else "Время: ${remainingSeconds} сек.")
+                    Text(if (!timedMode) "Режим без ограничения времени" else if (remainingSeconds == 0) "Время закончилось" else "Осталось: $remainingSeconds сек.")
                     Text(
                         if (score == questions.size) "Отличный результат!"
                         else "Хорошая работа. Попробуй ещё раз и улучши результат.",
@@ -250,7 +260,8 @@ fun QuizScreen() {
             }
         } else {
             Text("Вопрос ${questionIndex + 1} из ${questions.size} · Баллы: $score", color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Text("Осталось: ${remainingSeconds} сек. · Рекорд: $bestScore", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.SemiBold)
+            LinearProgressIndicator(progress = (questionIndex + if (selectedAnswer >= 0) 1f else 0f) / questions.size.toFloat(), modifier = Modifier.fillMaxWidth())
+            Text((if (timedMode) "Осталось: $remainingSeconds сек. · " else "Без таймера · ") + "Рекорд: $bestScore", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.SemiBold)
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(24.dp),
@@ -259,23 +270,27 @@ fun QuizScreen() {
                 Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Text(question.prompt, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
                     question.options.forEachIndexed { index, option ->
-                        val label = when {
-                            selectedAnswer == index && index == question.answerIndex -> "✓ $option"
-                            selectedAnswer == index -> "Выбрано: $option"
-                            selectedAnswer >= 0 && index == question.answerIndex -> "Правильный ответ: $option"
-                            else -> option
+                        val isCorrect = index == question.answerIndex
+                        val wasSelected = selectedAnswer == index
+                        val answerColor = when {
+                            selectedAnswer >= 0 && isCorrect -> MaterialTheme.colorScheme.primaryContainer
+                            wasSelected && !isCorrect -> MaterialTheme.colorScheme.errorContainer
+                            else -> MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.48f)
                         }
-                        OutlinedButton(
-                            onClick = {
-                                if (selectedAnswer == -1) {
-                                    selectedAnswer = index
-                                    if (index == question.answerIndex) score += 1
-                                }
-                            },
-                            enabled = selectedAnswer == -1,
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Text(label)
+                        val answerTextColor = when {
+                            selectedAnswer >= 0 && isCorrect -> MaterialTheme.colorScheme.onPrimaryContainer
+                            wasSelected && !isCorrect -> MaterialTheme.colorScheme.onErrorContainer
+                            else -> MaterialTheme.colorScheme.onSurface
+                        }
+                        Surface(modifier = Modifier.fillMaxWidth().clickable(enabled = selectedAnswer == -1) {
+                            selectedAnswer = index
+                            if (isCorrect) score += 1
+                        }, shape = RoundedCornerShape(16.dp), color = answerColor) {
+                            Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 15.dp), verticalAlignment = Alignment.CenterVertically) {
+                                Text(when { selectedAnswer >= 0 && isCorrect -> "✓"; wasSelected && !isCorrect -> "×"; else -> "•" }, color = answerTextColor, fontWeight = FontWeight.Bold)
+                                Spacer(Modifier.width(12.dp))
+                                Text(option, color = answerTextColor, fontWeight = if (selectedAnswer >= 0 && (isCorrect || wasSelected)) FontWeight.SemiBold else FontWeight.Normal)
+                            }
                         }
                     }
                     AnimatedVisibility(
@@ -316,7 +331,7 @@ private fun QuizLandingScreen(
     onChooseSubject: (QuizSubject) -> Unit
 ) {
     Column(
-        modifier = Modifier.fillMaxSize(),
+        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(18.dp)
     ) {
         Row(
