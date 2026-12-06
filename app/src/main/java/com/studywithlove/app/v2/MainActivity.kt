@@ -1,6 +1,6 @@
 package com.studywithlove.app.v2
 
-import android.os.Bundle
+import android.os.Bundle\nimport android.app.TimePickerDialog\nimport android.os.Build\nimport android.content.pm.PackageManager\nimport androidx.core.content.ContextCompat\nimport androidx.activity.compose.rememberLauncherForActivityResult\nimport androidx.activity.result.contract.ActivityResultContracts\nimport com.studywithlove.app.v2.data.settings.StudyReminderScheduler
 import android.media.AudioManager
 import android.view.HapticFeedbackConstants
 import android.view.SoundEffectConstants
@@ -107,7 +107,7 @@ private fun StudyWithLoveApp() {
                     androidx.compose.foundation.layout.Spacer(Modifier.height(16.dp))
                     val view = LocalView.current
                     val audioManager = context.getSystemService(android.content.Context.AUDIO_SERVICE) as AudioManager
-                    val remindersEnabled by settingsStore.studyReminders.collectAsState(initial = false)
+                    val remindersEnabled by settingsStore.studyReminders.collectAsState(initial = false)\n                    val reminderHour by settingsStore.reminderHour.collectAsState(initial = 18)\n                    val reminderMinute by settingsStore.reminderMinute.collectAsState(initial = 0)\n                    val notificationPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->\n                        if (granted && remindersEnabled) {\n                            context.getSharedPreferences("app_settings_cache", android.content.Context.MODE_PRIVATE).edit().putBoolean("enabled", true).putInt("hour", reminderHour).putInt("minute", reminderMinute).apply()\n                            StudyReminderScheduler.schedule(context, reminderHour, reminderMinute)\n                        }\n                    }
                     val hapticsEnabled by settingsStore.hapticsEnabled.collectAsState(initial = true)
                     val soundEffectsEnabled by settingsStore.soundEffectsEnabled.collectAsState(initial = true)
                     SettingsScreen(
