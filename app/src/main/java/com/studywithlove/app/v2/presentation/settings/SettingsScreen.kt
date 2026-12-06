@@ -143,11 +143,11 @@ fun SettingsScreen(
                 )
                 Spacer(Modifier.height(12.dp))
                 OutlinedButton(onClick = onCheckUpdates, modifier = Modifier.fillMaxWidth()) {
-                    Text("Проверить обновления")
+                    Text("Проверить и установить обновление")
                 }
                 Spacer(Modifier.height(8.dp))
                 Text(
-                    "Новые версии публикуются на странице обновлений. После скачивания APK подтвердите установку Android.",
+                    "Приложение само проверит версию и загрузит APK. Для завершения Android попросит разрешить установку и подтвердить обновление.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
