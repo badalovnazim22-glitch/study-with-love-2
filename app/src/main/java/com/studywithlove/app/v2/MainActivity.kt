@@ -1,9 +1,13 @@
 package com.studywithlove.app.v2
 
 import android.os.Bundle
+import android.media.AudioManager
+import android.view.HapticFeedbackConstants
+import android.view.SoundEffectConstants
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.runtime.rememberCoroutineScope
 import kotlinx.coroutines.launch
 import com.studywithlove.app.v2.data.study.StudyStatsStore
@@ -55,6 +59,7 @@ import com.studywithlove.app.v2.presentation.study.StudySessionScreen
 import com.studywithlove.app.v2.presentation.quiz.QuizScreen
 import com.studywithlove.app.v2.presentation.planner.PlannerScreen
 import com.studywithlove.app.v2.presentation.progress.ProgressScreen
+import com.studywithlove.app.v2.presentation.atmosphere.AtmosphereScreen
 import com.studywithlove.app.v2.ui.theme.StudyWithLoveTheme
 
 class MainActivity : ComponentActivity() {
@@ -99,15 +104,36 @@ private fun StudyWithLoveApp() {
                         Text("Настройки", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                     }
                     androidx.compose.foundation.layout.Spacer(Modifier.height(16.dp))
+                    val view = LocalView.current
+                    val audioManager = context.getSystemService(AUDIO_SERVICE) as AudioManager
+                    val remindersEnabled by settingsStore.studyReminders.collectAsState(initial = false)
+                    val hapticsEnabled by settingsStore.hapticsEnabled.collectAsState(initial = true)
+                    val soundEffectsEnabled by settingsStore.soundEffectsEnabled.collectAsState(initial = true)
                     SettingsScreen(
                         darkTheme = darkTheme,
-                        onDarkThemeChange = { enabled -> coroutineScope.launch { settingsStore.setDarkTheme(enabled) } },
-                        studyReminders = settingsStore.studyReminders.collectAsState(initial = false).value,
-                        onStudyRemindersChange = { enabled -> coroutineScope.launch { settingsStore.setStudyReminders(enabled) } },
-                        hapticsEnabled = settingsStore.hapticsEnabled.collectAsState(initial = true).value,
-                        onHapticsChange = { enabled -> coroutineScope.launch { settingsStore.setHapticsEnabled(enabled) } },
-                        soundEffectsEnabled = settingsStore.soundEffectsEnabled.collectAsState(initial = true).value,
-                        onSoundEffectsChange = { enabled -> coroutineScope.launch { settingsStore.setSoundEffectsEnabled(enabled) } }
+                        onDarkThemeChange = { enabled ->
+                            if (hapticsEnabled) view.performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK)
+                            if (soundEffectsEnabled) audioManager.playSoundEffect(SoundEffectConstants.CLICK)
+                            coroutineScope.launch { settingsStore.setDarkTheme(enabled) }
+                        },
+                        studyReminders = remindersEnabled,
+                        onStudyRemindersChange = { enabled ->
+                            if (hapticsEnabled) view.performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK)
+                            if (soundEffectsEnabled) audioManager.playSoundEffect(SoundEffectConstants.CLICK)
+                            coroutineScope.launch { settingsStore.setStudyReminders(enabled) }
+                        },
+                        hapticsEnabled = hapticsEnabled,
+                        onHapticsChange = { enabled ->
+                            if (hapticsEnabled) view.performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK)
+                            if (soundEffectsEnabled) audioManager.playSoundEffect(SoundEffectConstants.CLICK)
+                            coroutineScope.launch { settingsStore.setHapticsEnabled(enabled) }
+                        },
+                        soundEffectsEnabled = soundEffectsEnabled,
+                        onSoundEffectsChange = { enabled ->
+                            if (hapticsEnabled) view.performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK)
+                            if (soundEffectsEnabled) audioManager.playSoundEffect(SoundEffectConstants.CLICK)
+                            coroutineScope.launch { settingsStore.setSoundEffectsEnabled(enabled) }
+                        }
                     )
                 }
             } else if (selectedModule == null) {
@@ -220,6 +246,8 @@ private fun ModuleDestination(
                 completedSessions = completedSessions,
                 onSessionCompleted = onSessionCompleted
             )
+        } else if (module == StudyModule.ATMOSPHERE) {
+            AtmosphereScreen()
         } else {
             Surface(
                 modifier = Modifier.fillMaxWidth(),
