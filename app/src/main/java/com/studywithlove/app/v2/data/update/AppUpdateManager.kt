@@ -43,6 +43,17 @@ object AppUpdateManager {
                 connection.readTimeout = 15000
                 connection.setRequestProperty("Accept", "application/vnd.github+json")
                 connection.setRequestProperty("User-Agent", "StudyWithLove-Android")
+                val responseCode = connection.responseCode
+                if (responseCode !in 200..299) {
+                    val detail = connection.errorStream?.bufferedReader()?.use { it.readText() }.orEmpty()
+                    throw IllegalStateException(
+                        when (responseCode) {
+                            404 -> "Релиз обновления ещё не опубликован."
+                            403 -> "GitHub временно ограничил запросы. Попробуйте позже."
+                            else -> "GitHub вернул ошибку HTTP $responseCode."
+                        }
+                    )
+                }
                 val response = connection.inputStream.bufferedReader().use { it.readText() }
                 connection.disconnect()
 
@@ -65,7 +76,8 @@ object AppUpdateManager {
                         break
                     }
                 }
-                val downloadUrl = apkUrl ?: throw IllegalStateException("APK пока не опубликован.")
+                val downloadUrl = apkUrl?.takeIf { it.startsWith("https://github.com/") }
+                    ?: throw IllegalStateException("В опубликованном релизе не найден APK-файл.")
                 withContext(Dispatchers.Main) {
                     enqueueDownload(context.applicationContext, downloadUrl, versionCode)
                     onResult("Найдена новая версия $versionCode. Загрузка началась.")
@@ -89,7 +101,13 @@ object AppUpdateManager {
             .setDestinationInExternalFilesDir(context, Environment.DIRECTORY_DOWNLOADS, APK_NAME)
         val manager = context.getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-        prefs.edit().remove(KEY_DOWNLOAD_ERROR).putBoolean(KEY_PENDING_INSTALL, false).apply()
+        val previousId = prefs.getLong(KEY_DOWNLOAD_ID, -1L)
+        if (previousId >= 0L) manager.remove(previousId)
+        prefs.edit()
+            .remove(KEY_DOWNLOAD_ERROR)
+            .putBoolean(KEY_PENDING_INSTALL, false)
+            .remove(KEY_DOWNLOAD_ID)
+            .apply()
         val id = manager.enqueue(request)
         prefs.edit().putLong(KEY_DOWNLOAD_ID, id).apply()
     }
@@ -124,7 +142,10 @@ object AppUpdateManager {
                     prefs.edit().remove(KEY_DOWNLOAD_ID).putString(KEY_DOWNLOAD_ERROR, "Не удалось загрузить APK (код $reason).").apply()
                     UpdateDownloadInfo(error = "Не удалось загрузить APK (код $reason).")
                 }
-                else -> null
+                else -> {
+                    prefs.edit().remove(KEY_DOWNLOAD_ID).putString(KEY_DOWNLOAD_ERROR, "Неизвестное состояние загрузки. Повторите проверку обновления.").apply()
+                    UpdateDownloadInfo(error = "Неизвестное состояние загрузки. Повторите проверку обновления.")
+                }
             }
         }
     }
