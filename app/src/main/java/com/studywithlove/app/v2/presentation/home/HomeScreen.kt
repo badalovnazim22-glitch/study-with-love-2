@@ -24,6 +24,8 @@ import androidx.compose.material.icons.rounded.EmojiEvents
 import androidx.compose.material.icons.rounded.Headphones
 import androidx.compose.material.icons.rounded.Psychology
 import androidx.compose.material.icons.rounded.Timer
+import androidx.compose.material.icons.rounded.AutoStories
+import androidx.compose.material.icons.rounded.EmojiEvents
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
@@ -136,9 +138,9 @@ fun HomeScreen(onModuleClick: (StudyModule) -> Unit = {}, completedSessions: Int
 
         Spacer(Modifier.height(18.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            SummaryCard("🔥", completedSessions.toString(), "занятий", Modifier.weight(1f))
-            SummaryCard("📚", "5", "разделов", Modifier.weight(1f))
-            SummaryCard("🏆", "—", "рекорды", Modifier.weight(1f))
+            SummaryCard(Icons.Rounded.Timer, completedSessions.toString(), "занятий", Modifier.weight(1f))
+            SummaryCard(Icons.Rounded.AutoStories, "5", "разделов", Modifier.weight(1f))
+            SummaryCard(Icons.Rounded.EmojiEvents, "—", "рекорды", Modifier.weight(1f))
         }
 
         Spacer(Modifier.height(26.dp))
@@ -176,20 +178,49 @@ fun HomeScreen(onModuleClick: (StudyModule) -> Unit = {}, completedSessions: Int
 }
 
 @Composable
-private fun SummaryCard(emoji: String, value: String, label: String, modifier: Modifier = Modifier) {
+private fun SummaryCard(icon: androidx.compose.ui.graphics.vector.ImageVector, value: String, label: String, modifier: Modifier = Modifier) {
+    val colors = MaterialTheme.colorScheme
     Card(
-        modifier = modifier,
-        shape = RoundedCornerShape(21.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+        modifier = modifier.height(72.dp),
+        shape = RoundedCornerShape(18.dp),
+        colors = CardDefaults.cardColors(containerColor = colors.surface),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
     ) {
-        Column(
-            modifier = Modifier.fillMaxWidth().padding(vertical = 15.dp, horizontal = 9.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
+        Row(
+            modifier = Modifier.fillMaxSize().padding(horizontal = 9.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.Center
         ) {
-            Text(emoji, fontSize = 23.sp)
-            Spacer(Modifier.height(5.dp))
-            Text(value, color = MaterialTheme.colorScheme.onSurface, fontSize = 21.sp, fontWeight = FontWeight.Bold)
-            Text(label, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelSmall)
+            Surface(
+                shape = RoundedCornerShape(12.dp),
+                color = colors.primary.copy(alpha = 0.11f)
+            ) {
+                Icon(
+                    icon,
+                    contentDescription = null,
+                    tint = colors.primary,
+                    modifier = Modifier.padding(8.dp).size(19.dp)
+                )
+            }
+            Spacer(Modifier.width(8.dp))
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.Center
+            ) {
+                Text(
+                    value,
+                    color = colors.onSurface,
+                    fontSize = 17.sp,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 1
+                )
+                Text(
+                    label,
+                    color = colors.onSurfaceVariant,
+                    fontSize = 10.sp,
+                    maxLines = 1
+                )
+            }
         }
     }
 }
