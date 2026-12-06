@@ -57,8 +57,10 @@ class StudyDashboardViewModel(application: Application) : AndroidViewModel(appli
     }
     fun saveQuizHistory(history: QuizHistoryEntity) { viewModelScope.launch { quizRecordStore.saveHistory(history) } }
 
-    fun addQuizExperience(points: Int) {
-        viewModelScope.launch { quizRecordStore.addExperience(points) }
+    fun quizExperience(subject: String) = quizRecordStore.experienceForSubject(subject)
+
+    fun addQuizExperience(subject: String, points: Int) {
+        viewModelScope.launch { quizRecordStore.addExperience(subject, points) }
     }
 
     fun bestScore(subject: String, difficulty: String) =
