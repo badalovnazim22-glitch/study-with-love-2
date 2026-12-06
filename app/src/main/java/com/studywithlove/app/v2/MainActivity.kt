@@ -139,6 +139,7 @@ private fun StudyWithLoveApp(settingsViewModel: SettingsViewModel) {
     val currentStreak = dashboardState.currentStreak
     val bestQuizScore = dashboardState.bestQuizScore
     val saveableStateHolder = rememberSaveableStateHolder()
+    var quizEntryVersion by rememberSaveable { mutableIntStateOf(0) }
     var selectedModuleName by rememberSaveable { mutableStateOf<String?>(null) }
     var settingsOpen by rememberSaveable { mutableStateOf(false) }
     var updateDownloadInfo by remember(context) { mutableStateOf(AppUpdateManager.getDownloadInfo(context)) }
@@ -187,7 +188,9 @@ private fun StudyWithLoveApp(settingsViewModel: SettingsViewModel) {
     Box(modifier = Modifier.fillMaxSize()) {
         AnimatedContent(
             targetState = destinationKey,
-            modifier = Modifier.fillMaxSize().statusBarsPadding().imePadding().padding(bottom = 80.dp + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()),
+            modifier = Modifier.fillMaxSize().statusBarsPadding().imePadding().padding(
+                bottom = if (selectedModuleName == "QUIZ") 0.dp else 80.dp + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+            ),
             transitionSpec = {
                 (fadeIn(animationSpec = tween(190)) +
                     slideInVertically(
@@ -203,7 +206,9 @@ private fun StudyWithLoveApp(settingsViewModel: SettingsViewModel) {
             contentAlignment = Alignment.TopStart,
             label = "screen-transition"
         ) { destination ->
-            saveableStateHolder.SaveableStateProvider(key = destination) {
+            saveableStateHolder.SaveableStateProvider(
+                key = if (destination == "QUIZ") "QUIZ-$quizEntryVersion" else destination
+            ) {
                 when (destination) {
                     "settings" -> {
                 Column(modifier = Modifier.fillMaxSize().padding(horizontal = 22.dp, vertical = 18.dp)) {
@@ -327,14 +332,17 @@ private fun StudyWithLoveApp(settingsViewModel: SettingsViewModel) {
             }
         }
 
-        CompactBottomBar(
-            modifier = Modifier.align(Alignment.BottomCenter),
-            selectedDestination = if (settingsOpen) null else selectedModuleName ?: "home",
-            onDestinationSelected = { destination ->
-                settingsOpen = false
-                selectedModuleName = if (destination == "home") null else destination
-            }
-        )
+        if (selectedModuleName != "QUIZ") {
+            CompactBottomBar(
+                modifier = Modifier.align(Alignment.BottomCenter),
+                selectedDestination = if (settingsOpen) null else selectedModuleName ?: "home",
+                onDestinationSelected = { destination ->
+                    settingsOpen = false
+                    if (destination == "QUIZ") quizEntryVersion += 1
+                    selectedModuleName = if (destination == "home") null else destination
+                }
+            )
+        }
     }
 }
 @Composable
@@ -450,26 +458,27 @@ private fun ModuleDestination(
             ),
         verticalArrangement = Arrangement.Top
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            IconButton(onClick = onBack) {
-                Icon(
-                    imageVector = Icons.Rounded.ArrowBack,
-                    contentDescription = "Назад",
-                    tint = MaterialTheme.colorScheme.onBackground
+        if (module != StudyModule.QUIZ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                IconButton(onClick = onBack) {
+                    Icon(
+                        imageVector = Icons.Rounded.ArrowBack,
+                        contentDescription = "Назад",
+                        tint = MaterialTheme.colorScheme.onBackground
+                    )
+                }
+                Text(
+                    text = module.title,
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onBackground
                 )
             }
-            Text(
-                text = module.title,
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.Bold,
-                color = if (module == StudyModule.QUIZ) MaterialTheme.colorScheme.primary
-                    else MaterialTheme.colorScheme.onBackground
-            )
+            Spacer(Modifier.height(24.dp))
         }
-        Spacer(Modifier.height(if (module == StudyModule.QUIZ) 8.dp else 24.dp))
         if (module == StudyModule.PROGRESS || module == StudyModule.ACHIEVEMENTS) {
             ProgressScreen(completedSessions = completedSessions, bestQuizScore = bestQuizScore)
         } else if (module == StudyModule.QUIZ) {

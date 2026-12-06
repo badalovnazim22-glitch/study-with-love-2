@@ -206,12 +206,28 @@ fun QuizScreen() {
     val mathRecord by mathRecordFlow.collectAsState(initial = 0)
     val englishRecord by englishRecordFlow.collectAsState(initial = 0)
 
-    LaunchedEffect(finished, remainingSeconds, timedMode, quizStarted, selectedAnswer, questionIndex, difficulty) {
-        if (quizStarted && timedMode && !finished && selectedAnswer == -1 && remainingSeconds > 0) {
+    LaunchedEffect(finished, remainingSeconds, timedMode, quizStarted, questionIndex, difficulty) {
+        if (quizStarted && timedMode && !finished && remainingSeconds > 0) {
             delay(1_000)
             remainingSeconds -= 1
-        } else if (quizStarted && timedMode && !finished && selectedAnswer == -1 && remainingSeconds == 0) {
+        } else if (quizStarted && timedMode && !finished && remainingSeconds == 0) {
             finished = true
+        }
+    }
+    LaunchedEffect(selectedAnswer, questionIndex, finished) {
+        if (quizStarted && !finished && selectedAnswer >= 0) {
+            delay(650)
+            if (questionIndex == questions.lastIndex) {
+                finished = true
+            } else {
+                questionIndex += 1
+                selectedAnswer = -1
+                remainingSeconds = when (difficulty) {
+                    QuizDifficulty.EASY -> 15
+                    QuizDifficulty.MEDIUM -> 9
+                    QuizDifficulty.HARD -> 5
+                }
+            }
         }
     }
     LaunchedEffect(finished, score, subject, difficulty) {
@@ -295,33 +311,16 @@ fun QuizScreen() {
             ) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Column(Modifier.weight(1f)) {
-                            Text("ТВОЙ РЕКОРД", color = MaterialTheme.colorScheme.onPrimaryContainer,
-                                style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
-                            Text(bestScore.toString() + " баллов", color = MaterialTheme.colorScheme.onPrimaryContainer,
-                                style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-                        }
-                        Surface(shape = RoundedCornerShape(16.dp),
-                            color = MaterialTheme.colorScheme.surface.copy(alpha = 0.72f)) {
-                            Text("🏆", modifier = Modifier.padding(12.dp), style = MaterialTheme.typography.headlineSmall)
-                        }
-                        Spacer(Modifier.width(10.dp))
-                        Column(horizontalAlignment = Alignment.End) {
-                            Text("ВОПРОС", color = MaterialTheme.colorScheme.onPrimaryContainer,
-                                style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
-                            Text((questionIndex + 1).toString() + " / " + questions.size,
-                                color = MaterialTheme.colorScheme.onPrimaryContainer,
-                                style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-                        }
+                        Text("ВОПРОС " + (questionIndex + 1) + " / " + questions.size,
+                            modifier = Modifier.weight(1f), color = MaterialTheme.colorScheme.onPrimaryContainer,
+                            style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
+                        Text(score.toString() + " очков", color = MaterialTheme.colorScheme.onPrimaryContainer,
+                            style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
                     }
                     LinearProgressIndicator(
                         progress = (questionIndex + if (selectedAnswer >= 0) 1f else 0f) / questions.size.toFloat(),
-                        modifier = Modifier.fillMaxWidth().height(8.dp)
+                        modifier = Modifier.fillMaxWidth().height(7.dp)
                     )
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(score.toString() + " баллов · " + correctAnswers + " верных", modifier = Modifier.weight(1f),
-                            color = MaterialTheme.colorScheme.onPrimaryContainer, style = MaterialTheme.typography.bodySmall)
-                    }
                 }
             }
             if (finished) {
@@ -369,13 +368,14 @@ fun QuizScreen() {
                             val wasSelected = selectedAnswer == index
                             val correctShown = selectedAnswer >= 0 && isCorrect
                             val answerColor = when {
-                                correctShown -> Color(0xFFDDF4E5)
-                                wasSelected -> Color(0xFFFFE4E4)
+                                selectedAnswer >= 0 && isCorrect -> Color(0xFF168A48)
+                                wasSelected && !isCorrect -> Color(0xFFC62828)
+                                selectedAnswer >= 0 -> MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.34f)
                                 else -> MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.62f)
                             }
                             val answerTextColor = when {
-                                correctShown -> Color(0xFF176B3A)
-                                wasSelected -> Color(0xFF9B2929)
+                                selectedAnswer >= 0 && isCorrect -> Color.White
+                                wasSelected && !isCorrect -> Color.White
                                 else -> MaterialTheme.colorScheme.onSurface
                             }
                             Surface(
@@ -391,17 +391,6 @@ fun QuizScreen() {
                             ) {
                                 Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 15.dp, vertical = 15.dp),
                                     verticalAlignment = Alignment.CenterVertically) {
-                                    Surface(
-                                        shape = RoundedCornerShape(10.dp),
-                                        color = if (correctShown) Color(0xFFB9E8C8)
-                                            else if (wasSelected) Color(0xFFFFCACA)
-                                            else MaterialTheme.colorScheme.surface
-                                    ) {
-                                        Text(if (correctShown) "✓" else if (wasSelected) "×" else ('A' + index).toString(),
-                                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
-                                            color = answerTextColor, fontWeight = FontWeight.Bold)
-                                    }
-                                    Spacer(Modifier.width(12.dp))
                                     Text(option, modifier = Modifier.weight(1f), color = answerTextColor,
                                         fontWeight = if (correctShown || wasSelected) FontWeight.SemiBold else FontWeight.Medium)
                                 }
@@ -419,17 +408,11 @@ fun QuizScreen() {
                                     color = if (selectedAnswer == question.answerIndex) Color(0xFF23834A)
                                         else MaterialTheme.colorScheme.error,
                                     fontWeight = FontWeight.SemiBold)
-                                Button(
-                                    onClick = {
-                                        if (questionIndex == questions.lastIndex) finished = true
-                                        else questionIndex += 1
-                                        selectedAnswer = -1
-                                        remainingSeconds = when (difficulty) { QuizDifficulty.EASY -> 15; QuizDifficulty.MEDIUM -> 9; QuizDifficulty.HARD -> 5 }
-                                    },
-                                    modifier = Modifier.fillMaxWidth()
-                                ) {
-                                    Text(if (questionIndex == questions.lastIndex) "Посмотреть результат" else "Продолжить")
-                                }
+                                Text(
+                                    "Следующий вопрос появится автоматически",
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    style = MaterialTheme.typography.bodySmall
+                                )
                             }
                         }
                     }
