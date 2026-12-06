@@ -15,7 +15,6 @@ private val DarkColors = darkColorScheme(
     onSurfaceVariant = TextSecondary
 )
 
-@Composable
 private val LightColors = lightColorScheme(
     primary = Violet,
     secondary = IceBlue,
