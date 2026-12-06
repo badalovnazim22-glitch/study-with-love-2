@@ -97,14 +97,14 @@ jobs:
           if-no-files-found: error
 
       - name: Publish latest in-app update
-        if: ${{ github.event_name != 'pull_request' && env.ANDROID_KEYSTORE_BASE64 != '' && env.ANDROID_KEYSTORE_PASSWORD != '' && env.ANDROID_KEY_ALIAS != '' && env.ANDROID_KEY_PASSWORD != '' }}
+        if: \${{ github.event_name != 'pull_request' && env.ANDROID_KEYSTORE_BASE64 != '' && env.ANDROID_KEYSTORE_PASSWORD != '' && env.ANDROID_KEY_ALIAS != '' && env.ANDROID_KEY_PASSWORD != '' }}
         env:
-          GH_TOKEN: ${{ github.token }}
+          GH_TOKEN: \${{ github.token }}
         shell: bash
         run: |
-          VERSION_CODE=$(grep -oP 'versionCode = \\K[0-9]+' app/build.gradle.kts)
-          VERSION_NAME=$(grep -oP 'versionName = "\\K[^"]+' app/build.gradle.kts)
-          printf 'versionCode=%s\\nversionName=%s\\n' "$VERSION_CODE" "$VERSION_NAME" > app/build/outputs/apk/release/version.txt
+          VERSION_CODE=$(grep -oP 'versionCode = \K[0-9]+' app/build.gradle.kts)
+          VERSION_NAME=$(grep -oP 'versionName = "\K[^"]+' app/build.gradle.kts)
+          printf 'versionCode=%s\nversionName=%s\n' "$VERSION_CODE" "$VERSION_NAME" > app/build/outputs/apk/release/version.txt
           RELEASE_NOTES="versionCode=$VERSION_CODE
           versionName=$VERSION_NAME
           Study with Love 2: APK скачивается из приложения. После загрузки Android попросит подтвердить установку."
