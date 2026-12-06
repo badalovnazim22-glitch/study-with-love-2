@@ -485,7 +485,7 @@ fun QuizScreen(onResultScreenChange: (Boolean) -> Unit = {}) {
             bestStreak = bestStreak,
             mistakes = mistakes,
             elapsedSeconds = elapsedSeconds,
-            totalExperience = totalExperience,
+            totalExperience = subjectExperience,
             onReplay = {
                 dashboardViewModel.addQuizExperience(subject.name, score)
                 if (reviewMode) {
@@ -867,37 +867,42 @@ private fun QuizModeSelectionScreen(
         }
         Text("МАТЕМАТИКА", color = accent, style = MaterialTheme.typography.labelLarge,
             fontWeight = FontWeight.Bold)
-        Text("Выбери формат игры", color = MaterialTheme.colorScheme.onSurfaceVariant,
+        Text("Листай карточки и выбери формат игры",
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
             style = MaterialTheme.typography.bodyMedium)
-        Column(
-            modifier = Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+        Row(
+            modifier = Modifier.fillMaxWidth().weight(1f).horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             QuizMode.values().filter { it != QuizMode.REVIEW }.forEach { option ->
                 Surface(
-                    modifier = Modifier.fillMaxWidth().height(112.dp).clickable { onChooseMode(option) },
-                    shape = RoundedCornerShape(22.dp),
+                    modifier = Modifier.width(292.dp).fillMaxHeight(0.88f)
+                        .clickable { onChooseMode(option) },
+                    shape = RoundedCornerShape(26.dp),
                     color = MaterialTheme.colorScheme.surface,
-                    border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.10f))
+                    border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.12f))
                 ) {
-                    Row(
-                        modifier = Modifier.fillMaxSize().padding(horizontal = 18.dp, vertical = 14.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(16.dp)
+                    Column(
+                        modifier = Modifier.fillMaxSize().padding(22.dp),
+                        verticalArrangement = Arrangement.SpaceBetween
                     ) {
-                        Surface(shape = RoundedCornerShape(17.dp),
+                        Surface(shape = RoundedCornerShape(20.dp),
                             color = MaterialTheme.colorScheme.primaryContainer) {
-                            Text(option.icon, modifier = Modifier.padding(13.dp),
-                                style = MaterialTheme.typography.headlineMedium)
+                            Text(option.icon, modifier = Modifier.padding(18.dp),
+                                style = MaterialTheme.typography.displayMedium)
                         }
-                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Text(option.title, color = MaterialTheme.colorScheme.onSurface,
-                                style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                                style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
                             Text(option.subtitle, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                style = MaterialTheme.typography.bodySmall)
+                                style = MaterialTheme.typography.bodyLarge)
                         }
-                        Icon(Icons.Rounded.ArrowBack, contentDescription = null,
-                            tint = accent, modifier = Modifier.size(20.dp))
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text("Выбрать режим", color = accent,
+                                style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                            Spacer(Modifier.weight(1f))
+                            Text("→", color = accent, style = MaterialTheme.typography.headlineMedium)
+                        }
                     }
                 }
             }
@@ -967,9 +972,9 @@ private fun QuizSetupScreen(
                     style = MaterialTheme.typography.bodySmall)
             }
         }
-        Text("ИГРОВОЙ РЕЖИМ", color = accent, style = MaterialTheme.typography.labelMedium,
-            fontWeight = FontWeight.Bold)
         if (subject == QuizSubject.ENGLISH) {
+            Text("ИГРОВОЙ РЕЖИМ", color = accent, style = MaterialTheme.typography.labelMedium,
+                fontWeight = FontWeight.Bold)
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 QuizMode.values().filter { it != QuizMode.REVIEW }.forEach { option ->
                     val active = selectedMode == option
