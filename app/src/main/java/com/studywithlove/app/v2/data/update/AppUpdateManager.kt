@@ -198,8 +198,6 @@ object AppUpdateManager {
         return null
     }
 
-    // Kept for compatibility with the manifest receiver; direct downloads do not use DownloadManager.
-    fun onDownloadComplete(context: Context, completedId: Long) = Unit
 
     fun resumePendingInstallation(context: Context) {
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
