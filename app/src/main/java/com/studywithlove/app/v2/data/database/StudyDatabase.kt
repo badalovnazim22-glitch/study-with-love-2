@@ -5,6 +5,7 @@ import androidx.room.Dao
 import androidx.room.Database
 import androidx.room.Entity
 import androidx.room.Insert
+import androidx.room.Index
 import androidx.room.OnConflictStrategy
 import androidx.room.PrimaryKey
 import androidx.room.Query
@@ -45,7 +46,7 @@ data class PlannerTaskEntity(
     val isCompleted: Boolean
 )
 
-@Entity(tableName = "study_sessions")
+@Entity(tableName = "study_sessions", indices = [Index(value = ["completedAtEpochMillis"])])
 data class StudySessionEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     val completedAtEpochMillis: Long

@@ -280,6 +280,7 @@ private fun StudyWithLoveApp(settingsViewModel: SettingsViewModel) {
                                 onBack = { selectedModuleName = null },
                                 completedSessions = completedSessions,
                                 bestQuizScore = bestQuizScore,
+                                weeklyActivity = dashboardState.weeklyActivity,
                                 defaultSessionMinutes = defaultSessionMinutes,
                                 onSessionCompleted = {
                                     dashboardViewModel.recordCompletedSession()
@@ -394,6 +395,7 @@ private fun ModuleDestination(
     onBack: () -> Unit,
     completedSessions: Int,
     bestQuizScore: Int,
+    weeklyActivity: List<com.studywithlove.app.v2.data.study.WeeklyStudyDay>,
     defaultSessionMinutes: Int,
     onSessionCompleted: () -> Unit
 ) {
@@ -424,7 +426,7 @@ private fun ModuleDestination(
         }
         Spacer(Modifier.height(24.dp))
         if (module == StudyModule.ACHIEVEMENTS) {
-            ProgressScreen(completedSessions = completedSessions, bestQuizScore = bestQuizScore, weeklyActivity = dashboardState.weeklyActivity)
+            ProgressScreen(completedSessions = completedSessions, bestQuizScore = bestQuizScore, weeklyActivity = weeklyActivity)
         } else if (module == StudyModule.QUIZ) {
             QuizScreen()
         } else if (module == StudyModule.PLANNER) {
