@@ -163,6 +163,9 @@ fun HomeScreen(
         Spacer(Modifier.height(16.dp))
         HomeProgressCard(completedSessions, currentStreak, bestQuizScore)
 
+        Spacer(Modifier.height(13.dp))
+        AiAssistantHomeCard()
+
         Spacer(Modifier.height(25.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
@@ -364,7 +367,7 @@ private fun QuickAccessTile(
 ) {
     val colors = MaterialTheme.colorScheme
     val (icon, tint) = when (module) {
-        StudyModule.QUIZ -> Icons.Rounded.Psychology to colors.primary
+        StudyModule.QUIZ -> Icons.Rounded.EmojiEvents to colors.primary
         StudyModule.PLANNER -> Icons.Rounded.CalendarMonth to colors.secondary
         StudyModule.ACHIEVEMENTS -> Icons.Rounded.EmojiEvents to colors.primary
         StudyModule.ATMOSPHERE -> Icons.Rounded.Headphones to colors.secondary
@@ -418,6 +421,34 @@ private fun QuickAccessTile(
                         modifier = Modifier.size(26.dp)
                     )
                 }
+            }
+        }
+    }
+}
+
+
+@Composable
+private fun AiAssistantHomeCard() {
+    val colors = MaterialTheme.colorScheme
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(22.dp),
+        colors = CardDefaults.cardColors(containerColor = colors.primary.copy(alpha = 0.08f)),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 17.dp, vertical = 16.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Surface(shape = RoundedCornerShape(16.dp), color = colors.primary.copy(alpha = 0.14f)) {
+                Text("✦", modifier = Modifier.padding(13.dp), color = colors.primary, fontSize = 25.sp)
+            }
+            Spacer(Modifier.width(13.dp))
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                Text("ИИ-помощник", color = colors.onSurface,
+                    style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                Text("Помощь с учёбой и объяснение сложных тем",
+                    color = colors.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
             }
         }
     }
