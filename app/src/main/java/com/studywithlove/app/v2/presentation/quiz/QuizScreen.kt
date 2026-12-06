@@ -736,8 +736,8 @@ fun QuizScreen(onResultScreenChange: (Boolean) -> Unit = {}, onModePickerScreenC
                         Text(if (mode == QuizMode.SPEED) "ВРЕМЯ РАУНДА" else "ВРЕМЯ НА ОТВЕТ", color = Color(0xFFB9B3D2), style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
                         Text(if (!timedMode) "∞" else "$remainingSeconds сек.", color = if (timedMode && remainingSeconds <= 5) Color(0xFFFF8A8A) else Color.White, fontWeight = FontWeight.ExtraBold, fontSize = 18.sp)
                     }
-                    if (timedMode) LinearProgressIndicator(progress = { timerFraction }, modifier = Modifier.fillMaxWidth().height(7.dp), color = if (remainingSeconds <= 5) Color(0xFFFF6878) else Color(0xFFB49AFF), trackColor = Color.White.copy(alpha = 0.12f))
-                    LinearProgressIndicator(progress = { progress }, modifier = Modifier.fillMaxWidth().height(4.dp), color = Color(0xFF65D8BD), trackColor = Color.White.copy(alpha = 0.09f))
+                    if (timedMode) LinearProgressIndicator(progress = timerFraction, modifier = Modifier.fillMaxWidth().height(7.dp), color = if (remainingSeconds <= 5) Color(0xFFFF6878) else Color(0xFFB49AFF), trackColor = Color.White.copy(alpha = 0.12f))
+                    LinearProgressIndicator(progress = progress, modifier = Modifier.fillMaxWidth().height(4.dp), color = Color(0xFF65D8BD), trackColor = Color.White.copy(alpha = 0.09f))
                 }
             }
             if (finished) {
@@ -1351,7 +1351,7 @@ private fun QuizSetupScreen(
                             style = MaterialTheme.typography.labelMedium
                         )
                     }
-                    if (selected) Icon(Icons.Rounded.ArrowBack, contentDescription = null, tint = Color(0xFFD0BCFF), modifier = Modifier.size(22.dp))
+                    if (selected) Text("✓", color = Color(0xFFD0BCFF), fontWeight = FontWeight.ExtraBold, fontSize = 22.sp)
                 }
             }
         }
