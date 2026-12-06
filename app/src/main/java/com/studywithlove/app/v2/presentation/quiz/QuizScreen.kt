@@ -65,6 +65,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.Alignment
 import kotlinx.coroutines.delay
@@ -582,6 +583,7 @@ fun QuizScreen(onResultScreenChange: (Boolean) -> Unit = {}, onModePickerScreenC
             QuizLandingScreen(
                 mathRecord = mathRecord,
                 englishRecord = englishRecord,
+                recentHistory = recentQuizHistory,
                 onChooseSubject = {
                     subjectName = it.name
                     subjectSelected = true
@@ -1001,6 +1003,7 @@ private fun QuizResultScreen(
 private fun QuizLandingScreen(
     mathRecord: Int,
     englishRecord: Int,
+    recentHistory: List<QuizHistoryEntity>,
     onChooseSubject: (QuizSubject) -> Unit
 ) {
     Column(
@@ -1040,6 +1043,62 @@ private fun QuizLandingScreen(
             Modifier.fillMaxWidth()) { onChooseSubject(QuizSubject.MATH) }
         SubjectChoiceCard("🇬🇧", "Английский", "Слова и грамматика", englishRecord,
             Modifier.fillMaxWidth()) { onChooseSubject(QuizSubject.ENGLISH) }
+
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(22.dp),
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+        ) {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("🏆", style = MaterialTheme.typography.titleLarge)
+                    Spacer(Modifier.width(8.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text("Локальный рейтинг", style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
+                        Text("Лучшие результаты на этом устройстве",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    Text("ТОП 5", style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
+                }
+                val leaders = recentHistory.sortedWith(
+                    compareByDescending<QuizHistoryEntity> { it.score }
+                        .thenByDescending { it.accuracy }
+                        .thenBy { it.elapsedSeconds }
+                ).take(5)
+                if (leaders.isEmpty()) {
+                    Text("Заверши первую викторину — результат появится здесь.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                } else {
+                    leaders.forEachIndexed { index, item ->
+                        Row(
+                            modifier = Modifier.fillMaxWidth().padding(vertical = 3.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text("${index + 1}.", modifier = Modifier.width(26.dp),
+                                color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
+                            Column(Modifier.weight(1f)) {
+                                Text(
+                                    (if (item.subject == "MATH") "Математика" else "Английский") +
+                                        " · " + (QuizMode.values().firstOrNull { it.name == item.mode }?.title ?: "Викторина"),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                    fontWeight = FontWeight.SemiBold
+                                )
+                                Text("${item.accuracy}% точность · ${item.correctAnswers} верных",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                            Text("${item.score} XP", color = MaterialTheme.colorScheme.primary,
+                                fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleSmall)
+                        }
+                    }
+                }
+            }
+        }
     }
 }
 
