@@ -332,7 +332,7 @@ abstract class StudyDatabase : RoomDatabase() {
     }
 }
 
-private val Context.legacyStudyStats by preferencesDataStore(name = "study_stats")
+internal val Context.legacyStudyStats by preferencesDataStore(name = "study_stats")
 private val Context.legacyQuizRecords by preferencesDataStore(name = "quiz_records")
 private val Context.legacyPlannerTasks by preferencesDataStore(name = "planner_tasks")
 
