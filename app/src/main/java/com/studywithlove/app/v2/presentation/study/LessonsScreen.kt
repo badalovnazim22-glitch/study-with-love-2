@@ -80,8 +80,12 @@ private fun decodeLessons(raw: String?): List<LessonItem> = raw.orEmpty().lineSe
 fun LessonsScreen() {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    val lessons by context.lessonsDataStore.data.map { prefs -> decodeLessons(prefs[lessonsKey] ?: encodeLessons(listOf(LessonItem(1L, "Математика", emptyList())))) }
-        .collectAsState(initial = emptyList())
+    val lessonsFlow = remember(context) {
+        context.lessonsDataStore.data.map { prefs ->
+            decodeLessons(prefs[lessonsKey] ?: encodeLessons(listOf(LessonItem(1L, "Математика", emptyList()))))
+        }
+    }
+    val lessons by lessonsFlow.collectAsState(initial = emptyList())
     var newLessonTitle by rememberSaveable { mutableStateOf("") }
     var showAddLesson by rememberSaveable { mutableStateOf(false) }
     var selectedLessonId by rememberSaveable { mutableStateOf<Long?>(null) }
