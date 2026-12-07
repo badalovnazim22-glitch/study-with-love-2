@@ -23,6 +23,9 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.calculateStartPadding
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.calculateTopPadding
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.size
 import androidx.compose.ui.draw.scale
@@ -508,7 +511,7 @@ private fun CompactBottomBar(
                 .widthIn(max = 390.dp)
                 .fillMaxWidth()
                 .padding(horizontal = 12.dp)
-                .padding(top = 8.dp, bottom = 12.dp)
+                .padding(top = 8.dp, bottom = 18.dp)
                 .height(64.dp),
             shape = RoundedCornerShape(36.dp),
             color = MaterialTheme.colorScheme.surface.copy(alpha = 1f),
