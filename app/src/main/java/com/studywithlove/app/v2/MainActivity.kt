@@ -30,7 +30,6 @@ import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.size
 import androidx.compose.ui.draw.scale
-import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import android.app.TimePickerDialog
@@ -131,7 +130,6 @@ class MainActivity : ComponentActivity() {
             val darkTheme by settingsViewModel.darkTheme.collectAsStateWithLifecycle()
             val accentTheme by settingsViewModel.accentTheme.collectAsStateWithLifecycle()
             StudyWithLoveTheme(darkTheme = darkTheme, accentTheme = accentTheme) {
-                val systemBarColor = MaterialTheme.colorScheme.background.toArgb()
                 SideEffect {
                     // Compose draws the full edge-to-edge app surface behind transparent system bars.
                     window.statusBarColor = android.graphics.Color.TRANSPARENT
