@@ -502,7 +502,7 @@ private fun timedQuestionsFor(subject: QuizSubject, difficulty: QuizDifficulty):
             QuizQuestion("420 ÷ 14 = ?", listOf("25", "28", "30", "32"), 2),
             QuizQuestion("15% от 200 = ?", listOf("20", "25", "30", "35"), 2),
             QuizQuestion("48 × 5 = ?", listOf("220", "230", "240", "250"), 2),
-            QuizQuestion("360 ÷  в 12 = ?", listOf("20", "25", "30", "35"), 2)
+            QuizQuestion("360 ÷ 12 = ?", listOf("20", "25", "30", "35"), 2)
         )
     }
     val quickEnglish = when (difficulty) {
