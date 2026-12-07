@@ -136,9 +136,13 @@ class MainActivity : ComponentActivity() {
                     // Keep Android system bars on the same surface as the active app theme.
                     // Draw the app surface behind Android's system bars.
                     // The root Box paints the background; the floating pill must not.
+                    // The window decor itself must have the app surface color.
+                    // Otherwise Android can expose its default black decor background
+                    // in the transparent navigation-bar inset on some devices.
+                    window.decorView.setBackgroundColor(systemBarColor)
                     window.statusBarColor = android.graphics.Color.TRANSPARENT
                     // Keep the Android navigation/gesture area transparent so the app
-                    // content remains visible behind the floating bottom navigation.
+                    // surface, not a black system/decor rectangle, is visible behind it.
                     window.navigationBarColor = android.graphics.Color.TRANSPARENT
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
                         window.navigationBarDividerColor = android.graphics.Color.TRANSPARENT
