@@ -43,7 +43,11 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.datastore.preferences.core.edit
+import androidx.room.withTransaction
+import org.json.JSONArray
+import com.studywithlove.app.v2.data.database.LegacyDataStoreMigrator
+import com.studywithlove.app.v2.data.database.StudyDatabase
+import com.studywithlove.app.v2.data.database.StudyLessonEntity
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.flow.map
@@ -75,17 +79,30 @@ private fun decodeLessons(raw: String?): List<LessonItem> = raw.orEmpty().lineSe
     LessonItem(id, title, topics)
 }.toList()
 
+
+private fun StudyLessonEntity.toLessonItem(): LessonItem {
+    val array = runCatching { JSONArray(topicsJson) }.getOrDefault(JSONArray())
+    val topics = (0 until array.length()).mapNotNull { index ->
+        runCatching { array.getString(index) }.getOrNull()
+    }
+    return LessonItem(id, title, topics)
+}
+
+private fun LessonItem.toStudyLessonEntity(): StudyLessonEntity =
+    StudyLessonEntity(id, title, JSONArray().apply { topics.forEach { put(it) } }.toString())
+
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun LessonsScreen() {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    val lessonsFlow = remember(context) {
-        context.lessonsDataStore.data.map { prefs ->
-            decodeLessons(prefs[lessonsKey] ?: encodeLessons(listOf(LessonItem(1L, "Математика", emptyList()))))
-        }
+    val database = remember(context) { StudyDatabase.get(context) }
+    val migrator = remember(context) { LegacyDataStoreMigrator(context.applicationContext, database) }
+    val lessonsFlow = remember(database) {
+        database.studyLessonDao().observeAll().map { rows -> rows.map { it.toLessonItem() } }
     }
     val lessons by lessonsFlow.collectAsState(initial = emptyList())
+    LaunchedEffect(migrator) { migrator.migrateIfNeeded() }
     var newLessonTitle by rememberSaveable { mutableStateOf("") }
     var showAddLesson by rememberSaveable { mutableStateOf(false) }
     var selectedLessonId by rememberSaveable { mutableStateOf<Long?>(null) }
@@ -94,7 +111,13 @@ fun LessonsScreen() {
     var pendingDeleteId by rememberSaveable { mutableStateOf<Long?>(null) }
 
     fun save(items: List<LessonItem>) {
-        scope.launch { context.lessonsDataStore.edit { it[lessonsKey] = encodeLessons(items) } }
+        scope.launch {
+            migrator.migrateIfNeeded()
+            database.withTransaction {
+                database.studyLessonDao().clearAll()
+                database.studyLessonDao().insertAll(items.map { it.toStudyLessonEntity() })
+            }
+        }
     }
 
     val selectedLesson = lessons.firstOrNull { it.id == selectedLessonId }
