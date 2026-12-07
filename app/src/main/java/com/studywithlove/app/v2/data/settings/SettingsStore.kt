@@ -12,7 +12,7 @@ import kotlinx.coroutines.flow.map
 
 private val Context.settingsDataStore by preferencesDataStore(name = "app_settings")
 
-data class ReminderSettings(val enabled: Boolean, val hour: Int, val minute: Int, val weekdaysOnly: Boolean)
+data class ReminderSettings(val enabled: Boolean, val hour: Int, val minute: Int, val weekdaysOnly: Boolean, val days: Set<Int>)
 
 class SettingsStore(private val context: Context) {
     private val darkThemeKey = booleanPreferencesKey("dark_theme")
@@ -24,6 +24,7 @@ class SettingsStore(private val context: Context) {
     private val defaultSessionMinutesKey = androidx.datastore.preferences.core.intPreferencesKey("default_session_minutes")
     private val reminderHourKey = androidx.datastore.preferences.core.intPreferencesKey("reminder_hour")
     private val reminderMinuteKey = androidx.datastore.preferences.core.intPreferencesKey("reminder_minute")
+    private val reminderDaysKey = stringPreferencesKey("reminder_days")
     private val followsSystemDarkTheme =
         (context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
 
@@ -36,6 +37,10 @@ class SettingsStore(private val context: Context) {
     val defaultSessionMinutes: Flow<Int> = context.settingsDataStore.data.map { it[defaultSessionMinutesKey] ?: 25 }
     val reminderHour: Flow<Int> = context.settingsDataStore.data.map { it[reminderHourKey] ?: 18 }
     val reminderMinute: Flow<Int> = context.settingsDataStore.data.map { it[reminderMinuteKey] ?: 0 }
+    val reminderDays: Flow<Set<Int>> = context.settingsDataStore.data.map { preferences ->
+        preferences[reminderDaysKey]?.split(",")?.mapNotNull { it.toIntOrNull()?.takeIf { day -> day in 1..7 } }?.toSet()
+            ?: if (preferences[reminderWeekdaysOnlyKey] == true) setOf(2, 3, 4, 5, 6) else setOf(1, 2, 3, 4, 5, 6, 7)
+    }
 
     suspend fun readReminderSettings(): ReminderSettings {
         val preferences = context.settingsDataStore.data.first()
@@ -43,13 +48,20 @@ class SettingsStore(private val context: Context) {
             enabled = preferences[remindersKey] ?: false,
             hour = preferences[reminderHourKey] ?: 18,
             minute = preferences[reminderMinuteKey] ?: 0,
-            weekdaysOnly = preferences[reminderWeekdaysOnlyKey] ?: false
+            weekdaysOnly = preferences[reminderWeekdaysOnlyKey] ?: false,
+            days = preferences[reminderDaysKey]?.split(",")?.mapNotNull { it.toIntOrNull()?.takeIf { day -> day in 1..7 } }?.toSet()
+                ?: if (preferences[reminderWeekdaysOnlyKey] == true) setOf(2, 3, 4, 5, 6) else setOf(1, 2, 3, 4, 5, 6, 7)
         )
     }
 
     suspend fun setAccentTheme(value: String) {
         val allowed = setOf("blue", "violet", "mint", "rose", "peach", "gold")
         context.settingsDataStore.edit { it[accentThemeKey] = value.takeIf { it in allowed } ?: "blue" }
+    }
+
+    suspend fun setReminderDays(days: Set<Int>) {
+        val validDays = days.filter { it in 1..7 }.toSortedSet()
+        context.settingsDataStore.edit { it[reminderDaysKey] = validDays.joinToString(",") }
     }
 
     suspend fun setReminderWeekdaysOnly(enabled: Boolean) {
