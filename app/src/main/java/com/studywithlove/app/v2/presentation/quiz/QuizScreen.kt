@@ -1125,9 +1125,9 @@ private fun QuizModeSelectionScreen(
     val colors = listOf(
         listOf(Color(0xFF5478F5), Color(0xFF7895FF)),
         listOf(Color(0xFF8A61E8), Color(0xFFB18BFF)),
-        listOf(Color(0xFFFF8A4C), Color(0xFFFFB15F)),
+        listOf(Color(0xFFD86F32), Color(0xFFEF9848)),
         listOf(Color(0xFFD62839), Color(0xFFFF5964)),
-        listOf(Color(0xFF171717), Color(0xFF555555))
+        listOf(Color(0xFF285A52), Color(0xFF438879))
     )
     Column(
         modifier = Modifier.fillMaxSize()
@@ -1152,7 +1152,7 @@ private fun QuizModeSelectionScreen(
                     tint = MaterialTheme.colorScheme.onBackground)
             }
             Text(
-                "Выберите режим игры",
+                "Режимы игры",
                 style = MaterialTheme.typography.headlineSmall,
                 color = MaterialTheme.colorScheme.onBackground,
                 fontWeight = FontWeight.Bold
@@ -1201,13 +1201,23 @@ private fun QuizModeSelectionScreen(
                 )
             }
         }
-        Button(
+        OutlinedButton(
             onClick = onRepeatMistakes,
             enabled = mistakeCount > 0,
-            modifier = Modifier.fillMaxWidth().height(46.dp),
-            shape = RoundedCornerShape(15.dp)
+            modifier = Modifier.fillMaxWidth().height(42.dp),
+            shape = RoundedCornerShape(14.dp),
+            colors = androidx.compose.material3.ButtonDefaults.outlinedButtonColors(
+                containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.28f),
+                contentColor = MaterialTheme.colorScheme.onSurfaceVariant
+            ),
+            border = androidx.compose.foundation.BorderStroke(
+                1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.24f)
+            )
         ) {
-            Text(if (mistakeCount > 0) "↻  Повторить ошибки · $mistakeCount" else "Повторить ошибки · пока нет ошибок")
+            Text(
+                if (mistakeCount > 0) "↻  Повторить ошибки · $mistakeCount" else "Повторить ошибки · пока нет ошибок",
+                style = MaterialTheme.typography.labelLarge
+            )
         }
         Column(
             modifier = Modifier.fillMaxWidth()
@@ -1293,7 +1303,8 @@ private fun QuizModeCard(
                 ) {
                     Surface(
                         shape = RoundedCornerShape(if (compact) 11.dp else 15.dp),
-                        color = Color.White.copy(alpha = 0.22f)
+                        color = if (option == QuizMode.SPEED) Color(0xFF9B4D1F).copy(alpha = 0.88f)
+                        else Color.White.copy(alpha = 0.22f)
                     ) {
                         if (option == QuizMode.DAILY) {
                             Column(
@@ -1317,9 +1328,10 @@ private fun QuizModeCard(
                     Spacer(Modifier.weight(1f))
                     Text(
                         "0${index + 1}",
-                        color = Color.White.copy(alpha = 0.72f),
+                        color = Color.White.copy(alpha = 0.42f),
                         style = MaterialTheme.typography.labelSmall,
-                        fontWeight = FontWeight.Bold
+                        fontWeight = FontWeight.Medium,
+                        fontSize = 10.sp
                     )
                 }
                 Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
