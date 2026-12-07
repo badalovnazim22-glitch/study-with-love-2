@@ -178,3 +178,5 @@ jobs:
           # Keep the lightweight latest tag aligned with the exact commit
           # whose APK was just published, not only with the release assets.
           gh api --method PATCH "repos/${GITHUB_REPOSITORY}/git/refs/tags/latest" -f sha="$GITHUB_SHA" -F force=true
+
+# Keep this workflow file changeable so a push can explicitly retrigger CI.
