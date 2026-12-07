@@ -125,16 +125,9 @@ class MainActivity : ComponentActivity() {
                     // Draw the app surface behind Android's system bars.
                     // The root Box paints the background; the floating pill must not.
                     window.statusBarColor = android.graphics.Color.TRANSPARENT
-                    // Android 12+ may composite a dark gesture-navigation scrim over a
-                    // transparent navigation bar. Use the app surface color instead so
-                    // the area below the floating navigation pill never turns black.
-                    // Match the lower edge of the dark screen gradient rather than
-                    // the almost-black global theme background (which caused a visible strip).
-                    window.navigationBarColor = if (darkTheme) {
-                        android.graphics.Color.rgb(24, 23, 44)
-                    } else {
-                        systemBarColor
-                    }
+                    // Let Compose draw the active screen behind the floating bottom bar
+                    // and Android's gesture area; never paint a separate rectangular system bar.
+                    window.navigationBarColor = android.graphics.Color.TRANSPARENT
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
                         window.navigationBarDividerColor = android.graphics.Color.TRANSPARENT
                     }
@@ -228,9 +221,10 @@ private fun StudyWithLoveApp(settingsViewModel: SettingsViewModel) {
     ) {
         AnimatedContent(
             targetState = destinationKey,
-            modifier = Modifier.fillMaxSize().statusBarsPadding().imePadding().padding(
-                bottom = if (selectedModuleName == "QUIZ" && (quizResultFullScreen || quizModePickerFullScreen)) 0.dp else 80.dp + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
-            ),
+            // Keep the destination full-height so its own background continues behind
+            // the floating navigation pill instead of exposing the root's dark rectangle.
+            // The bar is drawn later in this Box and therefore stays above every screen.
+            modifier = Modifier.fillMaxSize().statusBarsPadding().imePadding(),
             transitionSpec = {
                 (fadeIn(animationSpec = tween(190)) +
                     slideInVertically(
