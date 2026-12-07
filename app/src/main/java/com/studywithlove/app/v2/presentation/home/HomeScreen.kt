@@ -62,6 +62,7 @@ fun HomeScreen(
     onModuleClick: (StudyModule) -> Unit = {},
     completedSessions: Int = 0,
     currentStreak: Int = 0,
+    studyDays: Int = 0,
     bestQuizScore: Int = 0,
     onSettingsClick: () -> Unit = {},
     onTimerClick: () -> Unit = {}
@@ -152,8 +153,8 @@ fun HomeScreen(
         ) {
             SummaryCard(
                 Icons.Rounded.Timer,
-                completedSessions.toString(),
-                "занятий",
+                studyDays.toString(),
+                "дней обучения",
                 Modifier.weight(1f)
             )
             SummaryCard(
