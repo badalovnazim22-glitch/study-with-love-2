@@ -44,7 +44,7 @@ import android.net.NetworkCapabilities
 import android.view.HapticFeedbackConstants
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.collectAsState
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalView
@@ -122,8 +122,8 @@ class MainActivity : ComponentActivity() {
         setContent {
             val context = LocalContext.current
             val settingsViewModel: SettingsViewModel = viewModel()
-            val darkTheme by settingsViewModel.darkTheme.collectAsState()
-            val accentTheme by settingsViewModel.accentTheme.collectAsState()
+            val darkTheme by settingsViewModel.darkTheme.collectAsStateWithLifecycle()
+            val accentTheme by settingsViewModel.accentTheme.collectAsStateWithLifecycle()
             StudyWithLoveTheme(darkTheme = darkTheme, accentTheme = accentTheme) {
                 val systemBarColor = MaterialTheme.colorScheme.background.toArgb()
                 SideEffect {
@@ -159,7 +159,7 @@ class MainActivity : ComponentActivity() {
 private fun StudyWithLoveApp(settingsViewModel: SettingsViewModel) {
     val context = LocalContext.current
     val dashboardViewModel: StudyDashboardViewModel = viewModel()
-    val dashboardState by dashboardViewModel.uiState.collectAsState()
+    val dashboardState by dashboardViewModel.uiState.collectAsStateWithLifecycle()
     val completedSessions = dashboardState.completedSessions
     val currentStreak = dashboardState.currentStreak
     val studyDays = dashboardState.studyDays
@@ -210,11 +210,11 @@ private fun StudyWithLoveApp(settingsViewModel: SettingsViewModel) {
             delay(500)
         }
     }
-    val darkTheme by settingsViewModel.darkTheme.collectAsState()
-    val accentTheme by settingsViewModel.accentTheme.collectAsState()
-    val reminderDays by settingsViewModel.reminderDays.collectAsState()
-    val soundEffectsEnabled by settingsViewModel.soundEffectsEnabled.collectAsState()
-    val defaultSessionMinutes by settingsViewModel.defaultSessionMinutes.collectAsState()
+    val darkTheme by settingsViewModel.darkTheme.collectAsStateWithLifecycle()
+    val accentTheme by settingsViewModel.accentTheme.collectAsStateWithLifecycle()
+    val reminderDays by settingsViewModel.reminderDays.collectAsStateWithLifecycle()
+    val soundEffectsEnabled by settingsViewModel.soundEffectsEnabled.collectAsStateWithLifecycle()
+    val defaultSessionMinutes by settingsViewModel.defaultSessionMinutes.collectAsStateWithLifecycle()
     val selectedModule = StudyModule.entries.firstOrNull { it.name == selectedModuleName }
     val destinationKey = when {
         settingsOpen -> "settings"
@@ -261,9 +261,9 @@ private fun StudyWithLoveApp(settingsViewModel: SettingsViewModel) {
                 Column(modifier = Modifier.fillMaxSize().padding(horizontal = 22.dp, vertical = 18.dp)) {
                     val view = LocalView.current
                     val audioManager = context.getSystemService(android.content.Context.AUDIO_SERVICE) as AudioManager
-                    val remindersEnabled by settingsViewModel.studyReminders.collectAsState()
-                    val reminderHour by settingsViewModel.reminderHour.collectAsState()
-                    val reminderMinute by settingsViewModel.reminderMinute.collectAsState()
+                    val remindersEnabled by settingsViewModel.studyReminders.collectAsStateWithLifecycle()
+                    val reminderHour by settingsViewModel.reminderHour.collectAsStateWithLifecycle()
+                    val reminderMinute by settingsViewModel.reminderMinute.collectAsStateWithLifecycle()
                     val notificationPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
                         if (granted) {
                             if (remindersEnabled) StudyReminderScheduler.schedule(context, reminderHour, reminderMinute, reminderDays)
@@ -272,7 +272,7 @@ private fun StudyWithLoveApp(settingsViewModel: SettingsViewModel) {
                             StudyReminderScheduler.cancel(context)
                         }
                     }
-                    val hapticsEnabled by settingsViewModel.hapticsEnabled.collectAsState()
+                    val hapticsEnabled by settingsViewModel.hapticsEnabled.collectAsStateWithLifecycle()
                     SettingsScreen(
                         onBack = { settingsOpen = false },
                         entryKey = settingsEntryKey,
