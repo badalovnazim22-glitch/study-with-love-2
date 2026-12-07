@@ -29,6 +29,12 @@ import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Storage
 import androidx.compose.material.icons.rounded.ArrowForwardIos
 import androidx.compose.material.icons.rounded.ArrowBack
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.ui.draw.scale
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -150,9 +156,15 @@ fun SettingsScreen(
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             listOf(15, 25, 45).forEach { minutes ->
                                 val selected = defaultSessionMinutes == minutes
+                                val interaction = remember(minutes) { MutableInteractionSource() }
+                                val pressed by interaction.collectIsPressedAsState()
+                                val pressScale by animateFloatAsState(if (pressed) 0.94f else 1f, tween(130), label = "duration-press-$minutes")
                                 Card(
-                                    modifier = Modifier.weight(1f),
-                                    onClick = { onDefaultSessionMinutesChange(minutes) },
+                                    modifier = Modifier.weight(1f).scale(pressScale).clickable(
+                                        interactionSource = interaction,
+                                        indication = null,
+                                        onClick = { onDefaultSessionMinutesChange(minutes) }
+                                    ),
                                     shape = RoundedCornerShape(15.dp),
                                     border = if (selected) androidx.compose.foundation.BorderStroke(1.5.dp, MaterialTheme.colorScheme.primary) else null,
                                     colors = CardDefaults.cardColors(containerColor = if (selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.14f) else MaterialTheme.colorScheme.surfaceVariant),
@@ -374,7 +386,10 @@ private fun PaletteSettingsScreen(
 
 @Composable
 private fun SettingsCategoryEntry(icon: @Composable () -> Unit, title: String, subtitle: String, onClick: () -> Unit) {
-    Card(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(20.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), elevation = CardDefaults.cardElevation(defaultElevation = 0.dp), onClick = onClick) {
+    val interaction = remember(title) { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    val pressScale by animateFloatAsState(if (pressed) 0.97f else 1f, tween(140), label = "settings-entry-press")
+    Card(modifier = Modifier.fillMaxWidth().scale(pressScale).clickable(interactionSource = interaction, indication = null, onClick = onClick), shape = RoundedCornerShape(20.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)) {
         Row(Modifier.fillMaxWidth().heightIn(min = 86.dp).padding(horizontal = 17.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
             androidx.compose.material3.Surface(shape = RoundedCornerShape(13.dp), color = MaterialTheme.colorScheme.primary.copy(alpha = 0.11f)) {
                 androidx.compose.foundation.layout.Box(Modifier.padding(11.dp)) {
