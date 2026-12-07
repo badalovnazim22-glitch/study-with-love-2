@@ -3,6 +3,7 @@ package com.studywithlove.app.v2.presentation.exam
 import android.app.DatePickerDialog
 import android.content.Context
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
@@ -84,6 +85,7 @@ private fun saveTopics(context: Context, topics: List<ExamTopic>) {
     context.getSharedPreferences(EXAM_PREFS, Context.MODE_PRIVATE).edit().putString(EXAM_TOPICS_KEY, array.toString()).apply()
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun ExamScreen() {
     val context = LocalContext.current
