@@ -291,7 +291,6 @@ private fun SummaryCard(
                     label,
                     color = colors.onSurfaceVariant,
                     style = MaterialTheme.typography.labelSmall,
-                    maxLines = 1
                 )
             }
         }
@@ -333,9 +332,7 @@ private fun QuickAccessTile(
                     color = colors.onSurface,
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.SemiBold,
-                    
-                    overflow = TextOverflow.Ellipsis
-                )
+                                    )
                 Spacer(Modifier.height(4.dp))
                 Text(
                     module.shortDescription,
