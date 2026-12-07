@@ -127,7 +127,8 @@ class StudyBackupManager(context: Context) {
                     put(JSONObject().put("id", row.id).put("subject", row.subject).put("difficulty", row.difficulty)
                         .put("prompt", row.prompt).put("optionsJson", row.optionsJson).put("correctAnswer", row.correctAnswer)
                         .put("chosenAnswer", row.chosenAnswer).put("wrongCount", row.wrongCount)
-                        .put("lastWrongAtEpochMillis", row.lastWrongAtEpochMillis).put("isResolved", row.isResolved))
+                        .put("lastWrongAtEpochMillis", row.lastWrongAtEpochMillis).put("isResolved", row.isResolved)
+                        .put("nextReviewAtEpochMillis", row.nextReviewAtEpochMillis).put("reviewLevel", row.reviewLevel))
                 }
             })
 
@@ -215,7 +216,9 @@ class StudyBackupManager(context: Context) {
                 optionsJson = item.getString("optionsJson").take(20000), correctAnswer = item.getString("correctAnswer").take(1000),
                 chosenAnswer = item.getString("chosenAnswer").take(1000), wrongCount = item.optInt("wrongCount", 1).coerceIn(1, MAX_COUNT),
                 lastWrongAtEpochMillis = item.getLong("lastWrongAtEpochMillis").coerceAtLeast(0L),
-                isResolved = item.optBoolean("isResolved", false)
+                isResolved = item.optBoolean("isResolved", false),
+                nextReviewAtEpochMillis = item.optLong("nextReviewAtEpochMillis", item.getLong("lastWrongAtEpochMillis") + 86_400_000L).coerceAtLeast(0L),
+                reviewLevel = item.optInt("reviewLevel", 0).coerceIn(0, 5)
             )
         }
         val learningData = root.optJSONObject("learningData")

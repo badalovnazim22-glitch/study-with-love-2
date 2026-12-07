@@ -273,7 +273,9 @@ fun QuizScreen(onResultScreenChange: (Boolean) -> Unit = {}, onModePickerScreenC
     }
 
     val startMistakeReview: (QuizSubject) -> Unit = { selectedSubject ->
-        val saved = if (selectedSubject == QuizSubject.MATH) mathMistakes else englishMistakes
+        val now = System.currentTimeMillis()
+        val saved = (if (selectedSubject == QuizSubject.MATH) mathMistakes else englishMistakes)
+            .filter { !it.isResolved && it.nextReviewAtEpochMillis <= now }
         reviewQuestionSnapshot = saved.map { item ->
             val options = runCatching {
                 val json = JSONArray(item.optionsJson)
@@ -335,7 +337,7 @@ fun QuizScreen(onResultScreenChange: (Boolean) -> Unit = {}, onModePickerScreenC
                     subjectExperience = subjectExperience,
                     subjectRecord = if (subject == QuizSubject.MATH) mathRecord else englishRecord,
                     dailyCompleted = dailyCompleted,
-                    mistakeCount = if (subject == QuizSubject.MATH) mathMistakes.size else englishMistakes.size,
+                    mistakeCount = (if (subject == QuizSubject.MATH) mathMistakes else englishMistakes).count { !it.isResolved && it.nextReviewAtEpochMillis <= System.currentTimeMillis() },
                     onRepeatMistakes = { startMistakeReview(subject) },
                     onChooseMode = {
                         if (it != QuizMode.DAILY || !dailyCompleted) {
@@ -369,7 +371,8 @@ fun QuizScreen(onResultScreenChange: (Boolean) -> Unit = {}, onModePickerScreenC
             totalExperience = subjectExperience,
             onReplay = {
                 if (reviewMode) {
-                    val saved = if (subject == QuizSubject.MATH) mathMistakes else englishMistakes
+                    val saved = (if (subject == QuizSubject.MATH) mathMistakes else englishMistakes)
+                        .filter { !it.isResolved && it.nextReviewAtEpochMillis <= System.currentTimeMillis() }
                     if (saved.isEmpty()) {
                         quizStarted = false
                         finished = false
@@ -541,7 +544,7 @@ fun QuizScreen(onResultScreenChange: (Boolean) -> Unit = {}, onModePickerScreenC
                             correctAnswers += 1
                             correctStreak += 1
                             bestStreak = maxOf(bestStreak, correctStreak)
-                            if (reviewMode && question.mistakeId != null) dashboardViewModel.resolveQuizMistake(question.mistakeId)
+                            if (reviewMode && question.mistakeId != null) dashboardViewModel.recordCorrectMistakeReview(question.mistakeId)
                         } else {
                             correctStreak = 0
                             mistakes += 1
@@ -1006,7 +1009,7 @@ private fun QuizModeSelectionScreen(
             )
         ) {
             Text(
-                if (mistakeCount > 0) "↻  Повторить ошибки · $mistakeCount" else "Повторить ошибки · пока нет ошибок",
+                if (mistakeCount > 0) "↻  Сегодня повторить · $mistakeCount" else "Сегодня повторить · пока нет заданий",
                 style = MaterialTheme.typography.labelLarge
             )
         }

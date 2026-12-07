@@ -2,6 +2,7 @@ package com.studywithlove.app.v2.data.database
 
 import android.content.Context
 import androidx.room.Dao
+import androidx.room.ColumnInfo
 import androidx.room.Database
 import androidx.room.Entity
 import androidx.room.Insert
@@ -74,7 +75,9 @@ data class QuizMistakeEntity(
     val chosenAnswer: String,
     val wrongCount: Int = 1,
     val lastWrongAtEpochMillis: Long,
-    val isResolved: Boolean = false
+    val isResolved: Boolean = false,
+    @ColumnInfo(defaultValue = "0") val nextReviewAtEpochMillis: Long = lastWrongAtEpochMillis + 86_400_000L,
+    @ColumnInfo(defaultValue = "0") val reviewLevel: Int = 0
 )
 
 
@@ -221,6 +224,9 @@ interface QuizMistakeDao {
     @Query("SELECT * FROM quiz_mistakes ORDER BY lastWrongAtEpochMillis ASC")
     suspend fun getAllSnapshot(): List<QuizMistakeEntity>
 
+    @Query("SELECT * FROM quiz_mistakes WHERE id = :id LIMIT 1")
+    suspend fun getById(id: Long): QuizMistakeEntity?
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertAll(items: List<QuizMistakeEntity>)
 
@@ -233,8 +239,11 @@ interface QuizMistakeDao {
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insert(mistake: QuizMistakeEntity): Long
 
-    @Query("UPDATE quiz_mistakes SET wrongCount = wrongCount + 1, chosenAnswer = :chosenAnswer, lastWrongAtEpochMillis = :timestamp, isResolved = 0 WHERE subject = :subject AND difficulty = :difficulty AND prompt = :prompt")
-    suspend fun incrementExisting(subject: String, difficulty: String, prompt: String, chosenAnswer: String, timestamp: Long)
+    @Query("UPDATE quiz_mistakes SET wrongCount = wrongCount + 1, chosenAnswer = :chosenAnswer, lastWrongAtEpochMillis = :timestamp, nextReviewAtEpochMillis = :nextReviewAt, reviewLevel = 0, isResolved = 0 WHERE subject = :subject AND difficulty = :difficulty AND prompt = :prompt")
+    suspend fun incrementExisting(subject: String, difficulty: String, prompt: String, chosenAnswer: String, timestamp: Long, nextReviewAt: Long)
+
+    @Query("UPDATE quiz_mistakes SET reviewLevel = :reviewLevel, nextReviewAtEpochMillis = :nextReviewAt, isResolved = :isResolved WHERE id = :id")
+    suspend fun updateReviewProgress(id: Long, reviewLevel: Int, nextReviewAt: Long, isResolved: Boolean)
 
     @Query("UPDATE quiz_mistakes SET isResolved = 1 WHERE id = :id")
     suspend fun markResolved(id: Long)
@@ -295,7 +304,7 @@ interface MigrationStateDao {
 
 @Database(
     entities = [StudyStatsEntity::class, QuizRecordEntity::class, PlannerTaskEntity::class, StudySessionEntity::class, MigrationStateEntity::class, QuizHistoryEntity::class, QuizMistakeEntity::class, StudyActivityDayEntity::class, StudyLessonEntity::class, ExamGoalEntity::class, ExamTopicEntity::class, QuizExperienceEntity::class],
-    version = 9,
+    version = 10,
     exportSchema = true
 )
 abstract class StudyDatabase : RoomDatabase() {
@@ -385,12 +394,20 @@ abstract class StudyDatabase : RoomDatabase() {
             }
         }
 
+        private val MIGRATION_9_10 = object : Migration(9, 10) {
+            override fun migrate(database: SupportSQLiteDatabase) {
+                database.execSQL("ALTER TABLE quiz_mistakes ADD COLUMN nextReviewAtEpochMillis INTEGER NOT NULL DEFAULT 0")
+                database.execSQL("ALTER TABLE quiz_mistakes ADD COLUMN reviewLevel INTEGER NOT NULL DEFAULT 0")
+                database.execSQL("UPDATE quiz_mistakes SET nextReviewAtEpochMillis = lastWrongAtEpochMillis + 86400000 WHERE nextReviewAtEpochMillis = 0")
+            }
+        }
+
         fun get(context: Context): StudyDatabase = INSTANCE ?: synchronized(this) {
             INSTANCE ?: Room.databaseBuilder(
                 context.applicationContext,
                 StudyDatabase::class.java,
                 "study_with_love_v2.db"
-            ).addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9)
+            ).addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10)
                 .addCallback(object : RoomDatabase.Callback() {
                     override fun onOpen(database: SupportSQLiteDatabase) {
                         super.onOpen(database)

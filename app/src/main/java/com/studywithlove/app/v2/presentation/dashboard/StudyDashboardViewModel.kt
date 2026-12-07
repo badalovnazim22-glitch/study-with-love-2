@@ -68,6 +68,9 @@ class StudyDashboardViewModel(application: Application) : AndroidViewModel(appli
     fun resolveQuizMistake(id: Long) {
         viewModelScope.launch { quizRecordStore.resolveMistake(id) }
     }
+    fun recordCorrectMistakeReview(id: Long) {
+        viewModelScope.launch { quizRecordStore.recordCorrectReview(id) }
+    }
     fun saveQuizHistory(history: QuizHistoryEntity) { viewModelScope.launch { quizRecordStore.saveHistory(history) } }
 
     fun quizExperience(subject: String) = quizRecordStore.experienceForSubject(subject)

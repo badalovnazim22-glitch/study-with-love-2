@@ -17,6 +17,19 @@ import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 
+internal const val MISTAKE_REVIEW_DAY_MILLIS = 86_400_000L
+
+internal fun mistakeReviewIntervalMillis(reviewLevel: Int): Long = when (reviewLevel.coerceIn(0, 4)) {
+    0 -> MISTAKE_REVIEW_DAY_MILLIS
+    1 -> 3 * MISTAKE_REVIEW_DAY_MILLIS
+    2 -> 7 * MISTAKE_REVIEW_DAY_MILLIS
+    3 -> 14 * MISTAKE_REVIEW_DAY_MILLIS
+    else -> 30 * MISTAKE_REVIEW_DAY_MILLIS
+}
+
+internal fun nextMistakeReviewAt(nowEpochMillis: Long, reviewLevel: Int): Long =
+    nowEpochMillis + mistakeReviewIntervalMillis(reviewLevel)
+
 internal fun updatedExperiencePoints(current: Int, earned: Int): Int {
     if (earned <= 0) return current.coerceAtLeast(0)
     return (current.coerceAtLeast(0).toLong() + earned.toLong())
@@ -53,7 +66,8 @@ class QuizRecordStore(context: Context) {
         if (inserted == -1L) {
             database.quizMistakeDao().incrementExisting(
                 mistake.subject, mistake.difficulty, mistake.prompt,
-                mistake.chosenAnswer, mistake.lastWrongAtEpochMillis
+                mistake.chosenAnswer, mistake.lastWrongAtEpochMillis,
+                nextMistakeReviewAt(mistake.lastWrongAtEpochMillis, 0)
             )
         }
         database.quizMistakeDao().keepMostRelevant(MAX_MISTAKE_ENTRIES)
@@ -61,6 +75,19 @@ class QuizRecordStore(context: Context) {
 
     suspend fun resolveMistake(id: Long) {
         database.quizMistakeDao().markResolved(id)
+    }
+
+    suspend fun recordCorrectReview(id: Long, nowEpochMillis: Long = System.currentTimeMillis()) {
+        val mistake = database.quizMistakeDao().getById(id) ?: return
+        if (mistake.isResolved) return
+        val nextLevel = (mistake.reviewLevel + 1).coerceAtMost(5)
+        val completed = nextLevel >= 5
+        database.quizMistakeDao().updateReviewProgress(
+            id = id,
+            reviewLevel = nextLevel,
+            nextReviewAt = if (completed) nowEpochMillis else nextMistakeReviewAt(nowEpochMillis, nextLevel),
+            isResolved = completed
+        )
     }
 
     val totalExperience: Flow<Int> = flow {
