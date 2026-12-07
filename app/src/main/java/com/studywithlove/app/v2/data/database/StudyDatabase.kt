@@ -262,7 +262,21 @@ abstract class StudyDatabase : RoomDatabase() {
                 context.applicationContext,
                 StudyDatabase::class.java,
                 "study_with_love_v2.db"
-            ).addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6).build().also { INSTANCE = it }
+            ).addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6)
+                .addCallback(object : RoomDatabase.Callback() {
+                    override fun onOpen(database: SupportSQLiteDatabase) {
+                        super.onOpen(database)
+                        val preferences = context.applicationContext.getSharedPreferences("database_maintenance", Context.MODE_PRIVATE)
+                        if (!preferences.getBoolean("quiz_storage_compacted_v1", false)) {
+                            runCatching {
+                                database.execSQL("PRAGMA wal_checkpoint(TRUNCATE)")
+                                database.execSQL("VACUUM")
+                                preferences.edit().putBoolean("quiz_storage_compacted_v1", true).apply()
+                            }
+                        }
+                    }
+                })
+                .build().also { INSTANCE = it }
         }
     }
 }
