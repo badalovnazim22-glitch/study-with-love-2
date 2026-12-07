@@ -208,6 +208,8 @@ fun HomeScreen(
             Spacer(Modifier.height(11.dp))
         }
         Spacer(Modifier.height(12.dp))
+        // Keep the last cards scrollable above the floating bottom navigation.
+        Spacer(Modifier.height(104.dp))
     }
 }
 
