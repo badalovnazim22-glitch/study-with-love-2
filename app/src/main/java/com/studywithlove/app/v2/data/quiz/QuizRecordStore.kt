@@ -2,7 +2,6 @@ package com.studywithlove.app.v2.data.quiz
 
 import android.content.Context
 import androidx.room.withTransaction
-import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.studywithlove.app.v2.data.database.LegacyDataStoreMigrator
@@ -58,28 +57,39 @@ class QuizRecordStore(context: Context) {
         database.quizMistakeDao().markResolved(id)
     }
 
-    val totalExperience: Flow<Int> = appContext.quizProgressDataStore.data.map { preferences ->
-        preferences[totalExperienceKey] ?: 0
+    val totalExperience: Flow<Int> = flow {
+        migrator.migrateIfNeeded()
+        emitAll(database.quizExperienceDao().observePoints("TOTAL").map { it ?: 0 })
     }
 
     fun experienceForSubject(subject: String): Flow<Int> {
-        val key = if (subject.equals("MATH", ignoreCase = true)) mathExperienceKey else englishExperienceKey
-        return appContext.quizProgressDataStore.data.map { preferences -> preferences[key] ?: 0 }
+        val key = if (subject.equals("MATH", ignoreCase = true)) "MATH" else "ENGLISH"
+        return flow {
+            migrator.migrateIfNeeded()
+            emitAll(database.quizExperienceDao().observePoints(key).map { it ?: 0 })
+        }
     }
 
     suspend fun addExperience(subject: String, points: Int) {
         if (points <= 0) return
-        val subjectKey = if (subject.equals("MATH", ignoreCase = true)) mathExperienceKey else englishExperienceKey
-        appContext.quizProgressDataStore.edit { preferences ->
-            preferences[totalExperienceKey] = ((preferences[totalExperienceKey] ?: 0) + points).coerceAtLeast(0)
-            preferences[subjectKey] = ((preferences[subjectKey] ?: 0) + points).coerceAtLeast(0)
+        migrator.migrateIfNeeded()
+        val subjectKey = if (subject.equals("MATH", ignoreCase = true)) "MATH" else "ENGLISH"
+        database.withTransaction {
+            val dao = database.quizExperienceDao()
+            val total = ((dao.getPoints("TOTAL") ?: 0).toLong() + points).coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
+            val subjectTotal = ((dao.getPoints(subjectKey) ?: 0).toLong() + points).coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
+            dao.save(com.studywithlove.app.v2.data.database.QuizExperienceEntity("TOTAL", total))
+            dao.save(com.studywithlove.app.v2.data.database.QuizExperienceEntity(subjectKey, subjectTotal))
         }
     }
 
     suspend fun addExperience(points: Int) {
         if (points <= 0) return
-        appContext.quizProgressDataStore.edit { preferences ->
-            preferences[totalExperienceKey] = ((preferences[totalExperienceKey] ?: 0) + points).coerceAtLeast(0)
+        migrator.migrateIfNeeded()
+        database.withTransaction {
+            val dao = database.quizExperienceDao()
+            val total = ((dao.getPoints("TOTAL") ?: 0).toLong() + points).coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
+            dao.save(com.studywithlove.app.v2.data.database.QuizExperienceEntity("TOTAL", total))
         }
     }
     val bestOverallScore: Flow<Int> = flow {
