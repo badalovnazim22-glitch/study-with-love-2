@@ -17,6 +17,33 @@ import java.time.format.TextStyle
 import java.time.Instant
 import java.util.Locale
 
+internal fun calculateCurrentStreak(activityDates: List<LocalDate>, today: LocalDate): Int {
+    val dates = activityDates.distinct().sorted()
+    val last = dates.lastOrNull() ?: return 0
+    if (last != today && last != today.minusDays(1)) return 0
+    var streak = 0
+    var expected = last
+    for (date in dates.asReversed()) {
+        if (date == expected) {
+            streak++
+            expected = expected.minusDays(1)
+        } else if (date.isBefore(expected)) break
+    }
+    return streak
+}
+
+internal fun calculateLongestStreak(activityDates: List<LocalDate>): Int {
+    var best = 0
+    var run = 0
+    var previous: LocalDate? = null
+    activityDates.distinct().sorted().forEach { date ->
+        run = if (previous?.plusDays(1) == date) run + 1 else 1
+        best = maxOf(best, run)
+        previous = date
+    }
+    return best
+}
+
 data class WeeklyStudyDay(val label: String, val sessions: Int)
 data class DailyStudyActivity(val label: String, val sessions: Int)
 
@@ -41,20 +68,7 @@ class StudyStatsStore(context: Context) {
     val studyDays: Flow<Int> = activityDates.map { it.size }
 
     val currentStreak: Flow<Int> = activityDates.map { dates ->
-        val today = LocalDate.now()
-        val last = dates.lastOrNull()
-        if (last == null || (last != today && last != today.minusDays(1))) 0
-        else {
-            var streak = 0
-            var expected = last
-            for (date in dates.asReversed()) {
-                if (date == expected) {
-                    streak++
-                    expected = expected.minusDays(1)
-                } else if (date.isBefore(expected)) break
-            }
-            streak
-        }
+        calculateCurrentStreak(dates, LocalDate.now())
     }
 
     val weeklyActivity: Flow<List<WeeklyStudyDay>> = activityDates.map { dates ->
@@ -81,17 +95,7 @@ class StudyStatsStore(context: Context) {
         }
     }
 
-    val longestStreak: Flow<Int> = activityDates.map { dates ->
-        var best = 0
-        var run = 0
-        var previous: LocalDate? = null
-        dates.forEach { date ->
-            run = if (previous?.plusDays(1) == date) run + 1 else 1
-            best = maxOf(best, run)
-            previous = date
-        }
-        best
-    }
+    val longestStreak: Flow<Int> = activityDates.map(::calculateLongestStreak)
 
     suspend fun recordCompletedSession() {
         migrator.migrateIfNeeded()
