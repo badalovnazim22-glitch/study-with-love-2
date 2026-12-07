@@ -268,7 +268,7 @@ fun QuizScreen(onResultScreenChange: (Boolean) -> Unit = {}, onModePickerScreenC
         roundStartedAtElapsedRealtime = nowElapsed
         timerDeadlineElapsedRealtime = if (mode == QuizMode.SPEED) nowElapsed + 60_000L else 0L
         remainingSeconds = 60
-        if (mode == QuizMode.DAILY) shuffleSeed = (System.currentTimeMillis() / 86_400_000L).toInt()
+        if (mode == QuizMode.DAILY) shuffleSeed = LocalDate.now().toEpochDay().toInt()
         else shuffleSeed += 1
     }
 
