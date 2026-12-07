@@ -417,8 +417,6 @@ private fun StudyWithLoveApp(settingsViewModel: SettingsViewModel) {
 
         }
 
-        }
-
         SnackbarHost(
             hostState = snackbarHostState,
             modifier = Modifier.align(Alignment.BottomCenter)
