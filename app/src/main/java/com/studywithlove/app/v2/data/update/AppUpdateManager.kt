@@ -27,7 +27,9 @@ data class UpdateDownloadInfo(
 
 object AppUpdateManager {
     private const val REPOSITORY = "badalovnazim22-glitch/study-with-love-2"
-    private const val RELEASE_URL = "https://api.github.com/repos/$REPOSITORY/releases/tags/latest"
+    private const val RELEASE_BASE_URL = "https://github.com/$REPOSITORY/releases/download/latest"
+    private const val VERSION_URL = "$RELEASE_BASE_URL/version.txt"
+    private const val APK_URL = "$RELEASE_BASE_URL/app-release.apk"
     private const val PREFS = "app_update"
     private const val KEY_PENDING_INSTALL = "pending_install"
     private const val KEY_DOWNLOAD_ERROR = "download_error"
@@ -38,49 +40,39 @@ object AppUpdateManager {
     fun checkAndDownload(context: Context, currentVersionCode: Int, onResult: (String) -> Unit) {
         CoroutineScope(Dispatchers.IO).launch {
             try {
-                val connection = URL(RELEASE_URL).openConnection() as HttpURLConnection
-                connection.requestMethod = "GET"
-                connection.connectTimeout = 20000
-                connection.readTimeout = 20000
-                connection.setRequestProperty("Accept", "application/vnd.github+json")
-                connection.setRequestProperty("User-Agent", "StudyWithLove-Android")
-                val responseCode = connection.responseCode
-                if (responseCode !in 200..299) {
-                    connection.disconnect()
+                // Read the small version manifest from the release asset directly.
+                // This avoids the GitHub REST API's unauthenticated rate limit.
+                val versionConnection = URL(VERSION_URL).openConnection() as HttpURLConnection
+                versionConnection.instanceFollowRedirects = true
+                versionConnection.requestMethod = "GET"
+                versionConnection.connectTimeout = 20000
+                versionConnection.readTimeout = 20000
+                versionConnection.setRequestProperty("User-Agent", "StudyWithLove-Android")
+                val versionResponse = versionConnection.responseCode
+                if (versionResponse !in 200..299) {
+                    versionConnection.disconnect()
                     throw IllegalStateException(
-                        when (responseCode) {
+                        when (versionResponse) {
                             404 -> "Релиз обновления ещё не опубликован."
-                            403 -> "GitHub временно ограничил запросы. Попробуйте позже."
-                            else -> "GitHub вернул ошибку HTTP $responseCode."
+                            403, 429 -> "GitHub временно ограничил загрузку. Попробуйте позже."
+                            else -> "Не удалось проверить обновление (HTTP $versionResponse)."
                         }
                     )
                 }
-                val response = connection.inputStream.bufferedReader().use { it.readText() }
-                connection.disconnect()
+                val manifest = versionConnection.inputStream.bufferedReader().use { it.readText() }
+                versionConnection.disconnect()
 
-                val json = JSONObject(response)
-                val body = json.optString("body")
-                val versionCode = Regex("""versionCode\s*[:=]\s*(\d+)""")
-                    .find(body)?.groupValues?.get(1)?.toIntOrNull()
-                    ?: throw IllegalStateException("В опубликованном релизе отсутствует номер версии.")
+                val versionCode = Regex("""(?m)^versionCode\\s*=\\s*(\\d+)\\s*$""")
+                    .find(manifest)?.groupValues?.get(1)?.toIntOrNull()
+                    ?: throw IllegalStateException("В файле обновления отсутствует номер версии.")
+                val versionName = Regex("""(?m)^versionName\\s*=\\s*(.+?)\\s*$""")
+                    .find(manifest)?.groupValues?.get(1)
+                    ?: "новая версия"
                 if (versionCode <= currentVersionCode) {
                     withContext(Dispatchers.Main) { onResult("У вас установлена последняя версия.") }
                     return@launch
                 }
-
-                val assets = json.getJSONArray("assets")
-                var apkUrl: String? = null
-                var expectedDigest: String? = null
-                for (index in 0 until assets.length()) {
-                    val asset = assets.getJSONObject(index)
-                    if (asset.optString("name") == "app-release.apk") {
-                        apkUrl = asset.optString("browser_download_url")
-                        expectedDigest = asset.optString("digest").takeIf { it.startsWith("sha256:") }
-                        break
-                    }
-                }
-                val downloadUrl = apkUrl?.takeIf { it.startsWith("https://github.com/") }
-                    ?: throw IllegalStateException("В опубликованном релизе не найден APK-файл.")
+                val downloadUrl = APK_URL
 
                 val appContext = context.applicationContext
                 val prefs = appContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
@@ -94,7 +86,7 @@ object AppUpdateManager {
                     onResult("Найдена версия $versionCode. Начинаю загрузку APK.")
                 }
 
-                downloadApk(appContext, downloadUrl, expectedDigest, prefs)
+                downloadApk(appContext, downloadUrl, null, prefs)
                 prefs.edit()
                     .putBoolean(KEY_IS_DOWNLOADING, false)
                     .putInt(KEY_PROGRESS, 100)
