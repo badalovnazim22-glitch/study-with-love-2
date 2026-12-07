@@ -21,6 +21,11 @@ import com.studywithlove.app.v2.data.database.StudyStatsEntity
 import com.studywithlove.app.v2.data.database.StudyActivityDayEntity
 import com.studywithlove.app.v2.data.database.QuizHistoryEntity
 import com.studywithlove.app.v2.data.database.QuizMistakeEntity
+import com.studywithlove.app.v2.data.database.StudyLessonEntity
+import com.studywithlove.app.v2.data.database.ExamGoalEntity
+import com.studywithlove.app.v2.data.database.ExamTopicEntity
+import com.studywithlove.app.v2.data.database.QuizExperienceEntity
+import com.studywithlove.app.v2.data.database.MigrationStateEntity
 import com.studywithlove.app.v2.data.planner.PlannerReminderScheduler
 import java.time.Instant
 import java.time.LocalDate
@@ -48,6 +53,12 @@ class StudyBackupManager(context: Context) {
         val activityDays = database.studySessionDao().getAllActivityDays()
         val quizHistory = database.quizHistoryDao().getAllSnapshot()
         val quizMistakes = database.quizMistakeDao().getAllSnapshot()
+        val lessons = database.studyLessonDao().observeAll().first()
+        val examGoals = database.examGoalDao().observeAll().first()
+        val examTopics = database.examTopicDao().observeAll().first()
+        val experience = listOf("TOTAL", "MATH", "ENGLISH").mapNotNull { subject ->
+            database.quizExperienceDao().getPoints(subject)?.let { QuizExperienceEntity(subject, it) }
+        }
 
         val root = JSONObject()
             .put("format", FORMAT)
@@ -87,6 +98,21 @@ class StudyBackupManager(context: Context) {
                 activityDays.forEach { row -> put(row.localDate) }
             })
             .put("appData", exportAppData())
+            .put("learningData", JSONObject()
+                .put("lessons", JSONArray().apply {
+                    lessons.forEach { row -> put(JSONObject().put("id", row.id).put("title", row.title).put("topicsJson", row.topicsJson)) }
+                })
+                .put("examGoals", JSONArray().apply {
+                    examGoals.forEach { row -> put(JSONObject().put("id", row.id).put("title", row.title)
+                        .put("examDay", row.examDay).put("createdDay", row.createdDay)
+                        .put("progress", row.progress.toDouble()).put("isMain", row.isMain)) }
+                })
+                .put("examTopics", JSONArray().apply {
+                    examTopics.forEach { row -> put(JSONObject().put("title", row.title).put("completed", row.completed)) }
+                })
+                .put("experience", JSONArray().apply {
+                    experience.forEach { row -> put(JSONObject().put("subject", row.subject).put("points", row.points)) }
+                }))
             .put("quizHistory", JSONArray().apply {
                 quizHistory.forEach { row ->
                     put(JSONObject().put("id", row.id).put("subject", row.subject).put("mode", row.mode)
@@ -192,6 +218,41 @@ class StudyBackupManager(context: Context) {
                 isResolved = item.optBoolean("isResolved", false)
             )
         }
+        val learningData = root.optJSONObject("learningData")
+        val learningLessons = learningData?.optJSONArray("lessons")?.let { array ->
+            require(array.length() <= MAX_ROWS)
+            (0 until array.length()).map { index ->
+                val item = array.getJSONObject(index)
+                StudyLessonEntity(item.getLong("id"), item.getString("title").take(500),
+                    item.getString("topicsJson").take(100_000))
+            }
+        } ?: emptyList()
+        val learningGoals = learningData?.optJSONArray("examGoals")?.let { array ->
+            require(array.length() <= MAX_ROWS)
+            (0 until array.length()).map { index ->
+                val item = array.getJSONObject(index)
+                ExamGoalEntity(item.getLong("id"), item.getString("title").take(500),
+                    item.getLong("examDay"), item.getLong("createdDay"),
+                    item.getDouble("progress").toFloat().coerceIn(0f, 1f), item.optBoolean("isMain", false))
+            }
+        } ?: emptyList()
+        val learningTopics = learningData?.optJSONArray("examTopics")?.let { array ->
+            require(array.length() <= MAX_ROWS)
+            (0 until array.length()).map { index ->
+                val item = array.getJSONObject(index)
+                ExamTopicEntity(title = item.getString("title").take(500), completed = item.optBoolean("completed", false))
+            }
+        } ?: emptyList()
+        val learningExperience = learningData?.optJSONArray("experience")?.let { array ->
+            require(array.length() <= 3)
+            (0 until array.length()).map { index ->
+                val item = array.getJSONObject(index)
+                val subject = item.getString("subject")
+                require(subject in setOf("TOTAL", "MATH", "ENGLISH"))
+                QuizExperienceEntity(subject, item.getInt("points").coerceAtLeast(0))
+            }
+        } ?: emptyList()
+
         val activityArray = root.optJSONArray("studyActivityDays")
         val activityDays = if (activityArray != null) {
             require(activityArray.length() <= MAX_ROWS) { "В резервной копии слишком много дат активности." }
@@ -229,6 +290,18 @@ class StudyBackupManager(context: Context) {
             database.quizMistakeDao().insertAll(mistakes)
             database.studySessionDao().clearActivityDays()
             database.studySessionDao().insertActivityDays(activityDays)
+            if (learningData != null) {
+                database.studyLessonDao().clearAll()
+                database.studyLessonDao().insertAll(learningLessons)
+                database.examGoalDao().clearAll()
+                database.examGoalDao().insertAll(learningGoals)
+                database.examTopicDao().clearAll()
+                database.examTopicDao().insertAll(learningTopics)
+                learningExperience.forEach { database.quizExperienceDao().save(it) }
+                database.migrationStateDao().markComplete(
+                    MigrationStateEntity("learning_data_room_v1", System.currentTimeMillis())
+                )
+            }
         }
         importAppData(root.optJSONObject("appData"))
         // Recreate all outstanding planner alarms from the newly imported tasks.
