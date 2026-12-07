@@ -9,6 +9,11 @@ import com.studywithlove.app.v2.data.database.QuizRecordEntity
 import com.studywithlove.app.v2.data.database.StudyDatabase
 import com.studywithlove.app.v2.data.database.StudySessionEntity
 import com.studywithlove.app.v2.data.database.StudyStatsEntity
+import com.studywithlove.app.v2.data.database.StudyActivityDayEntity
+import com.studywithlove.app.v2.data.planner.PlannerReminderScheduler
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
@@ -28,6 +33,7 @@ class StudyBackupManager(context: Context) {
         val records = database.quizRecordDao().getAllSnapshot()
         val tasks = database.plannerTaskDao().observeTasksSnapshot()
         val sessions = database.studySessionDao().getAllSnapshot()
+        val activityDays = database.studySessionDao().getAllActivityDays()
 
         val root = JSONObject()
             .put("format", FORMAT)
@@ -64,6 +70,9 @@ class StudyBackupManager(context: Context) {
                         .put("id", row.id)
                         .put("completedAtEpochMillis", row.completedAtEpochMillis))
                 }
+            })
+            .put("studyActivityDays", JSONArray().apply {
+                activityDays.forEach { row -> put(row.localDate) }
             })
 
         val output = appContext.contentResolver.openOutputStream(uri, "wt")
@@ -128,6 +137,22 @@ class StudyBackupManager(context: Context) {
                 completedAtEpochMillis = item.getLong("completedAtEpochMillis").also { require(it > 0L) }
             )
         }
+        val activityArray = root.optJSONArray("studyActivityDays")
+        val activityDays = if (activityArray != null) {
+            require(activityArray.length() <= MAX_ROWS) { "В резервной копии слишком много дат активности." }
+            (0 until activityArray.length()).map { index ->
+                val value = activityArray.getString(index)
+                val parsed = LocalDate.parse(value)
+                StudyActivityDayEntity(parsed.toString())
+            }.distinctBy { it.localDate }
+        } else {
+            sessions.map { session ->
+                StudyActivityDayEntity(
+                    Instant.ofEpochMilli(session.completedAtEpochMillis)
+                        .atZone(ZoneId.systemDefault()).toLocalDate().toString()
+                )
+            }.distinctBy { it.localDate }
+        }
 
         database.withTransaction {
             database.studyStatsDao().clear()
@@ -138,7 +163,11 @@ class StudyBackupManager(context: Context) {
             database.plannerTaskDao().insertAll(tasks)
             database.studySessionDao().clearAll()
             database.studySessionDao().insertAll(sessions)
+            database.studySessionDao().clearActivityDays()
+            database.studySessionDao().insertActivityDays(activityDays)
         }
+        // Recreate all outstanding planner alarms from the newly imported tasks.
+        PlannerReminderScheduler.restoreAll(appContext)
     }
 
     private companion object {
