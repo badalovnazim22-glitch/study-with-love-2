@@ -41,6 +41,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -630,7 +631,7 @@ private fun QuizResultScreen(
         QuizMode.REVIEW -> "Разобрано ошибок: $totalQuestions"
     }
 
-    Surface(modifier = Modifier.fillMaxSize(), color = Color(0xFFFF1744)) { // TEMP bottom-bar layer diagnostic
+    Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Column(
             modifier = Modifier.fillMaxSize()
                 .verticalScroll(rememberScrollState())
@@ -804,9 +805,13 @@ private fun QuizLandingScreen(
     onChooseSubject: (QuizSubject) -> Unit
 ) {
     Column(
-        modifier = Modifier.fillMaxSize().background(Color(0xFFFF1744)).verticalScroll(rememberScrollState())
+        modifier = Modifier.fillMaxSize()
+            .background(MaterialTheme.colorScheme.background)
+            // Keep the scroll viewport above the overlaid bottom navigation.
+            .padding(bottom = 88.dp)
+            .verticalScroll(rememberScrollState())
             .padding(horizontal = 8.dp)
-            .padding(top = 12.dp, bottom = 120.dp),
+            .padding(top = 12.dp, bottom = 20.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -850,11 +855,11 @@ private fun QuizLandingScreen(
             Modifier.fillMaxWidth()) { onChooseSubject(QuizSubject.ENGLISH) }
 
         Card(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().wrapContentHeight().padding(bottom = 2.dp),
             shape = RoundedCornerShape(22.dp),
             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
         ) {
-            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(Modifier.fillMaxWidth().wrapContentHeight().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text("🏆", style = MaterialTheme.typography.titleLarge)
                     Spacer(Modifier.width(8.dp))
