@@ -25,9 +25,7 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.consumeWindowInsets
-import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.size
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -103,7 +101,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.studywithlove.app.v2.domain.study.StudyModule
-import com.studywithlove.app.v2.presentation.navigation.CompactBottomBar
 import com.studywithlove.app.v2.presentation.navigation.ModuleDestination
 import com.studywithlove.app.v2.presentation.home.HomeScreen
 import com.studywithlove.app.v2.presentation.study.StudySessionScreen
@@ -221,14 +218,6 @@ private fun StudyWithLoveApp(settingsViewModel: SettingsViewModel) {
         selectedModuleName != null -> selectedModuleName!!
         else -> "home"
     }
-    val bottomBarVisible = selectedModuleName != "QUIZ" || (!quizResultFullScreen && !quizModePickerFullScreen)
-    // Keep all destination content clear of the floating bar while the bar overlays Scaffold.
-    val bottomContentClearance = if (bottomBarVisible) {
-        100.dp + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
-    } else {
-        0.dp
-    }
-
     BackHandler(enabled = settingsOpen || selectedModuleName != null) {
         if (settingsOpen) settingsOpen = false else selectedModuleName = null
     }
@@ -246,8 +235,7 @@ private fun StudyWithLoveApp(settingsViewModel: SettingsViewModel) {
             targetState = destinationKey,
             modifier = Modifier.fillMaxSize().statusBarsPadding().imePadding()
                 .padding(innerPadding)
-                .consumeWindowInsets(innerPadding)
-                .padding(bottom = bottomContentClearance),
+                .consumeWindowInsets(innerPadding),
             transitionSpec = {
                 (fadeIn(animationSpec = tween(190)) +
                     slideInVertically(
@@ -427,26 +415,11 @@ private fun StudyWithLoveApp(settingsViewModel: SettingsViewModel) {
 
         }
 
-        if (bottomBarVisible) {
-            CompactBottomBar(
-                modifier = Modifier.align(Alignment.BottomCenter),
-                selectedDestination = if (settingsOpen) null else selectedModuleName ?: "home",
-                onDestinationSelected = { destination ->
-                    settingsOpen = false
-                    if (destination == "QUIZ") {
-                        quizEntryVersion += 1
-                        quizResultFullScreen = false
-                    }
-                    selectedModuleName = if (destination == "home") null else destination
-                }
-            )
-        }
-
         SnackbarHost(
             hostState = snackbarHostState,
             modifier = Modifier.align(Alignment.BottomCenter)
                 .navigationBarsPadding()
-                .padding(horizontal = 16.dp, vertical = if (bottomBarVisible) 82.dp else 18.dp)
+                .padding(horizontal = 16.dp, vertical = 18.dp)
         ) { data ->
             Snackbar(
                 modifier = Modifier.fillMaxWidth(),
