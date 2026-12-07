@@ -48,7 +48,7 @@ fun SettingsCategoryEntry(icon: @Composable () -> Unit, title: String, subtitle:
                 Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
                 Text(subtitle, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            Icon(Icons.Rounded.ArrowForwardIos, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.height(16.dp))
+            Icon(Icons.Rounded.ArrowForwardIos, contentDescription = "Открыть раздел настроек", tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.height(16.dp))
         }
     }
 }
