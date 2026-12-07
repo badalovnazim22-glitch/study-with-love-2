@@ -154,6 +154,10 @@ class StudyBackupManager(context: Context) {
             }.distinctBy { it.localDate }
         }
 
+        // Cancel alarms for old tasks before replacing the task table from backup.
+        database.plannerTaskDao().observeTasksSnapshot().forEach { task ->
+            PlannerReminderScheduler.cancel(appContext, task.id)
+        }
         database.withTransaction {
             database.studyStatsDao().clear()
             database.studyStatsDao().saveStats(stats)
