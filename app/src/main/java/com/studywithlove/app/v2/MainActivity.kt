@@ -237,7 +237,7 @@ private fun StudyWithLoveApp(settingsViewModel: SettingsViewModel) {
             // the floating navigation pill instead of exposing the root's dark rectangle.
             // The bar is drawn later in this Box and therefore stays above every screen.
             modifier = Modifier.fillMaxSize().statusBarsPadding().imePadding()
-                .padding(bottom = 0.dp),
+                .padding(bottom = if (bottomBarVisible) 92.dp else 0.dp),
             transitionSpec = {
                 (fadeIn(animationSpec = tween(190)) +
                     slideInVertically(
