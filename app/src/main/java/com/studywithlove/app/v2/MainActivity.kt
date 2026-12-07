@@ -102,6 +102,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.studywithlove.app.v2.domain.study.StudyModule
+import com.studywithlove.app.v2.presentation.navigation.CompactBottomBar
 import com.studywithlove.app.v2.presentation.home.HomeScreen
 import com.studywithlove.app.v2.presentation.study.StudySessionScreen
 import com.studywithlove.app.v2.presentation.study.LessonsScreen
@@ -490,100 +491,6 @@ private fun StudyWithLoveApp(settingsViewModel: SettingsViewModel) {
         }
     }
 }
-@Composable
-private fun CompactBottomBar(
-    modifier: Modifier = Modifier,
-    selectedDestination: String?,
-    onDestinationSelected: (String) -> Unit
-) {
-    // Overlay the page content like a floating translucent pill.
-    Box(
-        modifier = modifier.navigationBarsPadding().imePadding(),
-        contentAlignment = Alignment.BottomCenter
-    ) {
-        Surface(
-            modifier = Modifier
-                .widthIn(max = 390.dp)
-                .fillMaxWidth()
-                .padding(horizontal = 12.dp)
-                .padding(top = 8.dp, bottom = 18.dp)
-                .height(64.dp),
-            shape = RoundedCornerShape(36.dp),
-            color = MaterialTheme.colorScheme.surface.copy(alpha = 0.88f),
-            tonalElevation = 0.dp,
-            shadowElevation = 14.dp,
-            border = androidx.compose.foundation.BorderStroke(
-                1.dp,
-                MaterialTheme.colorScheme.outline.copy(alpha = 0.16f)
-            )
-        ) {
-            Row(
-                modifier = Modifier.fillMaxSize().padding(horizontal = 5.dp, vertical = 5.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                CompactNavigationItem("home", Icons.Rounded.Home, "Главная", selectedDestination, onDestinationSelected)
-                CompactNavigationItem("STUDY", Icons.Rounded.MenuBook, "Уроки", selectedDestination, onDestinationSelected)
-                CompactNavigationItem("QUIZ", Icons.Rounded.Quiz, "Викторина", selectedDestination, onDestinationSelected)
-                CompactNavigationItem("EXAM", Icons.Rounded.School, "Мой экзамен", selectedDestination, onDestinationSelected)
-                CompactNavigationItem("TIMER", Icons.Rounded.Timer, "Таймер", selectedDestination, onDestinationSelected)
-            }
-        }
-    }
-}
-@Composable
-private fun RowScope.CompactNavigationItem(
-    destination: String,
-    icon: ImageVector,
-    description: String,
-    selectedDestination: String?,
-    onDestinationSelected: (String) -> Unit
-) {
-    val selected = selectedDestination == destination
-    val tint by animateColorAsState(
-        targetValue = if (selected) MaterialTheme.colorScheme.primary
-        else MaterialTheme.colorScheme.onSurfaceVariant,
-        animationSpec = tween(180),
-        label = "navigation-icon-tint"
-    )
-    val interaction = remember(destination) { androidx.compose.foundation.interaction.MutableInteractionSource() }
-    val pressed by interaction.collectIsPressedAsState()
-    val indicatorScale by animateFloatAsState(
-        targetValue = if (pressed) 0.88f else if (selected) 1.04f else 0.94f,
-        animationSpec = tween(150),
-        label = "navigation-indicator-scale"
-    )
-    Column(
-        modifier = Modifier.weight(1f).fillMaxHeight()
-            .clickable(
-                interactionSource = interaction,
-                indication = null,
-                role = Role.Tab
-            ) { onDestinationSelected(destination) }
-            .padding(horizontal = 1.dp, vertical = 1.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
-    ) {
-        Box(
-            modifier = Modifier
-                .scale(indicatorScale)
-                .background(
-                    color = if (selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.13f)
-                    else androidx.compose.ui.graphics.Color.Transparent,
-                    shape = RoundedCornerShape(18.dp)
-                )
-                .padding(horizontal = 10.dp, vertical = 5.dp),
-            contentAlignment = Alignment.Center
-        ) {
-            Icon(
-                imageVector = icon,
-                contentDescription = description,
-                tint = tint,
-                modifier = Modifier.size(30.dp)
-            )
-        }
-    }
-}
-
 @Composable
 private fun ModuleDestination(
     module: StudyModule,
