@@ -46,6 +46,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -61,8 +62,8 @@ fun SettingsScreen(
     onStudyRemindersChange: (Boolean) -> Unit,
     reminderTime: String,
     onReminderTimeClick: () -> Unit,
-    weekdaysOnly: Boolean,
-    onWeekdaysOnlyChange: (Boolean) -> Unit,
+    selectedReminderDays: Set<Int>,
+    onReminderDaysChange: (Set<Int>) -> Unit,
     hapticsEnabled: Boolean,
     onHapticsChange: (Boolean) -> Unit,
     soundEffectsEnabled: Boolean,
@@ -143,36 +144,68 @@ fun SettingsScreen(
                 }
                 "palette" -> PaletteSettingsScreen(darkTheme, accentTheme, onAccentThemeChange)
                 "study" -> SettingsGroup {
-                    Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                    Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         Text("Длительность занятия", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                        Text("Время для нового учебного таймера", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                        Text("Выбери время для нового занятия", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             listOf(15, 25, 45).forEach { minutes ->
-                                FilterChip(selected = defaultSessionMinutes == minutes, onClick = { onDefaultSessionMinutesChange(minutes) }, label = { Text("$minutes мин") })
+                                val selected = defaultSessionMinutes == minutes
+                                Card(
+                                    modifier = Modifier.weight(1f),
+                                    onClick = { onDefaultSessionMinutesChange(minutes) },
+                                    shape = RoundedCornerShape(15.dp),
+                                    border = if (selected) androidx.compose.foundation.BorderStroke(1.5.dp, MaterialTheme.colorScheme.primary) else null,
+                                    colors = CardDefaults.cardColors(containerColor = if (selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.14f) else MaterialTheme.colorScheme.surfaceVariant),
+                                    elevation = CardDefaults.cardElevation(defaultElevation = if (selected) 2.dp else 0.dp)
+                                ) {
+                                    Column(Modifier.fillMaxWidth().padding(vertical = 13.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                                        Text("$minutes", fontSize = 21.sp, fontWeight = FontWeight.Bold, color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface)
+                                        Text("минут", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                        if (selected) Text("Выбрано", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
+                                    }
+                                }
                             }
                         }
                     }
                     SettingsDivider()
-                    SettingSwitch("Звуковые эффекты", "Звуки нажатий и действий", soundEffectsEnabled, onSoundEffectsChange)
+                    SettingSwitch("Звуковые эффекты", "Звуки нажатий и действий в приложении и викторине", soundEffectsEnabled, onSoundEffectsChange)
                     SettingsDivider()
                     SettingSwitch("Виброотклик", "Лёгкая тактильная обратная связь", hapticsEnabled, onHapticsChange)
                 }
                 "reminders" -> SettingsGroup {
-                    SettingSwitch("Напоминания", "Уведомлять о времени занятий", studyReminders, onStudyRemindersChange)
-                    SettingsDivider()
-                    Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Column(Modifier.weight(1f)) {
-                            Text("Время напоминания", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
-                            Text("Ежедневное уведомление", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        SettingSwitch("Напоминания", "Уведомлять о времени занятий", studyReminders, onStudyRemindersChange)
+                        Column(
+                            modifier = Modifier.fillMaxWidth().graphicsLayer(alpha = if (studyReminders) 1f else 0.38f),
+                            verticalArrangement = Arrangement.spacedBy(11.dp)
+                        ) {
+                            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                                Column(Modifier.weight(1f)) {
+                                    Text("Время напоминания", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                                    Text("Когда присылать уведомление", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                }
+                                OutlinedButton(onClick = onReminderTimeClick, enabled = studyReminders) { Text(reminderTime) }
+                            }
+                            SettingsDivider()
+                            Text("Дни уведомлений", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                            Text("Выбери дни, когда напоминать об учёбе", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            val days = listOf(2 to "Пн", 3 to "Вт", 4 to "Ср", 5 to "Чт", 6 to "Пт", 7 to "Сб", 1 to "Вс")
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                days.forEach { (day, label) ->
+                                    FilterChip(
+                                        modifier = Modifier.weight(1f),
+                                        selected = day in selectedReminderDays,
+                                        enabled = studyReminders,
+                                        onClick = {
+                                            val updated = if (day in selectedReminderDays) selectedReminderDays - day else selectedReminderDays + day
+                                            if (updated.isNotEmpty()) onReminderDaysChange(updated)
+                                        },
+                                        label = { Text(label, fontSize = 11.sp) }
+                                    )
+                                }
+                            }
                         }
-                        OutlinedButton(onClick = onReminderTimeClick) { Text(reminderTime) }
                     }
-                    SettingsDivider()
-                    SettingSwitch("Только по будням", "Не отправлять учебные напоминания в субботу и воскресенье", weekdaysOnly, onWeekdaysOnlyChange)
-                    SettingsDivider()
-                    SettingInfo("Расписание", if (weekdaysOnly) "Уведомления приходят с понедельника по пятницу." else "Уведомления приходят ежедневно, включая выходные.")
-                    SettingsDivider()
-                    SettingInfo("Разрешения", "Для уведомлений Android может запросить отдельное разрешение.")
                 }
                 "about" -> UpdateSettingsCard(info = updateDownloadInfo, onCheckUpdates = onCheckUpdates, onInstall = onInstallUpdate)
                 "data" -> BackupSettingsCard(onExport = onExportBackup, onImport = onImportBackup)
