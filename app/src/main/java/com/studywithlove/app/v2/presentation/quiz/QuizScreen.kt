@@ -29,6 +29,7 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -1291,70 +1292,86 @@ private fun QuizModeCard(
             shadowElevation = if (disabled) 1.dp else 7.dp,
             onClick = { if (!disabled) onChooseMode(option) }
         ) {
-            Column(
+            Box(
                 modifier = Modifier.fillMaxSize()
                     .background(Brush.linearGradient(if (disabled) listOf(Color(0xFF777777), Color(0xFF999999)) else palette))
-                    .padding(horizontal = if (compact) 8.dp else 15.dp, vertical = 12.dp),
-                verticalArrangement = Arrangement.SpaceBetween
             ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.Top
+                if (option != QuizMode.DAILY) {
+                    Text(
+                        option.icon,
+                        modifier = Modifier.align(Alignment.CenterEnd)
+                            .padding(end = 5.dp),
+                        fontSize = if (compact) 76.sp else 94.sp,
+                        color = Color.White.copy(alpha = 0.17f)
+                    )
+                } else {
+                    Text(
+                        "7",
+                        modifier = Modifier.align(Alignment.CenterEnd).padding(end = 13.dp),
+                        fontSize = 104.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        color = Color.White.copy(alpha = 0.13f)
+                    )
+                }
+                Column(
+                    modifier = Modifier.fillMaxSize()
+                        .padding(horizontal = if (compact) 8.dp else 15.dp, vertical = 12.dp),
+                    verticalArrangement = Arrangement.SpaceBetween
                 ) {
-                    Surface(
-                        shape = RoundedCornerShape(if (compact) 11.dp else 15.dp),
-                        color = if (option == QuizMode.SPEED) Color(0xFF9B4D1F).copy(alpha = 0.88f)
-                        else Color.White.copy(alpha = 0.22f)
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.Top
                     ) {
                         if (option == QuizMode.DAILY) {
-                            Column(
-                                modifier = Modifier.padding(horizontal = 7.dp, vertical = 5.dp),
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                                verticalArrangement = Arrangement.spacedBy((-3).dp)
+                            Surface(
+                                shape = RoundedCornerShape(if (compact) 11.dp else 15.dp),
+                                color = Color.White.copy(alpha = 0.22f)
                             ) {
-                                Text("FEB", style = MaterialTheme.typography.labelSmall,
-                                    color = Color.White, fontWeight = FontWeight.Bold)
-                                Text("7", style = MaterialTheme.typography.titleLarge,
-                                    color = Color.White, fontWeight = FontWeight.ExtraBold)
+                                Column(
+                                    modifier = Modifier.padding(horizontal = 7.dp, vertical = 5.dp),
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                    verticalArrangement = Arrangement.spacedBy((-3).dp)
+                                ) {
+                                    Text("FEB", style = MaterialTheme.typography.labelSmall,
+                                        color = Color.White, fontWeight = FontWeight.Bold)
+                                    Text("7", style = MaterialTheme.typography.titleLarge,
+                                        color = Color.White, fontWeight = FontWeight.ExtraBold)
+                                }
                             }
                         } else {
-                            Text(
-                                option.icon,
-                                modifier = Modifier.padding(if (compact) 7.dp else 10.dp),
-                                style = if (compact) MaterialTheme.typography.titleLarge else MaterialTheme.typography.headlineMedium
-                            )
+                            Spacer(Modifier.size(if (compact) 44.dp else 54.dp))
                         }
+                        Spacer(Modifier.weight(1f))
+                        Text(
+                            "0${index + 1}",
+                            color = Color.White.copy(alpha = 0.42f),
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.Medium,
+                            fontSize = 10.sp
+                        )
                     }
-                    Spacer(Modifier.weight(1f))
+                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(
+                            option.title,
+                            color = Color.White,
+                            style = if (compact) MaterialTheme.typography.titleSmall else MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 2
+                        )
+                        Text(
+                            option.subtitle,
+                            color = Color.White.copy(alpha = 0.88f),
+                            style = MaterialTheme.typography.labelSmall,
+                            maxLines = 2
+                        )
+                    }
                     Text(
-                        "0${index + 1}",
-                        color = Color.White.copy(alpha = 0.42f),
-                        style = MaterialTheme.typography.labelSmall,
-                        fontWeight = FontWeight.Medium,
-                        fontSize = 10.sp
-                    )
-                }
-                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text(
-                        option.title,
+                        if (disabled) "Выполнено сегодня ✓" else "Играть →",
                         color = Color.White,
-                        style = if (compact) MaterialTheme.typography.titleSmall else MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold,
-                        maxLines = 2
-                    )
-                    Text(
-                        option.subtitle,
-                        color = Color.White.copy(alpha = 0.88f),
-                        style = MaterialTheme.typography.labelSmall,
-                        maxLines = 2
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.Bold
                     )
                 }
-                Text(
-                    if (disabled) "Выполнено сегодня ✓" else "Играть →",
-                    color = Color.White,
-                    style = MaterialTheme.typography.labelMedium,
-                    fontWeight = FontWeight.Bold
-                )
             }
         }
     }
