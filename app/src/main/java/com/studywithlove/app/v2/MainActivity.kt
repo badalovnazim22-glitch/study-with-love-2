@@ -23,9 +23,6 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
-import androidx.compose.foundation.layout.calculateStartPadding
-import androidx.compose.foundation.layout.calculateEndPadding
-import androidx.compose.foundation.layout.calculateTopPadding
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.size
 import androidx.compose.ui.draw.scale
@@ -258,13 +255,9 @@ private fun StudyWithLoveApp(settingsViewModel: SettingsViewModel) {
         AnimatedContent(
             targetState = destinationKey,
             modifier = Modifier.fillMaxSize().statusBarsPadding().imePadding()
-                // Draw the page beneath the floating navigation bar.
-                // Scrollable destinations add their own bottom spacer below.
-                .padding(
-                    start = innerPadding.calculateStartPadding(androidx.compose.ui.unit.LayoutDirection.Ltr),
-                    top = innerPadding.calculateTopPadding(),
-                    end = innerPadding.calculateEndPadding(androidx.compose.ui.unit.LayoutDirection.Ltr)
-                ),
+                // Reserve the floating navigation area on every destination.
+                // The parent keeps the app theme background visible behind the transparent system bar.
+                .padding(bottom = if (bottomBarVisible) 104.dp else 0.dp),
             transitionSpec = {
                 (fadeIn(animationSpec = tween(190)) +
                     slideInVertically(
