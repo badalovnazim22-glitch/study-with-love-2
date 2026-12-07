@@ -125,7 +125,10 @@ class MainActivity : ComponentActivity() {
                     // Draw the app surface behind Android's system bars.
                     // The root Box paints the background; the floating pill must not.
                     window.statusBarColor = android.graphics.Color.TRANSPARENT
-                    window.navigationBarColor = android.graphics.Color.TRANSPARENT
+                    // Android 12+ may composite a dark gesture-navigation scrim over a
+                    // transparent navigation bar. Use the app surface color instead so
+                    // the area below the floating navigation pill never turns black.
+                    window.navigationBarColor = systemBarColor
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
                         window.navigationBarDividerColor = android.graphics.Color.TRANSPARENT
                     }
