@@ -26,7 +26,8 @@
 
 - Kotlin и Jetpack Compose + Material 3;
 - Android SDK 36, JDK 17;
-- DataStore Preferences для настроек; Room для статистики, результатов викторин и задач;\n- MVVM: отдельные ViewModel для главного экрана/прогресса, викторины, планировщика и настроек;
+- DataStore Preferences для настроек; Room для статистики, результатов викторин и задач;
+- MVVM: отдельные ViewModel для главного экрана/прогресса, викторины, планировщика и настроек;
 - GitHub Actions: unit-тесты, Android Lint, debug APK и подписанный release APK.
 
 ## Идентификатор и установка
