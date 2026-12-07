@@ -807,8 +807,6 @@ private fun QuizLandingScreen(
     Column(
         modifier = Modifier.fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
-            // Keep the scroll viewport above the overlaid bottom navigation.
-            .padding(bottom = 88.dp)
             .verticalScroll(rememberScrollState())
             .padding(horizontal = 8.dp)
             .padding(top = 12.dp, bottom = 20.dp),
