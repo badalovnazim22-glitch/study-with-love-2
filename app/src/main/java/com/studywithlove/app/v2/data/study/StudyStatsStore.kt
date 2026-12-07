@@ -57,42 +57,28 @@ class StudyStatsStore(context: Context) {
         }
     }
 
-    val weeklyActivity: Flow<List<WeeklyStudyDay>> = flow {
-        migrator.migrateIfNeeded()
+    val weeklyActivity: Flow<List<WeeklyStudyDay>> = activityDates.map { dates ->
         val today = LocalDate.now()
         val firstDay = today.minusDays(6)
-        val startMillis = firstDay.atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli()
-        emitAll(database.studySessionDao().observeSince(startMillis).map { timestamps ->
-            val counts = timestamps.mapNotNull { timestamp ->
-                runCatching {
-                    Instant.ofEpochMilli(timestamp).atZone(ZoneId.systemDefault()).toLocalDate()
-                }.getOrNull()
-            }.groupingBy { it }.eachCount()
-            (0L..6L).map { offset ->
-                val date = firstDay.plusDays(offset)
-                WeeklyStudyDay(
-                    date.dayOfWeek.getDisplayName(TextStyle.SHORT, Locale("ru"))
-                        .replaceFirstChar { it.uppercase(Locale("ru")) },
-                    counts[date] ?: 0
-                )
-            }
-        })
+        val active = dates.toSet()
+        (0L..6L).map { offset ->
+            val date = firstDay.plusDays(offset)
+            WeeklyStudyDay(
+                date.dayOfWeek.getDisplayName(TextStyle.SHORT, Locale("ru"))
+                    .replaceFirstChar { it.uppercase(Locale("ru")) },
+                if (date in active) 1 else 0
+            )
+        }
     }
 
-    val heatmapActivity: Flow<List<DailyStudyActivity>> = flow {
-        migrator.migrateIfNeeded()
+    val heatmapActivity: Flow<List<DailyStudyActivity>> = activityDates.map { dates ->
         val today = LocalDate.now()
         val firstDay = today.minusDays(27)
-        val startMillis = firstDay.atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli()
-        emitAll(database.studySessionDao().observeSince(startMillis).map { timestamps ->
-            val counts = timestamps.mapNotNull { timestamp ->
-                runCatching { Instant.ofEpochMilli(timestamp).atZone(ZoneId.systemDefault()).toLocalDate() }.getOrNull()
-            }.groupingBy { it }.eachCount()
-            (0L..27L).map { offset ->
-                val date = firstDay.plusDays(offset)
-                DailyStudyActivity(date.dayOfMonth.toString(), counts[date] ?: 0)
-            }
-        })
+        val active = dates.toSet()
+        (0L..27L).map { offset ->
+            val date = firstDay.plusDays(offset)
+            DailyStudyActivity(date.dayOfMonth.toString(), if (date in active) 1 else 0)
+        }
     }
 
     val longestStreak: Flow<Int> = activityDates.map { dates ->
@@ -127,8 +113,6 @@ class StudyStatsStore(context: Context) {
             database.studyStatsDao().saveStats(
                 previous.copy(
                     completedSessions = previous.completedSessions + 1,
-                    currentStreak = nextStreak,
-                    longestStreak = maxOf(previous.longestStreak, nextStreak),
                     lastStudyDate = today.toString()
                 )
             )
