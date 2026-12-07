@@ -237,29 +237,12 @@ private fun StudyWithLoveApp(settingsViewModel: SettingsViewModel) {
             modifier = Modifier.fillMaxSize(),
             containerColor = MaterialTheme.colorScheme.background,
             contentWindowInsets = WindowInsets(0, 0, 0, 0),
-            bottomBar = {
-                if (bottomBarVisible) {
-                    CompactBottomBar(
-                        selectedDestination = if (settingsOpen) null else selectedModuleName ?: "home",
-                        onDestinationSelected = { destination ->
-                            settingsOpen = false
-                            if (destination == "QUIZ") {
-                                quizEntryVersion += 1
-                                quizResultFullScreen = false
-                            }
-                            selectedModuleName = if (destination == "home") null else destination
-                        }
-                    )
-                }
-            }
+            bottomBar = {}
         ) { innerPadding ->
         AnimatedContent(
             targetState = destinationKey,
             modifier = Modifier.fillMaxSize().statusBarsPadding().imePadding()
-                // Consume Scaffold insets without painting a separate bottom strip.
-                .consumeWindowInsets(innerPadding)
-                // Reserve space inside scrollable destinations for the floating navigation.
-                .padding(bottom = if (bottomBarVisible) 104.dp else 0.dp),
+                .consumeWindowInsets(innerPadding),
             transitionSpec = {
                 (fadeIn(animationSpec = tween(190)) +
                     slideInVertically(
@@ -421,6 +404,21 @@ private fun StudyWithLoveApp(settingsViewModel: SettingsViewModel) {
 
         }
 
+        if (bottomBarVisible) {
+            CompactBottomBar(
+                modifier = Modifier.align(Alignment.BottomCenter),
+                selectedDestination = if (settingsOpen) null else selectedModuleName ?: "home",
+                onDestinationSelected = { destination ->
+                    settingsOpen = false
+                    if (destination == "QUIZ") {
+                        quizEntryVersion += 1
+                        quizResultFullScreen = false
+                    }
+                    selectedModuleName = if (destination == "home") null else destination
+                }
+            )
+        }
+
         SnackbarHost(
             hostState = snackbarHostState,
             modifier = Modifier.align(Alignment.BottomCenter)
@@ -496,7 +494,7 @@ private fun CompactBottomBar(
     selectedDestination: String?,
     onDestinationSelected: (String) -> Unit
 ) {
-    // Scaffold owns the bottom-bar slot; this surface is fully opaque.
+    // Overlay the page content like a floating translucent pill.
     Box(
         modifier = modifier.navigationBarsPadding().imePadding(),
         contentAlignment = Alignment.BottomCenter
@@ -509,7 +507,7 @@ private fun CompactBottomBar(
                 .padding(top = 8.dp, bottom = 18.dp)
                 .height(64.dp),
             shape = RoundedCornerShape(36.dp),
-            color = MaterialTheme.colorScheme.surface.copy(alpha = 1f),
+            color = MaterialTheme.colorScheme.surface.copy(alpha = 0.88f),
             tonalElevation = 0.dp,
             shadowElevation = 14.dp,
             border = androidx.compose.foundation.BorderStroke(
