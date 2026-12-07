@@ -42,12 +42,14 @@ object AppUpdateManager {
             try {
                 // Read the small version manifest from the release asset directly.
                 // This avoids the GitHub REST API's unauthenticated rate limit.
-                val versionConnection = URL(VERSION_URL).openConnection() as HttpURLConnection
+                val versionConnection = URL("$VERSION_URL?cacheBust=${System.currentTimeMillis()}").openConnection() as HttpURLConnection
                 versionConnection.instanceFollowRedirects = true
                 versionConnection.requestMethod = "GET"
                 versionConnection.connectTimeout = 20000
                 versionConnection.readTimeout = 20000
                 versionConnection.setRequestProperty("User-Agent", "StudyWithLove-Android")
+                versionConnection.setRequestProperty("Cache-Control", "no-cache, no-store, max-age=0")
+                versionConnection.setRequestProperty("Pragma", "no-cache")
                 val versionResponse = versionConnection.responseCode
                 if (versionResponse !in 200..299) {
                     versionConnection.disconnect()
@@ -72,7 +74,7 @@ object AppUpdateManager {
                     withContext(Dispatchers.Main) { onResult("У вас установлена последняя версия.") }
                     return@launch
                 }
-                val downloadUrl = APK_URL
+                val downloadUrl = "$APK_URL?versionCode=$versionCode&cacheBust=${System.currentTimeMillis()}"
 
                 val appContext = context.applicationContext
                 val prefs = appContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
@@ -131,6 +133,8 @@ object AppUpdateManager {
         connection.readTimeout = 30000
         connection.setRequestProperty("User-Agent", "StudyWithLove-Android")
         connection.setRequestProperty("Accept", "application/vnd.android.package-archive")
+        connection.setRequestProperty("Cache-Control", "no-cache, no-store, max-age=0")
+        connection.setRequestProperty("Pragma", "no-cache")
         val digest = MessageDigest.getInstance("SHA-256")
         try {
             val code = connection.responseCode
