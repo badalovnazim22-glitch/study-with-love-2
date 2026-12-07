@@ -49,7 +49,7 @@ import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
-private val Context.lessonsDataStore by preferencesDataStore(name = "study_lessons")
+internal val Context.lessonsDataStore by preferencesDataStore(name = "study_lessons")
 private val lessonsKey = stringPreferencesKey("lessons_v1")
 
 private data class LessonItem(val id: Long, val title: String, val topics: List<String>)
