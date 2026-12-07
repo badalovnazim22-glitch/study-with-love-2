@@ -376,7 +376,7 @@ abstract class StudyDatabase : RoomDatabase() {
         }
 
 
-        private val MIGRATION_8_9 = object : Migration(8, 9) {
+        internal val MIGRATION_8_9 = object : Migration(8, 9) {
             override fun migrate(database: SupportSQLiteDatabase) {
                 database.execSQL("CREATE TABLE IF NOT EXISTS study_lessons (id INTEGER NOT NULL PRIMARY KEY, title TEXT NOT NULL, topicsJson TEXT NOT NULL)")
                 database.execSQL("CREATE TABLE IF NOT EXISTS exam_goals (id INTEGER NOT NULL PRIMARY KEY, title TEXT NOT NULL, examDay INTEGER NOT NULL, createdDay INTEGER NOT NULL, progress REAL NOT NULL, isMain INTEGER NOT NULL)")
