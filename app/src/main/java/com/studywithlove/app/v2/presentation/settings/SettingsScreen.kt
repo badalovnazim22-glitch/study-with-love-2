@@ -113,11 +113,11 @@ fun SettingsScreen(
             categories.forEach { (key, title, subtitle) ->
                 val icon: @Composable () -> Unit = {
                     when (key) {
-                        "appearance" -> Icon(Icons.Rounded.Palette, contentDescription = null)
-                        "study" -> Icon(Icons.Rounded.School, contentDescription = null)
-                        "reminders" -> Icon(Icons.Rounded.NotificationsActive, contentDescription = null)
-                        "data" -> Icon(Icons.Rounded.Storage, contentDescription = null)
-                        else -> Icon(Icons.Rounded.Info, contentDescription = null)
+                        "appearance" -> Icon(Icons.Rounded.Palette, contentDescription = "Внешний вид")
+                        "study" -> Icon(Icons.Rounded.School, contentDescription = "Учёба")
+                        "reminders" -> Icon(Icons.Rounded.NotificationsActive, contentDescription = "Напоминания")
+                        "data" -> Icon(Icons.Rounded.Storage, contentDescription = "Резервная копия и данные")
+                        else -> Icon(Icons.Rounded.Info, contentDescription = "О приложении")
                     }
                 }
                 SettingsCategoryEntry(icon, title, subtitle) { selectedCategory = key }
@@ -141,7 +141,7 @@ fun SettingsScreen(
                                 Text("Цветовая палитра", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
                                 Text("Предпросмотр главного экрана и выбор темы", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
-                            Icon(Icons.Rounded.ArrowForwardIos, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(16.dp))
+                            Icon(Icons.Rounded.ArrowForwardIos, contentDescription = "Открыть цветовую палитру", tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(16.dp))
                         }
                     }
                     SettingsDivider()
