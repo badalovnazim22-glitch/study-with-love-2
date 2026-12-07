@@ -17,6 +17,9 @@ import androidx.room.withTransaction
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
+import com.studywithlove.app.v2.data.quiz.quizProgressDataStore
+import com.studywithlove.app.v2.presentation.study.lessonsDataStore
+import org.json.JSONArray
 import android.util.Base64
 import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.flow.first
@@ -73,6 +76,25 @@ data class QuizMistakeEntity(
     val lastWrongAtEpochMillis: Long,
     val isResolved: Boolean = false
 )
+
+
+@Entity(tableName = "study_lessons")
+data class StudyLessonEntity(@PrimaryKey val id: Long, val title: String, val topicsJson: String)
+
+@Entity(tableName = "exam_goals")
+data class ExamGoalEntity(
+    @PrimaryKey val id: Long, val title: String, val examDay: Long,
+    val createdDay: Long, val progress: Float, val isMain: Boolean
+)
+
+@Entity(tableName = "exam_topics")
+data class ExamTopicEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val title: String, val completed: Boolean
+)
+
+@Entity(tableName = "quiz_experience")
+data class QuizExperienceEntity(@PrimaryKey val subject: String, val points: Int)
 
 @Entity(tableName = "migration_state")
 data class MigrationStateEntity(
@@ -221,6 +243,47 @@ interface QuizMistakeDao {
     suspend fun keepMostRelevant(keepCount: Int)
 }
 
+
+@Dao
+interface StudyLessonDao {
+    @Query("SELECT * FROM study_lessons ORDER BY id ASC")
+    fun observeAll(): kotlinx.coroutines.flow.Flow<List<StudyLessonEntity>>
+    @Query("DELETE FROM study_lessons")
+    suspend fun clearAll()
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertAll(items: List<StudyLessonEntity>)
+}
+
+@Dao
+interface ExamGoalDao {
+    @Query("SELECT * FROM exam_goals ORDER BY id ASC")
+    fun observeAll(): kotlinx.coroutines.flow.Flow<List<ExamGoalEntity>>
+    @Query("DELETE FROM exam_goals")
+    suspend fun clearAll()
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertAll(items: List<ExamGoalEntity>)
+}
+
+@Dao
+interface ExamTopicDao {
+    @Query("SELECT * FROM exam_topics ORDER BY id ASC")
+    fun observeAll(): kotlinx.coroutines.flow.Flow<List<ExamTopicEntity>>
+    @Query("DELETE FROM exam_topics")
+    suspend fun clearAll()
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertAll(items: List<ExamTopicEntity>)
+}
+
+@Dao
+interface QuizExperienceDao {
+    @Query("SELECT points FROM quiz_experience WHERE subject = :subject LIMIT 1")
+    fun observePoints(subject: String): kotlinx.coroutines.flow.Flow<Int?>
+    @Query("SELECT points FROM quiz_experience WHERE subject = :subject LIMIT 1")
+    suspend fun getPoints(subject: String): Int?
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun save(item: QuizExperienceEntity)
+}
+
 @Dao
 interface MigrationStateDao {
     @Query("SELECT EXISTS(SELECT 1 FROM migration_state WHERE `key` = :key)")
@@ -231,9 +294,9 @@ interface MigrationStateDao {
 }
 
 @Database(
-    entities = [StudyStatsEntity::class, QuizRecordEntity::class, PlannerTaskEntity::class, StudySessionEntity::class, MigrationStateEntity::class, QuizHistoryEntity::class, QuizMistakeEntity::class, StudyActivityDayEntity::class],
-    version = 8,
-    exportSchema = false
+    entities = [StudyStatsEntity::class, QuizRecordEntity::class, PlannerTaskEntity::class, StudySessionEntity::class, MigrationStateEntity::class, QuizHistoryEntity::class, QuizMistakeEntity::class, StudyActivityDayEntity::class, StudyLessonEntity::class, ExamGoalEntity::class, ExamTopicEntity::class, QuizExperienceEntity::class],
+    version = 9,
+    exportSchema = true
 )
 abstract class StudyDatabase : RoomDatabase() {
     abstract fun studyStatsDao(): StudyStatsDao
@@ -243,6 +306,10 @@ abstract class StudyDatabase : RoomDatabase() {
     abstract fun migrationStateDao(): MigrationStateDao
     abstract fun quizHistoryDao(): QuizHistoryDao
     abstract fun quizMistakeDao(): QuizMistakeDao
+    abstract fun studyLessonDao(): StudyLessonDao
+    abstract fun examGoalDao(): ExamGoalDao
+    abstract fun examTopicDao(): ExamTopicDao
+    abstract fun quizExperienceDao(): QuizExperienceDao
 
     companion object {
         @Volatile private var INSTANCE: StudyDatabase? = null
@@ -308,12 +375,22 @@ abstract class StudyDatabase : RoomDatabase() {
             }
         }
 
+
+        private val MIGRATION_8_9 = object : Migration(8, 9) {
+            override fun migrate(database: SupportSQLiteDatabase) {
+                database.execSQL("CREATE TABLE IF NOT EXISTS study_lessons (id INTEGER NOT NULL PRIMARY KEY, title TEXT NOT NULL, topicsJson TEXT NOT NULL)")
+                database.execSQL("CREATE TABLE IF NOT EXISTS exam_goals (id INTEGER NOT NULL PRIMARY KEY, title TEXT NOT NULL, examDay INTEGER NOT NULL, createdDay INTEGER NOT NULL, progress REAL NOT NULL, isMain INTEGER NOT NULL)")
+                database.execSQL("CREATE TABLE IF NOT EXISTS exam_topics (id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, title TEXT NOT NULL, completed INTEGER NOT NULL)")
+                database.execSQL("CREATE TABLE IF NOT EXISTS quiz_experience (subject TEXT NOT NULL PRIMARY KEY, points INTEGER NOT NULL)")
+            }
+        }
+
         fun get(context: Context): StudyDatabase = INSTANCE ?: synchronized(this) {
             INSTANCE ?: Room.databaseBuilder(
                 context.applicationContext,
                 StudyDatabase::class.java,
                 "study_with_love_v2.db"
-            ).addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8)
+            ).addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9)
                 .addCallback(object : RoomDatabase.Callback() {
                     override fun onOpen(database: SupportSQLiteDatabase) {
                         super.onOpen(database)
@@ -344,7 +421,10 @@ internal val Context.legacyPlannerTasks by preferencesDataStore(name = "planner_
 class LegacyDataStoreMigrator(private val context: Context, private val database: StudyDatabase) {
     suspend fun migrateIfNeeded() {
         val migrationKey = "legacy_datastore_v1"
-        if (database.migrationStateDao().isComplete(migrationKey)) return
+        if (database.migrationStateDao().isComplete(migrationKey)) {
+            migrateLearningDataIfNeeded()
+            return
+        }
 
         val statsPreferences = context.legacyStudyStats.data.first()
         val quizPreferences = context.legacyQuizRecords.data.first()
@@ -391,6 +471,66 @@ class LegacyDataStoreMigrator(private val context: Context, private val database
             database.migrationStateDao().markComplete(
                 MigrationStateEntity(migrationKey, Instant.now().toEpochMilli())
             )
+        }
+        migrateLearningDataIfNeeded()
+    }
+
+    private suspend fun migrateLearningDataIfNeeded() {
+        val migrationKey = "learning_data_room_v1"
+        if (database.migrationStateDao().isComplete(migrationKey)) return
+        val xp = context.quizProgressDataStore.data.first()
+        val lessons = context.lessonsDataStore.data.first()
+        val examPreferences = context.getSharedPreferences("exam_settings", Context.MODE_PRIVATE)
+        val lessonRows = lessons[stringPreferencesKey("lessons_v1")].orEmpty().lineSequence().mapNotNull { line ->
+            val parts = line.split("|")
+            if (parts.size != 3) return@mapNotNull null
+            val id = parts[0].toLongOrNull() ?: return@mapNotNull null
+            val title = runCatching { String(Base64.decode(parts[1], Base64.NO_WRAP), Charsets.UTF_8) }.getOrNull()
+                ?.takeIf { it.isNotBlank() } ?: return@mapNotNull null
+            val topicArray = JSONArray()
+            parts[2].split(",").filter { it.isNotBlank() }.forEach { encoded ->
+                runCatching { String(Base64.decode(encoded, Base64.NO_WRAP), Charsets.UTF_8) }
+                    .getOrNull()?.let { topicArray.put(it) }
+            }
+            StudyLessonEntity(id, title, topicArray.toString())
+        }.toList()
+        val goals = runCatching {
+            val array = JSONArray(examPreferences.getString("exam_goals_v2", null) ?: "[]")
+            val mainId = examPreferences.getLong("exam_main_goal_v2", -1L)
+                .takeIf { it != -1L } ?: if (array.length() > 0) array.getJSONObject(0).optLong("id") else -1L
+            List(array.length()) { index ->
+                val item = array.getJSONObject(index)
+                ExamGoalEntity(item.getLong("id"), item.getString("title"), item.getLong("examDay"),
+                    item.getLong("createdDay"), item.optDouble("progress", 0.0).toFloat().coerceIn(0f, 1f),
+                    item.getLong("id") == mainId)
+            }
+        }.getOrDefault(emptyList())
+        val topics = runCatching {
+            val array = JSONArray(examPreferences.getString("exam_topics_v2", null) ?: "[]")
+            List(array.length()) { index ->
+                val item = array.getJSONObject(index)
+                ExamTopicEntity(title = item.getString("title"), completed = item.optBoolean("completed", false))
+            }
+        }.getOrDefault(emptyList())
+        database.withTransaction {
+            if (database.migrationStateDao().isComplete(migrationKey)) return@withTransaction
+            val experience = database.quizExperienceDao()
+            experience.save(QuizExperienceEntity("TOTAL", (xp[intPreferencesKey("total_experience")] ?: 0).coerceAtLeast(0)))
+            experience.save(QuizExperienceEntity("MATH", (xp[intPreferencesKey("math_experience")] ?: 0).coerceAtLeast(0)))
+            experience.save(QuizExperienceEntity("ENGLISH", (xp[intPreferencesKey("english_experience")] ?: 0).coerceAtLeast(0)))
+            if (lessonRows.isNotEmpty()) {
+                database.studyLessonDao().clearAll()
+                database.studyLessonDao().insertAll(lessonRows)
+            }
+            if (goals.isNotEmpty()) {
+                database.examGoalDao().clearAll()
+                database.examGoalDao().insertAll(goals)
+            }
+            if (topics.isNotEmpty()) {
+                database.examTopicDao().clearAll()
+                database.examTopicDao().insertAll(topics)
+            }
+            database.migrationStateDao().markComplete(MigrationStateEntity(migrationKey, Instant.now().toEpochMilli()))
         }
     }
 }
