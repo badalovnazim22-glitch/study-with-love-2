@@ -1,5 +1,8 @@
 package com.studywithlove.app.v2
 
+import com.studywithlove.app.v2.presentation.common.NetworkUnavailableDialog
+import com.studywithlove.app.v2.presentation.onboarding.FirstRunIntroDialog
+
 import android.os.Bundle
 import androidx.core.view.WindowCompat
 import androidx.compose.runtime.SideEffect
@@ -80,7 +83,6 @@ import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Article
 import androidx.compose.material.icons.rounded.Timer
 import androidx.compose.material.icons.rounded.School
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -102,6 +104,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.studywithlove.app.v2.domain.study.StudyModule
+import com.studywithlove.app.v2.presentation.navigation.CompactBottomBar
+import com.studywithlove.app.v2.presentation.navigation.ModuleDestination
 import com.studywithlove.app.v2.presentation.home.HomeScreen
 import com.studywithlove.app.v2.presentation.study.StudySessionScreen
 import com.studywithlove.app.v2.presentation.study.LessonsScreen
@@ -237,14 +241,27 @@ private fun StudyWithLoveApp(settingsViewModel: SettingsViewModel) {
             modifier = Modifier.fillMaxSize(),
             containerColor = MaterialTheme.colorScheme.background,
             contentWindowInsets = WindowInsets(0, 0, 0, 0),
-            bottomBar = {}
+            bottomBar = {
+                if (bottomBarVisible) {
+                    CompactBottomBar(
+                        selectedDestination = if (settingsOpen) null else selectedModuleName ?: "home",
+                        onDestinationSelected = { destination ->
+                            settingsOpen = false
+                            if (destination == "QUIZ") {
+                                quizEntryVersion += 1
+                                quizResultFullScreen = false
+                            }
+                            selectedModuleName = if (destination == "home") null else destination
+                        }
+                    )
+                }
+            }
         ) { innerPadding ->
         AnimatedContent(
             targetState = destinationKey,
             modifier = Modifier.fillMaxSize().statusBarsPadding().imePadding()
-                .consumeWindowInsets(innerPadding)
-                // Keep the page viewport above the floating navigation so cards are never covered.
-                .padding(bottom = if (bottomBarVisible) 112.dp else 0.dp),
+                .padding(innerPadding)
+                .consumeWindowInsets(innerPadding),
             transitionSpec = {
                 (fadeIn(animationSpec = tween(190)) +
                     slideInVertically(
@@ -406,21 +423,6 @@ private fun StudyWithLoveApp(settingsViewModel: SettingsViewModel) {
 
         }
 
-        if (bottomBarVisible) {
-            CompactBottomBar(
-                modifier = Modifier.align(Alignment.BottomCenter),
-                selectedDestination = if (settingsOpen) null else selectedModuleName ?: "home",
-                onDestinationSelected = { destination ->
-                    settingsOpen = false
-                    if (destination == "QUIZ") {
-                        quizEntryVersion += 1
-                        quizResultFullScreen = false
-                    }
-                    selectedModuleName = if (destination == "home") null else destination
-                }
-            )
-        }
-
         SnackbarHost(
             hostState = snackbarHostState,
             modifier = Modifier.align(Alignment.BottomCenter)
@@ -440,259 +442,18 @@ private fun StudyWithLoveApp(settingsViewModel: SettingsViewModel) {
         }
 
         if (showNoInternetDialog) {
-            AlertDialog(
-                onDismissRequest = { showNoInternetDialog = false },
-                title = { Text("Нет интернета", fontWeight = FontWeight.Bold) },
-                text = { Text("Проверь подключение и попробуй снова.") },
-                confirmButton = {
-                    androidx.compose.material3.TextButton(onClick = { showNoInternetDialog = false }) {
-                        Text("Понятно")
-                    }
-                },
-                shape = RoundedCornerShape(22.dp),
-                containerColor = MaterialTheme.colorScheme.surface
-            )
+            NetworkUnavailableDialog(onDismiss = { showNoInternetDialog = false })
         }
 
         if (showFirstRunIntro) {
-            val introPages = listOf(
-                Triple("✨ XP — опыт за обучение", "За завершённые викторины начисляется XP. Чем активнее занимаешься, тем выше твой общий опыт.", "01 / 03"),
-                Triple("🏆 Личные рекорды", "Лучшие результаты сохраняются отдельно для математики и английского. Новый результат обновит рекорд, если окажется выше.", "02 / 03"),
-                Triple("🎮 Игровые режимы", "Выбирай классическую игру, ежедневный вызов или испытания на скорость, выживание и марафон. У каждого режима свои правила.", "03 / 03")
-            )
-            val page = introPages[introStep.coerceIn(0, introPages.lastIndex)]
-            AlertDialog(
-                onDismissRequest = { },
-                title = { Text(page.first, fontWeight = FontWeight.Bold) },
-                text = {
-                    Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                        Text(page.second, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        Text(page.third, color = MaterialTheme.colorScheme.primary,
-                            style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
-                    }
-                },
-                confirmButton = {
-                    androidx.compose.material3.TextButton(onClick = {
-                        if (introStep < introPages.lastIndex) introStep += 1
-                        else {
-                            introPreferences.edit().putBoolean("completed", true).apply()
-                            showFirstRunIntro = false
-                        }
-                    }) { Text(if (introStep < introPages.lastIndex) "Далее" else "Начать") }
-                },
-                dismissButton = {
-                    androidx.compose.material3.TextButton(onClick = {
-                        introPreferences.edit().putBoolean("completed", true).apply()
-                        showFirstRunIntro = false
-                    }) { Text("Пропустить") }
+            FirstRunIntroDialog(
+                introStep = introStep,
+                onIntroStepChange = { introStep = it },
+                onFinish = {
+                    introPreferences.edit().putBoolean("completed", true).apply()
+                    showFirstRunIntro = false
                 }
             )
         }
     }
-}
-@Composable
-private fun CompactBottomBar(
-    modifier: Modifier = Modifier,
-    selectedDestination: String?,
-    onDestinationSelected: (String) -> Unit
-) {
-    // Overlay the page content like a floating translucent pill.
-    Box(
-        modifier = modifier.navigationBarsPadding().imePadding(),
-        contentAlignment = Alignment.BottomCenter
-    ) {
-        Surface(
-            modifier = Modifier
-                .widthIn(max = 390.dp)
-                .fillMaxWidth()
-                .padding(horizontal = 12.dp)
-                .padding(top = 8.dp, bottom = 18.dp)
-                .height(64.dp),
-            shape = RoundedCornerShape(36.dp),
-            color = MaterialTheme.colorScheme.surface.copy(alpha = 0.88f),
-            tonalElevation = 0.dp,
-            shadowElevation = 14.dp,
-            border = androidx.compose.foundation.BorderStroke(
-                1.dp,
-                MaterialTheme.colorScheme.outline.copy(alpha = 0.16f)
-            )
-        ) {
-            Row(
-                modifier = Modifier.fillMaxSize().padding(horizontal = 5.dp, vertical = 5.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                CompactNavigationItem("home", Icons.Rounded.Home, "Главная", selectedDestination, onDestinationSelected)
-                CompactNavigationItem("STUDY", Icons.Rounded.MenuBook, "Уроки", selectedDestination, onDestinationSelected)
-                CompactNavigationItem("QUIZ", Icons.Rounded.Quiz, "Викторина", selectedDestination, onDestinationSelected)
-                CompactNavigationItem("EXAM", Icons.Rounded.School, "Мой экзамен", selectedDestination, onDestinationSelected)
-                CompactNavigationItem("TIMER", Icons.Rounded.Timer, "Таймер", selectedDestination, onDestinationSelected)
-            }
-        }
-    }
-}
-@Composable
-private fun RowScope.CompactNavigationItem(
-    destination: String,
-    icon: ImageVector,
-    description: String,
-    selectedDestination: String?,
-    onDestinationSelected: (String) -> Unit
-) {
-    val selected = selectedDestination == destination
-    val tint by animateColorAsState(
-        targetValue = if (selected) MaterialTheme.colorScheme.primary
-        else MaterialTheme.colorScheme.onSurfaceVariant,
-        animationSpec = tween(180),
-        label = "navigation-icon-tint"
-    )
-    val interaction = remember(destination) { androidx.compose.foundation.interaction.MutableInteractionSource() }
-    val pressed by interaction.collectIsPressedAsState()
-    val indicatorScale by animateFloatAsState(
-        targetValue = if (pressed) 0.88f else if (selected) 1.04f else 0.94f,
-        animationSpec = tween(150),
-        label = "navigation-indicator-scale"
-    )
-    Column(
-        modifier = Modifier.weight(1f).fillMaxHeight()
-            .clickable(
-                interactionSource = interaction,
-                indication = null,
-                role = Role.Tab
-            ) { onDestinationSelected(destination) }
-            .padding(horizontal = 1.dp, vertical = 1.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
-    ) {
-        Box(
-            modifier = Modifier
-                .scale(indicatorScale)
-                .background(
-                    color = if (selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.13f)
-                    else androidx.compose.ui.graphics.Color.Transparent,
-                    shape = RoundedCornerShape(18.dp)
-                )
-                .padding(horizontal = 10.dp, vertical = 5.dp),
-            contentAlignment = Alignment.Center
-        ) {
-            Icon(
-                imageVector = icon,
-                contentDescription = description,
-                tint = tint,
-                modifier = Modifier.size(30.dp)
-            )
-        }
-    }
-}
-
-@Composable
-private fun ModuleDestination(
-    module: StudyModule,
-    onBack: () -> Unit,
-    completedSessions: Int,
-    bestQuizScore: Int,
-    weeklyActivity: List<com.studywithlove.app.v2.data.study.WeeklyStudyDay>,
-    defaultSessionMinutes: Int,
-    onSessionCompleted: () -> Unit,
-    onQuizResultScreenChange: (Boolean) -> Unit,
-    onQuizModePickerScreenChange: (Boolean) -> Unit,
-    soundEffectsEnabled: Boolean
-) {
-    val screenWidthDp = LocalConfiguration.current.screenWidthDp
-    val contentHorizontalPadding = when {
-        screenWidthDp < 360 -> 14.dp
-        screenWidthDp >= 600 -> 32.dp
-        else -> 22.dp
-    }
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
-            .padding(
-                horizontal = if (module == StudyModule.QUIZ) 0.dp else contentHorizontalPadding,
-                vertical = if (module == StudyModule.QUIZ) 0.dp else 18.dp
-            )
-            .then(
-                if (module == StudyModule.PROGRESS || module == StudyModule.ACHIEVEMENTS || module == StudyModule.ATMOSPHERE || module == StudyModule.EXAM || module == StudyModule.STUDY) {
-                    Modifier.verticalScroll(rememberScrollState())
-                } else Modifier
-            ),
-        verticalArrangement = Arrangement.Top
-    ) {
-        if (module != StudyModule.QUIZ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                IconButton(onClick = onBack) {
-                    Icon(
-                        imageVector = Icons.Rounded.ArrowBack,
-                        contentDescription = "Назад",
-                        tint = MaterialTheme.colorScheme.onBackground
-                    )
-                }
-                Text(
-                    text = module.title,
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onBackground
-                )
-            }
-            Spacer(Modifier.height(24.dp))
-        }
-        if (module == StudyModule.PROGRESS || module == StudyModule.ACHIEVEMENTS) {
-            ProgressScreen(completedSessions = completedSessions, bestQuizScore = bestQuizScore)
-        } else if (module == StudyModule.QUIZ) {
-            QuizScreen(onResultScreenChange = onQuizResultScreenChange, onModePickerScreenChange = onQuizModePickerScreenChange, onExit = onBack, soundEffectsEnabled = soundEffectsEnabled)
-        } else if (module == StudyModule.PLANNER) {
-            PlannerScreen()
-        } else if (module == StudyModule.STUDY) {
-            LessonsScreen()
-        } else if (module == StudyModule.EXAM) {
-            ExamScreen()
-        } else if (module == StudyModule.ATMOSPHERE) {
-            AtmosphereScreen()
-        } else {
-            Surface(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(24.dp),
-                color = MaterialTheme.colorScheme.surface
-            ) {
-                Column(modifier = Modifier.padding(22.dp)) {
-                    Text(
-                        text = module.shortDescription,
-                        style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-                    Spacer(Modifier.height(10.dp))
-                    Text(
-                        text = moduleDescription(module),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-            }
-            Spacer(Modifier.height(20.dp))
-            Text(
-                text = "Раздел уже подключён к навигации. Его функциональность будет добавляться отдельными этапами.",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
-        if (module != StudyModule.QUIZ && module != StudyModule.STUDY) {
-            Spacer(Modifier.height(24.dp))
-            Button(onClick = onBack) {
-                Text("На главную")
-            }
-        }
-    }
-}
-
-private fun moduleDescription(module: StudyModule): String = when (module) {
-    StudyModule.QUIZ -> "Математика и английский язык. Здесь появятся уровни сложности, игровые сессии, таймер и результаты."
-    StudyModule.PLANNER -> "Планирование учебных задач, расписание и отметки о выполнении."
-    StudyModule.PROGRESS -> "Уровень, XP и твой учебный рост."
-    StudyModule.ACHIEVEMENTS -> "История прогресса, серии занятий, личные рекорды и награды."
-    StudyModule.ATMOSPHERE -> "Фоновые звуки и настройки атмосферы для спокойной концентрации."
-    StudyModule.STUDY -> "Список уроков: добавляй темы и отмечай изученное."
-    StudyModule.EXAM -> "Добавь дату экзамена и следи, сколько дней осталось."
 }
