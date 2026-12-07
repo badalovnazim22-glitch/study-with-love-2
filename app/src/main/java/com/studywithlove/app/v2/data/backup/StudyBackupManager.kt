@@ -3,6 +3,10 @@ package com.studywithlove.app.v2.data.backup
 import android.content.Context
 import android.net.Uri
 import androidx.room.withTransaction
+import java.io.File
+import kotlinx.coroutines.flow.first
+import androidx.datastore.preferences.preferencesDataStore
+import androidx.datastore.preferences.core.*
 import com.studywithlove.app.v2.data.database.LegacyDataStoreMigrator
 import com.studywithlove.app.v2.data.database.PlannerTaskEntity
 import com.studywithlove.app.v2.data.database.QuizRecordEntity
@@ -20,6 +24,13 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
+
+private val Context.backupAppSettings by preferencesDataStore(name = "app_settings")
+private val Context.backupStudyLessons by preferencesDataStore(name = "study_lessons")
+private val Context.backupQuizProgress by preferencesDataStore(name = "quiz_progress")
+private val Context.backupLegacyStudyStats by preferencesDataStore(name = "study_stats")
+private val Context.backupLegacyQuizRecords by preferencesDataStore(name = "quiz_records")
+private val Context.backupLegacyPlannerTasks by preferencesDataStore(name = "planner_tasks")
 
 /**
  * Offline backup format. Import is validated before a single Room transaction replaces data.
@@ -76,6 +87,7 @@ class StudyBackupManager(context: Context) {
             .put("studyActivityDays", JSONArray().apply {
                 activityDays.forEach { row -> put(row.localDate) }
             })
+            .put("appData", exportAppData())
             .put("quizHistory", JSONArray().apply {
                 quizHistory.forEach { row ->
                     put(JSONObject().put("id", row.id).put("subject", row.subject).put("mode", row.mode)
@@ -218,8 +230,107 @@ class StudyBackupManager(context: Context) {
             database.studySessionDao().clearActivityDays()
             database.studySessionDao().insertActivityDays(activityDays)
         }
+        importAppData(root.optJSONObject("appData"))
         // Recreate all outstanding planner alarms from the newly imported tasks.
         PlannerReminderScheduler.restoreAll(appContext)
+    }
+
+    private suspend fun exportAppData(): JSONObject {
+        val result = JSONObject()
+        val stores = JSONObject()
+        val dataStores = listOf(
+            "app_settings" to appContext.backupAppSettings,
+            "study_lessons" to appContext.backupStudyLessons,
+            "quiz_progress" to appContext.backupQuizProgress,
+            "study_stats" to appContext.backupLegacyStudyStats,
+            "quiz_records" to appContext.backupLegacyQuizRecords,
+            "planner_tasks" to appContext.backupLegacyPlannerTasks
+        )
+        dataStores.forEach { (name, store) ->
+            stores.put(name, JSONArray().apply {
+                store.data.first().asMap().forEach { (key, value) ->
+                    val item = encodePreference(key.name, value)
+                    if (item != null) put(item)
+                }
+            })
+        }
+        result.put("dataStores", stores)
+        val shared = JSONObject()
+        File(appContext.applicationInfo.dataDir, "shared_prefs").listFiles()?.filter { it.name.endsWith(".xml") }?.forEach { file ->
+            val name = file.name.removeSuffix(".xml")
+            shared.put(name, JSONArray().apply {
+                appContext.getSharedPreferences(name, Context.MODE_PRIVATE).all.forEach { (key, value) ->
+                    val item = encodePreference(key, value)
+                    if (item != null) put(item)
+                }
+            })
+        }
+        result.put("sharedPreferences", shared)
+        return result
+    }
+
+    private fun encodePreference(key: String, value: Any?): JSONObject? = when (value) {
+        is Boolean -> JSONObject().put("key", key).put("type", "boolean").put("value", value)
+        is Int -> JSONObject().put("key", key).put("type", "int").put("value", value)
+        is Long -> JSONObject().put("key", key).put("type", "long").put("value", value)
+        is Float -> JSONObject().put("key", key).put("type", "float").put("value", value.toDouble())
+        is Double -> JSONObject().put("key", key).put("type", "double").put("value", value)
+        is String -> JSONObject().put("key", key).put("type", "string").put("value", value)
+        is Set<*> -> JSONObject().put("key", key).put("type", "stringSet").put("value", JSONArray(value.filterIsInstance<String>()))
+        else -> null
+    }
+
+    private suspend fun importAppData(data: JSONObject?) {
+        if (data == null) return
+        val stores = data.optJSONObject("dataStores") ?: JSONObject()
+        val dataStores = listOf(
+            "app_settings" to appContext.backupAppSettings,
+            "study_lessons" to appContext.backupStudyLessons,
+            "quiz_progress" to appContext.backupQuizProgress,
+            "study_stats" to appContext.backupLegacyStudyStats,
+            "quiz_records" to appContext.backupLegacyQuizRecords,
+            "planner_tasks" to appContext.backupLegacyPlannerTasks
+        )
+        dataStores.forEach { (name, store) ->
+            val values = stores.optJSONArray(name) ?: return@forEach
+            store.edit { prefs ->
+                prefs.clear()
+                for (index in 0 until values.length()) decodePreference(values.getJSONObject(index), prefs)
+            }
+        }
+        val shared = data.optJSONObject("sharedPreferences") ?: JSONObject()
+        val names = shared.keys()
+        while (names.hasNext()) {
+            val name = names.next()
+            val values = shared.getJSONArray(name)
+            val editor = appContext.getSharedPreferences(name, Context.MODE_PRIVATE).edit().clear()
+            for (index in 0 until values.length()) {
+                val item = values.getJSONObject(index)
+                val key = item.getString("key")
+                when (item.getString("type")) {
+                    "boolean" -> editor.putBoolean(key, item.getBoolean("value"))
+                    "int" -> editor.putInt(key, item.getInt("value"))
+                    "long" -> editor.putLong(key, item.getLong("value"))
+                    "float" -> editor.putFloat(key, item.getDouble("value").toFloat())
+                    "string" -> editor.putString(key, item.getString("value"))
+                    "stringSet" -> { val array = item.getJSONArray("value"); editor.putStringSet(key, (0 until array.length()).map { array.getString(it) }.toSet()) }
+                }
+            }
+            editor.apply()
+        }
+    }
+
+    private fun decodePreference(item: JSONObject, prefs: MutablePreferences) {
+        val key = item.getString("key")
+        when (item.getString("type")) {
+            "boolean" -> prefs[booleanPreferencesKey(key)] = item.getBoolean("value")
+            "int" -> prefs[intPreferencesKey(key)] = item.getInt("value")
+            "long" -> prefs[longPreferencesKey(key)] = item.getLong("value")
+            "float" -> prefs[floatPreferencesKey(key)] = item.getDouble("value").toFloat()
+            "double" -> prefs[doublePreferencesKey(key)] = item.getDouble("value")
+            "string" -> prefs[stringPreferencesKey(key)] = item.getString("value")
+            "stringSet" -> { val array = item.getJSONArray("value"); prefs[stringSetPreferencesKey(key)] = (0 until array.length()).map { array.getString(it) }.toSet() }
+        }
     }
 
     private companion object {
