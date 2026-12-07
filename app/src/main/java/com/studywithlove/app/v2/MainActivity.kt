@@ -14,6 +14,7 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Box
@@ -535,15 +536,17 @@ private fun RowScope.CompactNavigationItem(
         animationSpec = tween(180),
         label = "navigation-icon-tint"
     )
+    val interaction = remember(destination) { androidx.compose.foundation.interaction.MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
     val indicatorScale by animateFloatAsState(
-        targetValue = if (selected) 1f else 0.86f,
-        animationSpec = tween(180),
+        targetValue = if (pressed) 0.88f else if (selected) 1.04f else 0.94f,
+        animationSpec = tween(150),
         label = "navigation-indicator-scale"
     )
     Column(
         modifier = Modifier.weight(1f).fillMaxHeight()
             .clickable(
-                interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() },
+                interactionSource = interaction,
                 indication = null,
                 role = Role.Tab
             ) { onDestinationSelected(destination) }
