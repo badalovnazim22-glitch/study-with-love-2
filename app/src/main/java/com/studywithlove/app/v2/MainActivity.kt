@@ -37,7 +37,6 @@ import androidx.activity.result.contract.ActivityResultContracts
 import com.studywithlove.app.v2.data.settings.StudyReminderScheduler
 import com.studywithlove.app.v2.data.update.AppUpdateManager
 import com.studywithlove.app.v2.data.backup.StudyBackupManager
-import android.widget.Toast
 import android.media.AudioManager
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
@@ -85,6 +84,9 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Snackbar
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -178,14 +180,15 @@ private fun StudyWithLoveApp(settingsViewModel: SettingsViewModel) {
     var introStep by rememberSaveable { mutableStateOf(0) }
     var updateDownloadInfo by remember(context) { mutableStateOf(AppUpdateManager.getDownloadInfo(context)) }
     val backupScope = rememberCoroutineScope()
+    val snackbarHostState = remember { SnackbarHostState() }
     val exportBackupLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.CreateDocument("application/json")
     ) { uri ->
         if (uri != null) backupScope.launch {
             runCatching { StudyBackupManager(context).export(uri) }
-                .onSuccess { Toast.makeText(context, "Резервная копия сохранена.", Toast.LENGTH_LONG).show() }
+                .onSuccess { backupScope.launch { snackbarHostState.showSnackbar("Резервная копия сохранена") } }
                 .onFailure { error ->
-                    Toast.makeText(context, "Не удалось сохранить копию: ${error.message ?: "ошибка файла"}", Toast.LENGTH_LONG).show()
+                    backupScope.launch { snackbarHostState.showSnackbar("Не удалось сохранить копию: ${error.message ?: "ошибка файла"}") }
                 }
         }
     }
@@ -194,9 +197,9 @@ private fun StudyWithLoveApp(settingsViewModel: SettingsViewModel) {
     ) { uri ->
         if (uri != null) backupScope.launch {
             runCatching { StudyBackupManager(context).import(uri) }
-                .onSuccess { Toast.makeText(context, "Прогресс восстановлен.", Toast.LENGTH_LONG).show() }
+                .onSuccess { backupScope.launch { snackbarHostState.showSnackbar("Прогресс восстановлен") } }
                 .onFailure { error ->
-                    Toast.makeText(context, "Не удалось восстановить копию: ${error.message ?: "неверный файл"}", Toast.LENGTH_LONG).show()
+                    backupScope.launch { snackbarHostState.showSnackbar("Не удалось восстановить копию: ${error.message ?: "неверный файл"}") }
                 }
         }
     }
@@ -328,7 +331,7 @@ private fun StudyWithLoveApp(settingsViewModel: SettingsViewModel) {
                             } else {
                                 AppUpdateManager.checkAndDownload(context, BuildConfig.VERSION_CODE) { message ->
                                     updateDownloadInfo = AppUpdateManager.getDownloadInfo(context)
-                                    Toast.makeText(context, message, Toast.LENGTH_LONG).show()
+                                    backupScope.launch { snackbarHostState.showSnackbar(message) }
                                 }
                             }
                         },
@@ -406,6 +409,23 @@ private fun StudyWithLoveApp(settingsViewModel: SettingsViewModel) {
                     }
                     selectedModuleName = if (destination == "home") null else destination
                 }
+            )
+        }
+
+        SnackbarHost(
+            hostState = snackbarHostState,
+            modifier = Modifier.align(Alignment.BottomCenter)
+                .navigationBarsPadding()
+                .padding(horizontal = 16.dp, vertical = if (bottomBarVisible) 82.dp else 18.dp)
+        ) { data ->
+            Snackbar(
+                snackbarData = data,
+                shape = RoundedCornerShape(18.dp),
+                containerColor = MaterialTheme.colorScheme.surfaceVariant,
+                contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                actionColor = MaterialTheme.colorScheme.primary,
+                dismissActionContentColor = MaterialTheme.colorScheme.primary,
+                tonalElevation = 7.dp
             )
         }
 
