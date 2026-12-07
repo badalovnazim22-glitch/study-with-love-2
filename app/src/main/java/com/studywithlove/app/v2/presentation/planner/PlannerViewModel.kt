@@ -16,12 +16,12 @@ class PlannerViewModel(application: Application) : AndroidViewModel(application)
     val tasks: StateFlow<List<PlannerTask>> =
         store.tasks.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
-    fun addTask(title: String, dueAtEpochMillis: Long?) {
-        viewModelScope.launch { store.addTask(title, dueAtEpochMillis) }
+    fun addTask(title: String, dueAtEpochMillis: Long?, subject: String = "Без предмета", lessonId: Long? = null) {
+        viewModelScope.launch { store.addTask(title, dueAtEpochMillis, subject, lessonId) }
     }
 
-    fun updateTask(id: Long, title: String, dueAtEpochMillis: Long?) {
-        viewModelScope.launch { store.updateTask(id, title, dueAtEpochMillis) }
+    fun updateTask(id: Long, title: String, dueAtEpochMillis: Long?, subject: String = "Без предмета", lessonId: Long? = null) {
+        viewModelScope.launch { store.updateTask(id, title, dueAtEpochMillis, subject, lessonId) }
     }
 
     fun setCompleted(id: Long, completed: Boolean) {

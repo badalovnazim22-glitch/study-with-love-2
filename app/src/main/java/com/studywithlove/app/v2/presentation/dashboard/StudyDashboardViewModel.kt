@@ -55,8 +55,8 @@ class StudyDashboardViewModel(application: Application) : AndroidViewModel(appli
         state.copy(heatmapActivity = heatmap)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), StudyDashboardUiState())
 
-    fun recordCompletedSession() {
-        viewModelScope.launch { statsStore.recordCompletedSession() }
+    fun recordCompletedSession(durationMinutes: Int = 25, subject: String = "Без предмета", taskId: Long? = null, lessonId: Long? = null) {
+        viewModelScope.launch { statsStore.recordCompletedSession(durationMinutes, subject, taskId, lessonId) }
     }
 
     val quizExperience = quizRecordStore.totalExperience

@@ -381,7 +381,7 @@ private fun StudyWithLoveApp(settingsViewModel: SettingsViewModel) {
                         StudySessionScreen(
                             completedSessions = completedSessions,
                             defaultMinutes = defaultSessionMinutes,
-                            onSessionCompleted = { dashboardViewModel.recordCompletedSession() }
+                            onSessionCompleted = { duration, subject, taskId, lessonId -> dashboardViewModel.recordCompletedSession(duration, subject, taskId, lessonId) }
                         )
                     }
                     else -> {

@@ -18,6 +18,8 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -42,6 +44,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.runtime.LaunchedEffect
+import com.studywithlove.app.v2.data.database.StudyDatabase
+import com.studywithlove.app.v2.data.database.LegacyDataStoreMigrator
 import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -51,6 +57,13 @@ import java.util.Locale
 fun PlannerScreen() {
     val plannerViewModel: PlannerViewModel = viewModel()
     val tasks by plannerViewModel.tasks.collectAsState()
+    val context = LocalContext.current
+    val database = remember(context) { StudyDatabase.get(context) }
+    val migrator = remember(context) { LegacyDataStoreMigrator(context.applicationContext, database) }
+    val lessons by database.studyLessonDao().observeAll().collectAsState(initial = emptyList())
+    LaunchedEffect(migrator) { migrator.migrateIfNeeded() }
+    var selectedLessonId by rememberSaveable { mutableStateOf<Long?>(null) }
+    var lessonMenuExpanded by remember { mutableStateOf(false) }
     var newTask by rememberSaveable { mutableStateOf("") }
     var dueDateMillis by rememberSaveable { mutableStateOf<Long?>(null) }
     var editingTaskId by rememberSaveable { mutableStateOf<Long?>(null) }
@@ -88,6 +101,13 @@ fun PlannerScreen() {
                     label = { Text("Название урока") },
                     placeholder = { Text("Например, основы английской грамматики") }
                 )
+                OutlinedButton(onClick = { lessonMenuExpanded = true }, modifier = Modifier.fillMaxWidth()) {
+                    Text(lessons.firstOrNull { it.id == selectedLessonId }?.title ?: "Выбрать предмет / урок")
+                }
+                DropdownMenu(expanded = lessonMenuExpanded, onDismissRequest = { lessonMenuExpanded = false }) {
+                    DropdownMenuItem(text = { Text("Без привязки к уроку") }, onClick = { selectedLessonId = null; lessonMenuExpanded = false })
+                    lessons.forEach { lesson -> DropdownMenuItem(text = { Text(lesson.title) }, onClick = { selectedLessonId = lesson.id; lessonMenuExpanded = false }) }
+                }
                 OutlinedButton(onClick = { showDatePicker = true }, modifier = Modifier.fillMaxWidth()) {
                     Text(dueDateMillis?.let { "Срок: ${dateFormatter.format(Date(it))}" } ?: "Добавить дату урока")
                 }
@@ -101,10 +121,11 @@ fun PlannerScreen() {
                         val value = newTask.trim()
                         if (value.isNotEmpty()) {
                             val currentEditId = editingTaskId
-                            if (currentEditId == null) plannerViewModel.addTask(value, dueDateMillis)
-                            else plannerViewModel.updateTask(currentEditId, value, dueDateMillis)
+                            if (currentEditId == null) plannerViewModel.addTask(value, dueDateMillis, lessons.firstOrNull { it.id == selectedLessonId }?.title ?: "Без предмета", selectedLessonId)
+                            else plannerViewModel.updateTask(currentEditId, value, dueDateMillis, lessons.firstOrNull { it.id == selectedLessonId }?.title ?: "Без предмета", selectedLessonId)
                             newTask = ""
                             dueDateMillis = null
+                            selectedLessonId = null
                             editingTaskId = null
                         }
                     },
@@ -163,6 +184,7 @@ fun PlannerScreen() {
                                         else MaterialTheme.colorScheme.onSurface,
                                     textDecoration = if (task.isCompleted) TextDecoration.LineThrough else TextDecoration.None
                                 )
+                                Text("Предмет: ${task.subject}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
                                 task.dueAtEpochMillis?.let {
                                     Text(
                                         "Срок: ${dateFormatter.format(Date(it))}",
@@ -175,6 +197,7 @@ fun PlannerScreen() {
                                 editingTaskId = task.id
                                 newTask = task.title
                                 dueDateMillis = task.dueAtEpochMillis
+                                selectedLessonId = task.lessonId
                             }) {
                                 Icon(Icons.Rounded.Edit, contentDescription = "Редактировать урок")
                             }
