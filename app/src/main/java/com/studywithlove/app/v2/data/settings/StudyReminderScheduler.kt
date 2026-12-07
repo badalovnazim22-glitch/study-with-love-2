@@ -22,7 +22,12 @@ object StudyReminderScheduler {
     private const val REQUEST_CODE = 461
     private const val CHANNEL_ID = "study_reminders"
 
-    fun schedule(context: Context, hour: Int, minute: Int, weekdaysOnly: Boolean = false) {
+    fun schedule(context: Context, hour: Int, minute: Int, selectedDays: Set<Int>) {
+        val validDays = selectedDays.filter { it in Calendar.SUNDAY..Calendar.SATURDAY }.toSet()
+        if (validDays.isEmpty()) {
+            cancel(context)
+            return
+        }
         val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
         val intent = Intent(context, StudyReminderReceiver::class.java)
         val pending = PendingIntent.getBroadcast(
@@ -35,10 +40,10 @@ object StudyReminderScheduler {
             set(Calendar.SECOND, 0)
             set(Calendar.MILLISECOND, 0)
             if (timeInMillis <= System.currentTimeMillis()) add(Calendar.DAY_OF_YEAR, 1)
-            if (weekdaysOnly) {
-                while (get(Calendar.DAY_OF_WEEK) == Calendar.SATURDAY || get(Calendar.DAY_OF_WEEK) == Calendar.SUNDAY) {
-                    add(Calendar.DAY_OF_YEAR, 1)
-                }
+            var checkedDays = 0
+            while (get(Calendar.DAY_OF_WEEK) !in validDays && checkedDays < 7) {
+                add(Calendar.DAY_OF_YEAR, 1)
+                checkedDays += 1
             }
         }
         alarmManager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, next.timeInMillis, pending)
@@ -76,6 +81,8 @@ object StudyReminderScheduler {
             )
             .setContentTitle("Время для небольшого занятия")
             .setContentText("Открой Study with Love и продолжи свой прогресс.")
+            .setColor(android.graphics.Color.rgb(155, 140, 255))
+            .setStyle(NotificationCompat.BigTextStyle().bigText("Открой Study with Love и продолжи свой прогресс."))
             .setPriority(NotificationCompat.PRIORITY_DEFAULT)
             .setAutoCancel(true)
             .build()
@@ -97,11 +104,11 @@ class StudyReminderReceiver : BroadcastReceiver() {
                     Intent.ACTION_BOOT_COMPLETED,
                     Intent.ACTION_MY_PACKAGE_REPLACED,
                     Intent.ACTION_TIMEZONE_CHANGED -> {
-                        StudyReminderScheduler.schedule(context, reminder.hour, reminder.minute, reminder.weekdaysOnly)
+                        StudyReminderScheduler.schedule(context, reminder.hour, reminder.minute, reminder.days)
                     }
                     else -> {
                         StudyReminderScheduler.showNotification(context)
-                        StudyReminderScheduler.schedule(context, reminder.hour, reminder.minute)
+                        StudyReminderScheduler.schedule(context, reminder.hour, reminder.minute, reminder.days)
                     }
                 }
             } finally {
