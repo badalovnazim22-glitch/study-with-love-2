@@ -242,7 +242,9 @@ private fun StudyWithLoveApp(settingsViewModel: SettingsViewModel) {
         AnimatedContent(
             targetState = destinationKey,
             modifier = Modifier.fillMaxSize().statusBarsPadding().imePadding()
-                .consumeWindowInsets(innerPadding),
+                .consumeWindowInsets(innerPadding)
+                // Keep the page viewport above the floating navigation so cards are never covered.
+                .padding(bottom = if (bottomBarVisible) 112.dp else 0.dp),
             transitionSpec = {
                 (fadeIn(animationSpec = tween(190)) +
                     slideInVertically(
@@ -682,8 +684,6 @@ private fun ModuleDestination(
                 Text("На главную")
             }
         }
-        // Reserve scrollable space for the floating navigation without a black backing strip.
-        Spacer(Modifier.height(104.dp))
     }
 }
 
