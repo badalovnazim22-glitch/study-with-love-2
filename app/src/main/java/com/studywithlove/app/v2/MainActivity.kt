@@ -133,7 +133,7 @@ class MainActivity : ComponentActivity() {
                     window.statusBarColor = android.graphics.Color.TRANSPARENT
                     // Let Compose draw the active screen behind the floating bottom bar
                     // and Android's gesture area; never paint a separate rectangular system bar.
-                    window.navigationBarColor = android.graphics.Color.TRANSPARENT
+                    window.navigationBarColor = systemBarColor
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
                         window.navigationBarDividerColor = android.graphics.Color.TRANSPARENT
                     }
@@ -500,7 +500,7 @@ private fun CompactBottomBar(
                 .padding(top = 8.dp, bottom = 4.dp)
                 .height(64.dp),
             shape = RoundedCornerShape(36.dp),
-            color = MaterialTheme.colorScheme.surface.copy(alpha = 0.78f),
+            color = MaterialTheme.colorScheme.surface,
             tonalElevation = 3.dp,
             shadowElevation = 14.dp,
             border = androidx.compose.foundation.BorderStroke(
