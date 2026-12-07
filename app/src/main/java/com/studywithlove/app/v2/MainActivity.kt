@@ -103,6 +103,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.studywithlove.app.v2.domain.study.StudyModule
 import com.studywithlove.app.v2.presentation.navigation.CompactBottomBar
+import com.studywithlove.app.v2.presentation.navigation.ModuleDestination
 import com.studywithlove.app.v2.presentation.home.HomeScreen
 import com.studywithlove.app.v2.presentation.study.StudySessionScreen
 import com.studywithlove.app.v2.presentation.study.LessonsScreen
