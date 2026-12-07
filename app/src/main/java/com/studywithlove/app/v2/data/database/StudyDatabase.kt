@@ -277,6 +277,10 @@ abstract class StudyDatabase : RoomDatabase() {
 
         private val MIGRATION_5_6 = object : Migration(5, 6) {
             override fun migrate(database: SupportSQLiteDatabase) {
+                // Capture every quiz-only activity day before this migration trims old history rows.
+                database.execSQL("CREATE TABLE IF NOT EXISTS study_activity_days (localDate TEXT NOT NULL PRIMARY KEY)")
+                database.execSQL("INSERT OR IGNORE INTO study_activity_days(localDate) SELECT date(completedAtEpochMillis / 1000, 'unixepoch', 'localtime') FROM study_sessions")
+                database.execSQL("INSERT OR IGNORE INTO study_activity_days(localDate) SELECT date(completedAtEpochMillis / 1000, 'unixepoch', 'localtime') FROM quiz_history")
                 database.execSQL("DELETE FROM quiz_history WHERE id NOT IN (SELECT id FROM quiz_history ORDER BY completedAtEpochMillis DESC, id DESC LIMIT 100)")
                 database.execSQL("DELETE FROM quiz_mistakes WHERE id NOT IN (SELECT id FROM quiz_mistakes ORDER BY isResolved ASC, lastWrongAtEpochMillis DESC, id DESC LIMIT 200)")
             }
