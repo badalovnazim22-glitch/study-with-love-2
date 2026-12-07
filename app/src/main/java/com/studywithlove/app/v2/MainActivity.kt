@@ -232,22 +232,6 @@ private fun StudyWithLoveApp(settingsViewModel: SettingsViewModel) {
             modifier = Modifier.fillMaxSize(),
             containerColor = androidx.compose.ui.graphics.Color.Transparent,
             contentWindowInsets = WindowInsets(0, 0, 0, 0),
-            bottomBar = {
-                if (!settingsOpen && bottomBarVisible) {
-                    CleanBottomNavigation(
-                        selectedDestination = selectedModuleName ?: "home",
-                        onDestinationSelected = { destination ->
-                            settingsOpen = false
-                            if (destination == "QUIZ") {
-                                quizEntryVersion += 1
-                                quizResultFullScreen = false
-                                quizModePickerFullScreen = false
-                            }
-                            selectedModuleName = if (destination == "home") null else destination
-                        }
-                    )
-                }
-            }
         ) { innerPadding ->
         AnimatedContent(
             targetState = destinationKey,
@@ -431,6 +415,27 @@ private fun StudyWithLoveApp(settingsViewModel: SettingsViewModel) {
             }
         }
 
+        }
+
+        // Draw navigation as a floating overlay; it must not reserve a Scaffold bottom-bar slot.
+        if (!settingsOpen && bottomBarVisible) {
+            Box(
+                modifier = Modifier.fillMaxSize(),
+                contentAlignment = Alignment.BottomCenter
+            ) {
+                CleanBottomNavigation(
+                    selectedDestination = selectedModuleName ?: "home",
+                    onDestinationSelected = { destination ->
+                        settingsOpen = false
+                        if (destination == "QUIZ") {
+                            quizEntryVersion += 1
+                            quizResultFullScreen = false
+                            quizModePickerFullScreen = false
+                        }
+                        selectedModuleName = if (destination == "home") null else destination
+                    }
+                )
+            }
         }
 
         SnackbarHost(
