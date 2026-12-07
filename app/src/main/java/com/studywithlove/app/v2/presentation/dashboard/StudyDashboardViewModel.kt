@@ -21,6 +21,7 @@ data class StudyDashboardUiState(
     val longestStreak: Int = 0,
     val bestQuizScore: Int = 0,
     val weeklyActivity: List<WeeklyStudyDay> = emptyList(),
+    val studyDays: Int = 0,
     val heatmapActivity: List<DailyStudyActivity> = emptyList()
 )
 
@@ -33,9 +34,10 @@ class StudyDashboardViewModel(application: Application) : AndroidViewModel(appli
         statsStore.currentStreak,
         statsStore.longestStreak,
         quizRecordStore.bestOverallScore,
-        statsStore.weeklyActivity
-    ) { sessions, streak, longest, quizBest, weekly ->
-        StudyDashboardUiState(sessions, streak, longest, quizBest, weekly)
+        statsStore.weeklyActivity,
+        statsStore.studyDays
+    ) { sessions, streak, longest, quizBest, weekly, studyDays ->
+        StudyDashboardUiState(sessions, streak, longest, quizBest, weekly, studyDays)
     }
 
     val uiState: StateFlow<StudyDashboardUiState> = combine(baseUiState, statsStore.heatmapActivity) { state, heatmap ->
