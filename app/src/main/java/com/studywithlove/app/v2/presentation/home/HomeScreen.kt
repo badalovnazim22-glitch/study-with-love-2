@@ -44,6 +44,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.platform.LocalConfiguration
 import com.studywithlove.app.v2.R
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -66,12 +67,14 @@ fun HomeScreen(
     onTimerClick: () -> Unit = {}
 ) {
     val colors = MaterialTheme.colorScheme
+    val screenWidthDp = LocalConfiguration.current.screenWidthDp
+    val horizontalPadding = if (screenWidthDp < 360) 14.dp else 20.dp
     Column(
         modifier = Modifier
             .fillMaxSize()
             .background(colors.background)
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = 20.dp, vertical = 14.dp)
+            .padding(horizontal = horizontalPadding, vertical = 14.dp)
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -283,7 +286,6 @@ private fun SummaryCard(
                     color = colors.onSurface,
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
-                    maxLines = 1
                 )
                 Text(
                     label,
@@ -331,7 +333,7 @@ private fun QuickAccessTile(
                     color = colors.onSurface,
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.SemiBold,
-                    maxLines = 1,
+                    
                     overflow = TextOverflow.Ellipsis
                 )
                 Spacer(Modifier.height(4.dp))
@@ -339,8 +341,7 @@ private fun QuickAccessTile(
                     module.shortDescription,
                     color = colors.onSurfaceVariant,
                     style = MaterialTheme.typography.labelSmall,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis
+                    maxLines = 3
                 )
             }
             Spacer(Modifier.width(7.dp))
@@ -375,7 +376,7 @@ private fun AiAssistantHomeCard() {
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
     ) {
         Box(
-            modifier = Modifier.fillMaxWidth().height(104.dp)
+            modifier = Modifier.fillMaxWidth().heightIn(min = 104.dp)
                 .background(colors.primary.copy(alpha = 0.035f))
         ) {
             Column(
