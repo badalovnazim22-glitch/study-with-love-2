@@ -87,7 +87,7 @@ fun QuickAccessTile(
                 ) {
                     Icon(
                         icon,
-                        contentDescription = null,
+                        contentDescription = module.title,
                         tint = tint,
                         modifier = Modifier.size(26.dp)
                     )
