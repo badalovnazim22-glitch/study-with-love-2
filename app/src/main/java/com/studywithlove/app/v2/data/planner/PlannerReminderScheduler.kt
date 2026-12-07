@@ -16,6 +16,7 @@ import com.studywithlove.app.v2.MainActivity
 import com.studywithlove.app.v2.R
 import com.studywithlove.app.v2.data.database.LegacyDataStoreMigrator
 import com.studywithlove.app.v2.data.database.StudyDatabase
+import com.studywithlove.app.v2.data.settings.SettingsStore
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
