@@ -53,12 +53,12 @@ fun ProgressHeroCard(completedSessions: Int, onTimerClick: () -> Unit) {
                     Text("Открыть таймер", color = colors.primary, style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold)
                     Spacer(Modifier.width(9.dp))
-                    Icon(Icons.Rounded.ArrowForward, contentDescription = null, tint = colors.primary, modifier = Modifier.size(18.dp))
+                    Icon(Icons.Rounded.ArrowForward, contentDescription = "Открыть таймер", tint = colors.primary, modifier = Modifier.size(18.dp))
                 }
             }
             Surface(modifier = Modifier.align(Alignment.CenterEnd).size(76.dp), shape = CircleShape,
                 color = colors.primary.copy(alpha = 0.12f)) {
-                Icon(Icons.Rounded.Timer, contentDescription = null, tint = colors.primary,
+                Icon(Icons.Rounded.Timer, contentDescription = "Таймер", tint = colors.primary,
                     modifier = Modifier.padding(20.dp).size(36.dp))
             }
         }
@@ -90,7 +90,7 @@ fun SummaryCard(
             ) {
                 Icon(
                     icon,
-                    contentDescription = null,
+                    contentDescription = label,
                     tint = colors.primary,
                     modifier = Modifier.padding(7.dp).size(18.dp)
                 )
