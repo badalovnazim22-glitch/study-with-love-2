@@ -5,9 +5,14 @@ import android.net.Uri
 import androidx.room.withTransaction
 import java.io.File
 import kotlinx.coroutines.flow.first
-import androidx.datastore.preferences.preferencesDataStore
 import androidx.datastore.preferences.core.*
 import com.studywithlove.app.v2.data.database.LegacyDataStoreMigrator
+import com.studywithlove.app.v2.data.database.legacyPlannerTasks
+import com.studywithlove.app.v2.data.database.legacyQuizRecords
+import com.studywithlove.app.v2.data.database.legacyStudyStats
+import com.studywithlove.app.v2.presentation.study.lessonsDataStore
+import com.studywithlove.app.v2.data.quiz.quizProgressDataStore
+import com.studywithlove.app.v2.data.settings.settingsDataStore
 import com.studywithlove.app.v2.data.database.PlannerTaskEntity
 import com.studywithlove.app.v2.data.database.QuizRecordEntity
 import com.studywithlove.app.v2.data.database.StudyDatabase
@@ -25,12 +30,6 @@ import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
 
-private val Context.backupAppSettings by preferencesDataStore(name = "app_settings")
-private val Context.backupStudyLessons by preferencesDataStore(name = "study_lessons")
-private val Context.backupQuizProgress by preferencesDataStore(name = "quiz_progress")
-private val Context.backupLegacyStudyStats by preferencesDataStore(name = "study_stats")
-private val Context.backupLegacyQuizRecords by preferencesDataStore(name = "quiz_records")
-private val Context.backupLegacyPlannerTasks by preferencesDataStore(name = "planner_tasks")
 
 /**
  * Offline backup format. Import is validated before a single Room transaction replaces data.
@@ -239,12 +238,12 @@ class StudyBackupManager(context: Context) {
         val result = JSONObject()
         val stores = JSONObject()
         val dataStores = listOf(
-            "app_settings" to appContext.backupAppSettings,
-            "study_lessons" to appContext.backupStudyLessons,
-            "quiz_progress" to appContext.backupQuizProgress,
-            "study_stats" to appContext.backupLegacyStudyStats,
-            "quiz_records" to appContext.backupLegacyQuizRecords,
-            "planner_tasks" to appContext.backupLegacyPlannerTasks
+            "app_settings" to appContext.settingsDataStore,
+            "study_lessons" to appContext.lessonsDataStore,
+            "quiz_progress" to appContext.quizProgressDataStore,
+            "study_stats" to appContext.legacyStudyStats,
+            "quiz_records" to appContext.legacyQuizRecords,
+            "planner_tasks" to appContext.legacyPlannerTasks
         )
         dataStores.forEach { (name, store) ->
             stores.put(name, JSONArray().apply {
@@ -284,12 +283,12 @@ class StudyBackupManager(context: Context) {
         if (data == null) return
         val stores = data.optJSONObject("dataStores") ?: JSONObject()
         val dataStores = listOf(
-            "app_settings" to appContext.backupAppSettings,
-            "study_lessons" to appContext.backupStudyLessons,
-            "quiz_progress" to appContext.backupQuizProgress,
-            "study_stats" to appContext.backupLegacyStudyStats,
-            "quiz_records" to appContext.backupLegacyQuizRecords,
-            "planner_tasks" to appContext.backupLegacyPlannerTasks
+            "app_settings" to appContext.settingsDataStore,
+            "study_lessons" to appContext.lessonsDataStore,
+            "quiz_progress" to appContext.quizProgressDataStore,
+            "study_stats" to appContext.legacyStudyStats,
+            "quiz_records" to appContext.legacyQuizRecords,
+            "planner_tasks" to appContext.legacyPlannerTasks
         )
         dataStores.forEach { (name, store) ->
             val values = stores.optJSONArray(name) ?: return@forEach
