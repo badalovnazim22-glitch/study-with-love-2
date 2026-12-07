@@ -78,6 +78,7 @@ import androidx.compose.ui.Alignment
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.random.Random
+import kotlin.math.ceil
 
 import com.studywithlove.app.v2.data.database.QuizHistoryEntity
 import com.studywithlove.app.v2.data.database.QuizMistakeEntity
@@ -90,7 +91,7 @@ import androidx.compose.ui.platform.LocalDensity
 private enum class QuizSubject { MATH, ENGLISH }
 private enum class QuizDifficulty { EASY, MEDIUM, HARD }
 private enum class QuizMode(val title: String, val subtitle: String, val icon: String) {
-    CLASSIC("Классика", "Обычный раунд", "🎯"), DAILY("Ежедневный вызов", "10 вопросов дня", "FEB 7"),
+    CLASSIC("Классика", "Обычный раунд", "🎯"), DAILY("Ежедневный вызов", "10 вопросов дня", "🌟"),
     SPEED("Скорость", "60 секунд на раунд", "⚡"), SURVIVAL("Выживание", "Три ошибки — конец", "❤️"),
     MARATHON("Марафон", "20 вопросов подряд", "🏁"), REVIEW("Повтор ошибок", "Работа над сложными вопросами", "↻")
 }
@@ -420,7 +421,9 @@ fun QuizScreen(onResultScreenChange: (Boolean) -> Unit = {}, onModePickerScreenC
     var selectedAnswer by rememberSaveable { mutableIntStateOf(-1) }
     var finished by rememberSaveable { mutableStateOf(false) }
     var shuffleSeed by rememberSaveable { mutableIntStateOf(0) }
-    var remainingSeconds by rememberSaveable { mutableIntStateOf(15) }
+    var remainingSeconds by rememberSaveable { mutableIntStateOf(60) }
+    var timerDeadlineElapsedRealtime by rememberSaveable { mutableLongStateOf(0L) }
+    var roundStartedAtElapsedRealtime by rememberSaveable { mutableLongStateOf(0L) }
     var quizStarted by rememberSaveable { mutableStateOf(false) }
     var subjectSelected by rememberSaveable { mutableStateOf(false) }
     var showMathModePicker by rememberSaveable { mutableStateOf(false) }
@@ -497,55 +500,27 @@ fun QuizScreen(onResultScreenChange: (Boolean) -> Unit = {}, onModePickerScreenC
         onModePickerScreenChange(subjectSelected && !showMathModePicker)
     }
 
-    val timeLimitSeconds = when (difficulty) {
-        QuizDifficulty.EASY -> 15
-        QuizDifficulty.MEDIUM -> 9
-        QuizDifficulty.HARD -> 5
-    }
-    val activeTimerLimitSeconds = if (mode == QuizMode.SPEED) 60 else timeLimitSeconds
+    // Only Speed uses a countdown; other modes rely on their own completion rules.
+    val activeTimerLimitSeconds = 60
     val answeredQuestions = if (mode == QuizMode.SPEED) {
         correctAnswers + mistakes
     } else {
         (correctAnswers + mistakes).coerceAtMost(questions.size)
     }
 
-    LaunchedEffect(finished, remainingSeconds, timedMode, quizStarted, questionIndex, difficulty, mode, selectedAnswer) {
-        if (quizStarted && timedMode && !finished && (selectedAnswer == -1 || mode == QuizMode.SPEED) && remainingSeconds > 0) {
-            delay(1_000)
-            if (quizStarted && !finished && (selectedAnswer == -1 || mode == QuizMode.SPEED)) {
-                remainingSeconds -= 1
-                elapsedSeconds += 1
-            }
-        } else if (quizStarted && timedMode && !finished && (selectedAnswer == -1 || mode == QuizMode.SPEED) && remainingSeconds == 0) {
-            if (mode == QuizMode.SPEED) {
-                finished = true
-            } else {
-                val timedOutQuestion = questions.getOrNull(questionIndex)
-                if (timedOutQuestion != null) {
-                    mistakes += 1
-                    correctStreak = 0
-                    val activeDifficulty = timedOutQuestion.difficulty ?: difficulty
-                    dashboardViewModel.saveQuizMistake(
-                        QuizMistakeEntity(
-                            subject = subject.name,
-                            difficulty = activeDifficulty.name,
-                            prompt = timedOutQuestion.prompt,
-                            optionsJson = JSONArray(timedOutQuestion.options).toString(),
-                            correctAnswer = timedOutQuestion.options[timedOutQuestion.answerIndex],
-                            chosenAnswer = "Время вышло",
-                            lastWrongAtEpochMillis = System.currentTimeMillis()
-                        )
-                    )
-                }
-                if ((mode == QuizMode.SURVIVAL && mistakes >= 3) ||
-                    questionIndex == questions.lastIndex
-                ) {
+    LaunchedEffect(quizStarted, finished, mode, timerDeadlineElapsedRealtime) {
+        if (quizStarted && !finished && mode == QuizMode.SPEED && timerDeadlineElapsedRealtime > 0L) {
+            while (quizStarted && !finished) {
+                val now = android.os.SystemClock.elapsedRealtime()
+                val remainingMillis = timerDeadlineElapsedRealtime - now
+                remainingSeconds = ceil(remainingMillis.coerceAtLeast(0L) / 1_000.0).toInt()
+                elapsedSeconds = ((now - roundStartedAtElapsedRealtime).coerceAtLeast(0L) / 1_000L).toInt()
+                if (remainingMillis <= 0L) {
+                    remainingSeconds = 0
                     finished = true
-                } else {
-                    questionIndex += 1
-                    selectedAnswer = -1
-                    remainingSeconds = timeLimitSeconds
+                    break
                 }
+                delay(100L)
             }
         }
     }
@@ -563,7 +538,7 @@ fun QuizScreen(onResultScreenChange: (Boolean) -> Unit = {}, onModePickerScreenC
             } else {
                 questionIndex += 1
                 selectedAnswer = -1
-                if (mode != QuizMode.SPEED) remainingSeconds = timeLimitSeconds
+                
             }
         }
     }
@@ -595,7 +570,10 @@ fun QuizScreen(onResultScreenChange: (Boolean) -> Unit = {}, onModePickerScreenC
         historySaved = false
         roundStartedAt = System.currentTimeMillis()
         finished = false
-        remainingSeconds = if (mode == QuizMode.SPEED) 60 else timeLimitSeconds
+        val nowElapsed = android.os.SystemClock.elapsedRealtime()
+        roundStartedAtElapsedRealtime = nowElapsed
+        timerDeadlineElapsedRealtime = if (mode == QuizMode.SPEED) nowElapsed + 60_000L else 0L
+        remainingSeconds = 60
         if (mode == QuizMode.DAILY) shuffleSeed = (System.currentTimeMillis() / 86_400_000L).toInt()
         else shuffleSeed += 1
     }
@@ -668,7 +646,7 @@ fun QuizScreen(onResultScreenChange: (Boolean) -> Unit = {}, onModePickerScreenC
                     onChooseMode = {
                         if (it != QuizMode.DAILY || !dailyCompleted) {
                             modeName = it.name
-                            timedMode = true
+                            timedMode = it == QuizMode.SPEED
                             showMathModePicker = false
                         }
                     }
@@ -765,10 +743,27 @@ fun QuizScreen(onResultScreenChange: (Boolean) -> Unit = {}, onModePickerScreenC
                     }
                 }
             } else {
-                if (correctStreak >= 2) Surface(shape = RoundedCornerShape(16.dp), color = Color(0xFF49351F)) {
-                    Row(Modifier.fillMaxWidth().padding(13.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Text("🔥", fontSize = 20.sp)
-                        Text("  Серия правильных ответов: $correctStreak", color = Color(0xFFFFD18A), fontWeight = FontWeight.Bold)
+                if (correctStreak >= 2) {
+                    val streakProgress = (correctStreak % 5) / 5f
+                    val nextMilestone = ((correctStreak / 5) + 1) * 5
+                    val flameScale by animateFloatAsState(targetValue = if (correctStreak % 5 == 0) 1.18f else 1f,
+                        animationSpec = tween(260, easing = FastOutSlowInEasing), label = "streak-flame-scale")
+                    Surface(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(18.dp), color = Color.Transparent,
+                        border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFFFB45F).copy(alpha = 0.48f))) {
+                        Row(modifier = Modifier.background(Brush.horizontalGradient(listOf(Color(0xFF513323), Color(0xFF33263A))))
+                            .padding(horizontal = 14.dp, vertical = 11.dp), verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(11.dp)) {
+                            Text("🔥", modifier = Modifier.scale(flameScale), fontSize = 25.sp)
+                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Text("$correctStreak подряд", color = Color(0xFFFFD49A), fontWeight = FontWeight.ExtraBold)
+                                    Spacer(Modifier.weight(1f))
+                                    Text("цель $nextMilestone", color = Color(0xFFD8BCA8), style = MaterialTheme.typography.labelSmall)
+                                }
+                                LinearProgressIndicator(progress = streakProgress, modifier = Modifier.fillMaxWidth().height(5.dp),
+                                    color = Color(0xFFFFB45F), trackColor = Color.White.copy(alpha = 0.13f))
+                            }
+                        }
                     }
                 }
                 Surface(modifier = Modifier.fillMaxWidth().animateContentSize(), shape = RoundedCornerShape(28.dp), color = Color(0xFF25233A), border = androidx.compose.foundation.BorderStroke(1.dp, quizModeAccent(mode).copy(alpha = 0.42f))) {
@@ -786,36 +781,21 @@ fun QuizScreen(onResultScreenChange: (Boolean) -> Unit = {}, onModePickerScreenC
                     }
                 }
             }
-            Surface(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(17.dp),
-                color = Color.White.copy(alpha = 0.055f),
-                border = androidx.compose.foundation.BorderStroke(1.dp, Color.White.copy(alpha = 0.07f))
-            ) {
-                Column(Modifier.padding(horizontal = 15.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text("◷", color = quizModeAccent(mode), fontSize = 18.sp, fontWeight = FontWeight.Bold)
-                        Text(
-                            if (mode == QuizMode.SPEED) "  ВРЕМЯ РАУНДА" else "  ВРЕМЯ НА ОТВЕТ",
-                            color = Color(0xFFB9B3D2),
-                            style = MaterialTheme.typography.labelSmall,
-                            fontWeight = FontWeight.Bold,
-                            modifier = Modifier.weight(1f)
-                        )
-                        Text(
-                            if (!timedMode) "Без таймера" else "$remainingSeconds сек.",
-                            color = if (timedMode && remainingSeconds <= 5) Color(0xFFFF7888) else Color.White,
-                            fontWeight = FontWeight.ExtraBold,
-                            fontSize = 16.sp
-                        )
-                    }
-                    if (timedMode) {
-                        LinearProgressIndicator(
-                            progress = timerFraction,
-                            modifier = Modifier.fillMaxWidth().height(5.dp),
-                            color = if (remainingSeconds <= 5) Color(0xFFFF6878) else quizModeAccent(mode),
-                            trackColor = Color.White.copy(alpha = 0.10f)
-                        )
+            if (mode == QuizMode.SPEED) {
+                Surface(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(17.dp),
+                    color = Color.White.copy(alpha = 0.055f),
+                    border = androidx.compose.foundation.BorderStroke(1.dp, Color.White.copy(alpha = 0.07f))) {
+                    Column(Modifier.padding(horizontal = 15.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text("◷", color = quizModeAccent(mode), fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                            Text("  ВРЕМЯ РАУНДА", color = Color(0xFFB9B3D2), style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                            Text("$remainingSeconds сек.", color = if (remainingSeconds <= 10) Color(0xFFFF7888) else Color.White,
+                                fontWeight = FontWeight.ExtraBold, fontSize = 16.sp)
+                        }
+                        LinearProgressIndicator(progress = timerFraction, modifier = Modifier.fillMaxWidth().height(5.dp),
+                            color = if (remainingSeconds <= 10) Color(0xFFFF6878) else quizModeAccent(mode),
+                            trackColor = Color.White.copy(alpha = 0.10f))
                     }
                 }
             }
@@ -1296,23 +1276,18 @@ private fun QuizModeCard(
                 modifier = Modifier.fillMaxSize()
                     .background(Brush.linearGradient(if (disabled) listOf(Color(0xFF777777), Color(0xFF999999)) else palette))
             ) {
-                if (option != QuizMode.DAILY) {
-                    Text(
-                        option.icon,
-                        modifier = Modifier.align(Alignment.CenterEnd)
-                            .padding(end = 5.dp),
-                        fontSize = if (compact) 76.sp else 94.sp,
-                        color = Color.White.copy(alpha = 0.17f)
-                    )
-                } else {
-                    Text(
-                        "7",
-                        modifier = Modifier.align(Alignment.CenterEnd).padding(end = 13.dp),
-                        fontSize = 104.sp,
-                        fontWeight = FontWeight.ExtraBold,
-                        color = Color.White.copy(alpha = 0.13f)
-                    )
-                }
+                Text(option.icon, modifier = Modifier.align(Alignment.CenterEnd)
+                    .padding(end = if (compact) 5.dp else 12.dp),
+                    fontSize = when (option) {
+                        QuizMode.SPEED, QuizMode.SURVIVAL -> if (compact) 88.sp else 104.sp
+                        QuizMode.DAILY -> if (compact) 78.sp else 96.sp
+                        else -> if (compact) 76.sp else 94.sp
+                    },
+                    color = Color.White.copy(alpha = when (option) {
+                        QuizMode.SPEED, QuizMode.SURVIVAL -> 0.34f
+                        QuizMode.DAILY -> 0.27f
+                        else -> 0.19f
+                    }))
                 Column(
                     modifier = Modifier.fillMaxSize()
                         .padding(horizontal = if (compact) 8.dp else 15.dp, vertical = 12.dp),
@@ -1322,25 +1297,7 @@ private fun QuizModeCard(
                         modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.Top
                     ) {
-                        if (option == QuizMode.DAILY) {
-                            Surface(
-                                shape = RoundedCornerShape(if (compact) 11.dp else 15.dp),
-                                color = Color.White.copy(alpha = 0.22f)
-                            ) {
-                                Column(
-                                    modifier = Modifier.padding(horizontal = 7.dp, vertical = 5.dp),
-                                    horizontalAlignment = Alignment.CenterHorizontally,
-                                    verticalArrangement = Arrangement.spacedBy((-3).dp)
-                                ) {
-                                    Text("FEB", style = MaterialTheme.typography.labelSmall,
-                                        color = Color.White, fontWeight = FontWeight.Bold)
-                                    Text("7", style = MaterialTheme.typography.titleLarge,
-                                        color = Color.White, fontWeight = FontWeight.ExtraBold)
-                                }
-                            }
-                        } else {
-                            Spacer(Modifier.size(if (compact) 44.dp else 54.dp))
-                        }
+                        Spacer(Modifier.size(if (compact) 44.dp else 54.dp))
                         Spacer(Modifier.weight(1f))
                         Text(
                             "0${index + 1}",
