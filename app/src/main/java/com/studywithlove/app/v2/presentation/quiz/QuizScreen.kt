@@ -630,7 +630,7 @@ private fun QuizResultScreen(
         QuizMode.REVIEW -> "Разобрано ошибок: $totalQuestions"
     }
 
-    Surface(modifier = Modifier.fillMaxSize(), color = background) {
+    Surface(modifier = Modifier.fillMaxSize(), color = Color(0xFFFF1744)) { // TEMP bottom-bar layer diagnostic
         Column(
             modifier = Modifier.fillMaxSize()
                 .verticalScroll(rememberScrollState())
@@ -804,7 +804,7 @@ private fun QuizLandingScreen(
     onChooseSubject: (QuizSubject) -> Unit
 ) {
     Column(
-        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())
+        modifier = Modifier.fillMaxSize().background(Color(0xFFFF1744)).verticalScroll(rememberScrollState())
             .padding(horizontal = 8.dp)
             .padding(top = 12.dp, bottom = 120.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
