@@ -93,6 +93,12 @@ private enum class QuizMode(val title: String, val subtitle: String, val icon: S
 }
 private data class DifficultyOption(val level: QuizDifficulty, val title: String, val time: String, val icon: String)
 
+private fun difficultyAccent(level: QuizDifficulty): Color = when (level) {
+    QuizDifficulty.EASY -> Color(0xFF55C98A)
+    QuizDifficulty.MEDIUM -> Color(0xFFFFC247)
+    QuizDifficulty.HARD -> Color(0xFFFF5968)
+}
+
 private fun quizModeAccent(mode: QuizMode): Color = when (mode) {
     QuizMode.CLASSIC -> Color(0xFF6387FF)
     QuizMode.DAILY -> Color(0xFFAA82FF)
@@ -1350,13 +1356,18 @@ private fun QuizSetupScreen(
     val scrollState = rememberScrollState()
     val scope = rememberCoroutineScope()
     val density = LocalDensity.current
-    val accent = quizModeAccent(selectedMode)
+    val modeAccent = quizModeAccent(selectedMode)
     val backgroundPulse = rememberInfiniteTransition(label = "difficulty-background")
-    val glow by backgroundPulse.animateFloat(initialValue = 0.08f, targetValue = 0.26f,
-        animationSpec = infiniteRepeatable(tween(2400), repeatMode = RepeatMode.Reverse), label = "difficulty-glow")
+    val glow by backgroundPulse.animateFloat(initialValue = 0.025f, targetValue = 0.075f,
+        animationSpec = infiniteRepeatable(tween(3200), repeatMode = RepeatMode.Reverse), label = "difficulty-glow")
     Column(
         modifier = Modifier.fillMaxSize()
-            .background(Brush.linearGradient(listOf(Color(0xFF101326), accent.copy(alpha = glow), Color(0xFF19152E), accent.copy(alpha = glow * 0.65f), Color(0xFF101326))))
+            .background(Brush.verticalGradient(listOf(
+                Color(0xFF101326),
+                Color(0xFF19152E).copy(alpha = 0.96f),
+                modeAccent.copy(alpha = glow).compositeOver(Color(0xFF19152E)),
+                Color(0xFF101326)
+            )))
             .padding(horizontal = 18.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
@@ -1384,12 +1395,12 @@ private fun QuizSetupScreen(
                         },
                     shape = RoundedCornerShape(23.dp),
                     color = when {
-                        selected -> accent.copy(alpha = 0.34f)
+                        selected -> difficultyAccent(option.level).copy(alpha = 0.30f)
                         else -> Color(0xFF242438)
                     },
                     border = androidx.compose.foundation.BorderStroke(
                         if (selected) 2.dp else 1.dp,
-                        if (selected) accent else Color.White.copy(alpha = 0.10f)
+                        if (selected) difficultyAccent(option.level) else Color.White.copy(alpha = 0.10f)
                     ),
                     shadowElevation = if (selected) 9.dp else 1.dp
                 ) {
@@ -1407,7 +1418,7 @@ private fun QuizSetupScreen(
                                 style = MaterialTheme.typography.labelMedium
                             )
                         }
-                        if (selected) Text("✓", color = accent, fontWeight = FontWeight.ExtraBold, fontSize = 22.sp)
+                        if (selected) Text("✓", color = difficultyAccent(option.level), fontWeight = FontWeight.ExtraBold, fontSize = 22.sp)
                     }
                 }
             }
