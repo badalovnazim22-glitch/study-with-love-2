@@ -97,6 +97,7 @@ import androidx.compose.ui.unit.dp
 import com.studywithlove.app.v2.domain.study.StudyModule
 import com.studywithlove.app.v2.presentation.home.HomeScreen
 import com.studywithlove.app.v2.presentation.study.StudySessionScreen
+import com.studywithlove.app.v2.presentation.study.LessonsScreen
 import com.studywithlove.app.v2.presentation.quiz.QuizScreen
 import com.studywithlove.app.v2.presentation.planner.PlannerScreen
 import com.studywithlove.app.v2.presentation.exam.ExamScreen
@@ -551,7 +552,7 @@ private fun ModuleDestination(
                 vertical = if (module == StudyModule.QUIZ) 0.dp else 18.dp
             )
             .then(
-                if (module == StudyModule.PROGRESS || module == StudyModule.ACHIEVEMENTS || module == StudyModule.ATMOSPHERE || module == StudyModule.EXAM) {
+                if (module == StudyModule.PROGRESS || module == StudyModule.ACHIEVEMENTS || module == StudyModule.ATMOSPHERE || module == StudyModule.EXAM || module == StudyModule.STUDY) {
                     Modifier.verticalScroll(rememberScrollState())
                 } else Modifier
             ),
@@ -585,7 +586,7 @@ private fun ModuleDestination(
         } else if (module == StudyModule.PLANNER) {
             PlannerScreen()
         } else if (module == StudyModule.STUDY) {
-            PlannerScreen()
+            LessonsScreen()
         } else if (module == StudyModule.EXAM) {
             ExamScreen()
         } else if (module == StudyModule.ATMOSPHERE) {
@@ -617,7 +618,7 @@ private fun ModuleDestination(
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
-        if (module != StudyModule.QUIZ) {
+        if (module != StudyModule.QUIZ && module != StudyModule.STUDY) {
             Spacer(Modifier.height(24.dp))
             Button(onClick = onBack) {
                 Text("На главную")
