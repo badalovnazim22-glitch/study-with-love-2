@@ -234,7 +234,7 @@ fun ExamScreen() {
                                 persistTopics()
                             })
                             Text(topic.title, modifier = Modifier.weight(1f))
-                            TextButton(onClick = { topics.removeAt(index); saveTopics(context, topics.toList()) }) {
+                            TextButton(onClick = { topics.removeAt(index); persistTopics() }) {
                                 Text("Убрать")
                             }
                         }
@@ -389,7 +389,7 @@ fun ExamScreen() {
             confirmButton = {
                 TextButton(enabled = topicTitle.isNotBlank(), onClick = {
                     topics.add(ExamTopic(topicTitle.trim(), false))
-                    saveTopics(context, topics.toList())
+                    persistTopics()
                     showTopicDialog = false
                 }) { Text("Добавить") }
             },
