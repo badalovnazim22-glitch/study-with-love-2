@@ -6,6 +6,7 @@ import com.studywithlove.app.v2.data.database.LegacyDataStoreMigrator
 import com.studywithlove.app.v2.data.database.StudyDatabase
 import com.studywithlove.app.v2.data.database.StudyStatsEntity
 import com.studywithlove.app.v2.data.database.StudySessionEntity
+import com.studywithlove.app.v2.data.database.StudyActivityDayEntity
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
@@ -32,10 +33,8 @@ class StudyStatsStore(context: Context) {
     // Derive streaks from the activity history, so quiz practice is counted too.
     private val activityDates: Flow<List<LocalDate>> = flow {
         migrator.migrateIfNeeded()
-        emitAll(database.studySessionDao().observeAllStudyActivity().map { timestamps ->
-            timestamps.mapNotNull { timestamp ->
-                runCatching { Instant.ofEpochMilli(timestamp).atZone(ZoneId.systemDefault()).toLocalDate() }.getOrNull()
-            }.distinct().sorted()
+        emitAll(database.studySessionDao().observeAllStudyActivity().map { dates ->
+            dates.mapNotNull { value -> runCatching { LocalDate.parse(value) }.getOrNull() }.distinct().sorted()
         })
     }
 
@@ -111,7 +110,10 @@ class StudyStatsStore(context: Context) {
     suspend fun recordCompletedSession() {
         migrator.migrateIfNeeded()
         database.withTransaction {
-            database.studySessionDao().insert(StudySessionEntity(completedAtEpochMillis = System.currentTimeMillis()))
+            val completedAt = System.currentTimeMillis()
+            database.studySessionDao().insert(StudySessionEntity(completedAtEpochMillis = completedAt))
+            val activityDate = Instant.ofEpochMilli(completedAt).atZone(ZoneId.systemDefault()).toLocalDate()
+            database.studySessionDao().recordActivityDay(StudyActivityDayEntity(activityDate.toString()))
             val previous = database.studyStatsDao().getStats() ?: StudyStatsEntity()
             val today = LocalDate.now()
             val lastDate = previous.lastStudyDate?.let {
