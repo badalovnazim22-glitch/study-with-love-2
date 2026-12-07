@@ -117,10 +117,15 @@ class MainActivity : ComponentActivity() {
             val darkTheme by settingsViewModel.darkTheme.collectAsState()
             val accentTheme by settingsViewModel.accentTheme.collectAsState()
             SideEffect {
-                window.statusBarColor = if (darkTheme) android.graphics.Color.rgb(16, 19, 38) else android.graphics.Color.WHITE
+                // Draw the app background continuously behind both system bars.
+                window.statusBarColor = android.graphics.Color.TRANSPARENT
                 window.navigationBarColor = android.graphics.Color.TRANSPARENT
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                    window.navigationBarDividerColor = android.graphics.Color.TRANSPARENT
+                }
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                     window.isNavigationBarContrastEnforced = false
+                    window.isStatusBarContrastEnforced = false
                 }
                 WindowCompat.getInsetsController(window, window.decorView).apply {
                     isAppearanceLightStatusBars = !darkTheme
@@ -203,7 +208,10 @@ private fun StudyWithLoveApp(settingsViewModel: SettingsViewModel) {
         if (settingsOpen) settingsOpen = false else selectedModuleName = null
     }
 
-    Box(modifier = Modifier.fillMaxSize()) {
+    Box(
+        modifier = Modifier.fillMaxSize()
+            .background(MaterialTheme.colorScheme.background)
+    ) {
         AnimatedContent(
             targetState = destinationKey,
             modifier = Modifier.fillMaxSize().statusBarsPadding().imePadding().padding(
