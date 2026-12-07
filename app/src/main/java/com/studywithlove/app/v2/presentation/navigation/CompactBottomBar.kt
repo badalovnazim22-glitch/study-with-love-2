@@ -48,7 +48,13 @@ fun CompactBottomBar(
 ) {
     // Scaffold reserves the navigation area so page content cannot be obscured.
     Box(
-        modifier = modifier.navigationBarsPadding().imePadding(),
+        modifier = modifier
+            .fillMaxWidth()
+            // Keep the area around the floating pill transparent; only the pill
+            // Surface below paints a background.
+            .background(androidx.compose.ui.graphics.Color.Transparent)
+            .navigationBarsPadding()
+            .imePadding(),
         contentAlignment = Alignment.BottomCenter
     ) {
         Surface(
