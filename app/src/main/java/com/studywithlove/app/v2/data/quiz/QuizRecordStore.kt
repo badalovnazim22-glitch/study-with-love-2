@@ -18,7 +18,7 @@ import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 
-private val Context.quizProgressDataStore by preferencesDataStore(name = "quiz_progress")
+internal val Context.quizProgressDataStore by preferencesDataStore(name = "quiz_progress")
 
 class QuizRecordStore(context: Context) {
     private val appContext = context.applicationContext
