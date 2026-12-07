@@ -44,6 +44,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalView
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -202,6 +203,12 @@ private fun StudyWithLoveApp(settingsViewModel: SettingsViewModel) {
     val weekdaysOnly by settingsViewModel.reminderWeekdaysOnly.collectAsState()
     val defaultSessionMinutes by settingsViewModel.defaultSessionMinutes.collectAsState()
     val selectedModule = StudyModule.entries.firstOrNull { it.name == selectedModuleName }
+    val screenWidthDp = LocalConfiguration.current.screenWidthDp
+    val contentHorizontalPadding = when {
+        screenWidthDp < 360 -> 14.dp
+        screenWidthDp >= 600 -> 32.dp
+        else -> 22.dp
+    }
     val destinationKey = when {
         settingsOpen -> "settings"
         selectedModuleName != null -> selectedModuleName!!
@@ -533,11 +540,11 @@ private fun ModuleDestination(
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
             .padding(
-                horizontal = if (module == StudyModule.QUIZ) 0.dp else 22.dp,
+                horizontal = if (module == StudyModule.QUIZ) 0.dp else contentHorizontalPadding,
                 vertical = if (module == StudyModule.QUIZ) 0.dp else 18.dp
             )
             .then(
-                if (module == StudyModule.ACHIEVEMENTS || module == StudyModule.ATMOSPHERE) {
+                if (module == StudyModule.PROGRESS || module == StudyModule.ACHIEVEMENTS || module == StudyModule.ATMOSPHERE || module == StudyModule.EXAM) {
                     Modifier.verticalScroll(rememberScrollState())
                 } else Modifier
             ),
