@@ -168,6 +168,8 @@ interface QuizHistoryDao {
     @Query("SELECT * FROM quiz_history ORDER BY completedAtEpochMillis DESC LIMIT 10")
     fun observeRecent(): kotlinx.coroutines.flow.Flow<List<QuizHistoryEntity>>
     @Insert suspend fun insert(history: QuizHistoryEntity)
+    @Query("DELETE FROM quiz_history WHERE id NOT IN (SELECT id FROM quiz_history ORDER BY completedAtEpochMillis DESC, id DESC LIMIT :keepCount)")
+    suspend fun keepNewest(keepCount: Int)
 }
 
 @Dao
@@ -186,6 +188,9 @@ interface QuizMistakeDao {
 
     @Query("UPDATE quiz_mistakes SET isResolved = 1 WHERE id = :id")
     suspend fun markResolved(id: Long)
+
+    @Query("DELETE FROM quiz_mistakes WHERE id NOT IN (SELECT id FROM quiz_mistakes ORDER BY isResolved ASC, lastWrongAtEpochMillis DESC, id DESC LIMIT :keepCount)")
+    suspend fun keepMostRelevant(keepCount: Int)
 }
 
 @Dao
@@ -199,7 +204,7 @@ interface MigrationStateDao {
 
 @Database(
     entities = [StudyStatsEntity::class, QuizRecordEntity::class, PlannerTaskEntity::class, StudySessionEntity::class, MigrationStateEntity::class, QuizHistoryEntity::class, QuizMistakeEntity::class],
-    version = 5,
+    version = 6,
     exportSchema = false
 )
 abstract class StudyDatabase : RoomDatabase() {
@@ -245,12 +250,19 @@ abstract class StudyDatabase : RoomDatabase() {
             }
         }
 
+        private val MIGRATION_5_6 = object : Migration(5, 6) {
+            override fun migrate(database: SupportSQLiteDatabase) {
+                database.execSQL("DELETE FROM quiz_history WHERE id NOT IN (SELECT id FROM quiz_history ORDER BY completedAtEpochMillis DESC, id DESC LIMIT 100)")
+                database.execSQL("DELETE FROM quiz_mistakes WHERE id NOT IN (SELECT id FROM quiz_mistakes ORDER BY isResolved ASC, lastWrongAtEpochMillis DESC, id DESC LIMIT 200)")
+            }
+        }
+
         fun get(context: Context): StudyDatabase = INSTANCE ?: synchronized(this) {
             INSTANCE ?: Room.databaseBuilder(
                 context.applicationContext,
                 StudyDatabase::class.java,
                 "study_with_love_v2.db"
-            ).addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5).build().also { INSTANCE = it }
+            ).addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6).build().also { INSTANCE = it }
         }
     }
 }
