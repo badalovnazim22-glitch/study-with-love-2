@@ -66,7 +66,12 @@ object StudyReminderScheduler {
         val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         if (Build.VERSION.SDK_INT >= 26) {
             manager.createNotificationChannel(
-                NotificationChannel(CHANNEL_ID, "Напоминания об учёбе", NotificationManager.IMPORTANCE_DEFAULT)
+                NotificationChannel(CHANNEL_ID, "Напоминания об учёбе", NotificationManager.IMPORTANCE_DEFAULT).apply {
+                    enableLights(true)
+                    lightColor = android.graphics.Color.rgb(155, 140, 255)
+                    enableVibration(true)
+                    vibrationPattern = longArrayOf(0, 120, 70, 120)
+                }
             )
         }
         val notification = NotificationCompat.Builder(context, CHANNEL_ID)
@@ -84,6 +89,8 @@ object StudyReminderScheduler {
             .setColor(android.graphics.Color.rgb(155, 140, 255))
             .setStyle(NotificationCompat.BigTextStyle().bigText("Открой Study with Love и продолжи свой прогресс."))
             .setPriority(NotificationCompat.PRIORITY_DEFAULT)
+            .setCategory(NotificationCompat.CATEGORY_REMINDER)
+            .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
             .setAutoCancel(true)
             .build()
         NotificationManagerCompat.from(context).notify(REQUEST_CODE, notification)
