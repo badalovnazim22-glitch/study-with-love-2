@@ -1,5 +1,11 @@
 package com.studywithlove.app.v2.data.quiz
 
+internal fun updatedExperiencePoints(current: Int, earned: Int): Int {
+    if (earned <= 0) return current.coerceAtLeast(0)
+    return (current.coerceAtLeast(0).toLong() + earned.toLong())
+        .coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
+}
+
 import android.content.Context
 import androidx.room.withTransaction
 import androidx.datastore.preferences.core.intPreferencesKey
@@ -76,8 +82,8 @@ class QuizRecordStore(context: Context) {
         val subjectKey = if (subject.equals("MATH", ignoreCase = true)) "MATH" else "ENGLISH"
         database.withTransaction {
             val dao = database.quizExperienceDao()
-            val total = ((dao.getPoints("TOTAL") ?: 0).toLong() + points).coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
-            val subjectTotal = ((dao.getPoints(subjectKey) ?: 0).toLong() + points).coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
+            val total = updatedExperiencePoints(dao.getPoints("TOTAL") ?: 0, points)
+            val subjectTotal = updatedExperiencePoints(dao.getPoints(subjectKey) ?: 0, points)
             dao.save(com.studywithlove.app.v2.data.database.QuizExperienceEntity("TOTAL", total))
             dao.save(com.studywithlove.app.v2.data.database.QuizExperienceEntity(subjectKey, subjectTotal))
         }
