@@ -121,8 +121,10 @@ class MainActivity : ComponentActivity() {
                 val systemBarColor = MaterialTheme.colorScheme.background.toArgb()
                 SideEffect {
                     // Keep Android system bars on the same surface as the active app theme.
-                    window.statusBarColor = systemBarColor
-                    window.navigationBarColor = systemBarColor
+                    // Draw the app surface behind Android's system bars.
+                    // The root Box paints the background; the floating pill must not.
+                    window.statusBarColor = android.graphics.Color.TRANSPARENT
+                    window.navigationBarColor = android.graphics.Color.TRANSPARENT
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
                         window.navigationBarDividerColor = android.graphics.Color.TRANSPARENT
                     }
@@ -427,33 +429,38 @@ private fun CompactBottomBar(
     selectedDestination: String?,
     onDestinationSelected: (String) -> Unit
 ) {
-    Surface(
-        modifier = modifier
-            .widthIn(max = 390.dp)
-            .fillMaxWidth()
-            .navigationBarsPadding()
-            .imePadding()
-            .padding(horizontal = 12.dp)
-            .padding(top = 8.dp, bottom = 16.dp)
-            .height(64.dp),
-        shape = RoundedCornerShape(36.dp),
-        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.78f),
-        tonalElevation = 3.dp,
-        shadowElevation = 14.dp,
-        border = androidx.compose.foundation.BorderStroke(
-            1.dp,
-            MaterialTheme.colorScheme.outline.copy(alpha = 0.16f)
-        )
+    // Insets belong to the positioning wrapper, not to the pill surface.
+    // This leaves the system-gesture area showing the screen background.
+    Box(
+        modifier = modifier.navigationBarsPadding().imePadding(),
+        contentAlignment = Alignment.BottomCenter
     ) {
-        Row(
-            modifier = Modifier.fillMaxSize().padding(horizontal = 5.dp, vertical = 5.dp),
-            verticalAlignment = Alignment.CenterVertically
+        Surface(
+            modifier = Modifier
+                .widthIn(max = 390.dp)
+                .fillMaxWidth()
+                .padding(horizontal = 12.dp)
+                .padding(top = 8.dp, bottom = 16.dp)
+                .height(64.dp),
+            shape = RoundedCornerShape(36.dp),
+            color = MaterialTheme.colorScheme.surface.copy(alpha = 0.78f),
+            tonalElevation = 3.dp,
+            shadowElevation = 14.dp,
+            border = androidx.compose.foundation.BorderStroke(
+                1.dp,
+                MaterialTheme.colorScheme.outline.copy(alpha = 0.16f)
+            )
         ) {
-            CompactNavigationItem("home", Icons.Rounded.Home, "Главная", selectedDestination, onDestinationSelected)
-            CompactNavigationItem("STUDY", Icons.Rounded.MenuBook, "Уроки", selectedDestination, onDestinationSelected)
-            CompactNavigationItem("QUIZ", Icons.Rounded.Quiz, "Викторина", selectedDestination, onDestinationSelected)
-            CompactNavigationItem("EXAM", Icons.Rounded.School, "Мой экзамен", selectedDestination, onDestinationSelected)
-            CompactNavigationItem("TIMER", Icons.Rounded.Timer, "Таймер", selectedDestination, onDestinationSelected)
+            Row(
+                modifier = Modifier.fillMaxSize().padding(horizontal = 5.dp, vertical = 5.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                CompactNavigationItem("home", Icons.Rounded.Home, "Главная", selectedDestination, onDestinationSelected)
+                CompactNavigationItem("STUDY", Icons.Rounded.MenuBook, "Уроки", selectedDestination, onDestinationSelected)
+                CompactNavigationItem("QUIZ", Icons.Rounded.Quiz, "Викторина", selectedDestination, onDestinationSelected)
+                CompactNavigationItem("EXAM", Icons.Rounded.School, "Мой экзамен", selectedDestination, onDestinationSelected)
+                CompactNavigationItem("TIMER", Icons.Rounded.Timer, "Таймер", selectedDestination, onDestinationSelected)
+            }
         }
     }
 }
