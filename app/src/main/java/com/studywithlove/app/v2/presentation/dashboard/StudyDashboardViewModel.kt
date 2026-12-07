@@ -30,14 +30,25 @@ class StudyDashboardViewModel(application: Application) : AndroidViewModel(appli
     private val quizRecordStore = QuizRecordStore(application)
 
     private val baseUiState = combine(
-        statsStore.completedSessions,
-        statsStore.currentStreak,
-        statsStore.longestStreak,
-        quizRecordStore.bestOverallScore,
-        statsStore.weeklyActivity,
-        statsStore.studyDays
-    ) { sessions, streak, longest, quizBest, weekly, studyDays ->
-        StudyDashboardUiState(sessions, streak, longest, quizBest, weekly, studyDays)
+        combine(
+            statsStore.completedSessions,
+            statsStore.currentStreak,
+            statsStore.longestStreak
+        ) { sessions, streak, longest -> Triple(sessions, streak, longest) },
+        combine(
+            quizRecordStore.bestOverallScore,
+            statsStore.weeklyActivity,
+            statsStore.studyDays
+        ) { quizBest, weekly, studyDays -> Triple(quizBest, weekly, studyDays) }
+    ) { activity, quiz ->
+        StudyDashboardUiState(
+            completedSessions = activity.first,
+            currentStreak = activity.second,
+            longestStreak = activity.third,
+            bestQuizScore = quiz.first,
+            weeklyActivity = quiz.second,
+            studyDays = quiz.third
+        )
     }
 
     val uiState: StateFlow<StudyDashboardUiState> = combine(baseUiState, statsStore.heatmapActivity) { state, heatmap ->
