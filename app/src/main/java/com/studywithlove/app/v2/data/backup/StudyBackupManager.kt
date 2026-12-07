@@ -10,6 +10,8 @@ import com.studywithlove.app.v2.data.database.StudyDatabase
 import com.studywithlove.app.v2.data.database.StudySessionEntity
 import com.studywithlove.app.v2.data.database.StudyStatsEntity
 import com.studywithlove.app.v2.data.database.StudyActivityDayEntity
+import com.studywithlove.app.v2.data.database.QuizHistoryEntity
+import com.studywithlove.app.v2.data.database.QuizMistakeEntity
 import com.studywithlove.app.v2.data.planner.PlannerReminderScheduler
 import java.time.Instant
 import java.time.LocalDate
@@ -34,6 +36,8 @@ class StudyBackupManager(context: Context) {
         val tasks = database.plannerTaskDao().observeTasksSnapshot()
         val sessions = database.studySessionDao().getAllSnapshot()
         val activityDays = database.studySessionDao().getAllActivityDays()
+        val quizHistory = database.quizHistoryDao().getAllSnapshot()
+        val quizMistakes = database.quizMistakeDao().getAllSnapshot()
 
         val root = JSONObject()
             .put("format", FORMAT)
@@ -42,8 +46,6 @@ class StudyBackupManager(context: Context) {
             .put("stats", stats?.let {
                 JSONObject()
                     .put("completedSessions", it.completedSessions)
-                    .put("currentStreak", it.currentStreak)
-                    .put("longestStreak", it.longestStreak)
                     .put("lastStudyDate", it.lastStudyDate ?: JSONObject.NULL)
             } ?: JSONObject.NULL)
             .put("quizRecords", JSONArray().apply {
@@ -74,6 +76,23 @@ class StudyBackupManager(context: Context) {
             .put("studyActivityDays", JSONArray().apply {
                 activityDays.forEach { row -> put(row.localDate) }
             })
+            .put("quizHistory", JSONArray().apply {
+                quizHistory.forEach { row ->
+                    put(JSONObject().put("id", row.id).put("subject", row.subject).put("mode", row.mode)
+                        .put("difficulty", row.difficulty).put("score", row.score).put("totalQuestions", row.totalQuestions)
+                        .put("correctAnswers", row.correctAnswers).put("wrongAnswers", row.wrongAnswers)
+                        .put("accuracy", row.accuracy).put("elapsedSeconds", row.elapsedSeconds)
+                        .put("completedAtEpochMillis", row.completedAtEpochMillis))
+                }
+            })
+            .put("quizMistakes", JSONArray().apply {
+                quizMistakes.forEach { row ->
+                    put(JSONObject().put("id", row.id).put("subject", row.subject).put("difficulty", row.difficulty)
+                        .put("prompt", row.prompt).put("optionsJson", row.optionsJson).put("correctAnswer", row.correctAnswer)
+                        .put("chosenAnswer", row.chosenAnswer).put("wrongCount", row.wrongCount)
+                        .put("lastWrongAtEpochMillis", row.lastWrongAtEpochMillis).put("isResolved", row.isResolved))
+                }
+            })
 
         val output = appContext.contentResolver.openOutputStream(uri, "wt")
             ?: error("Не удалось открыть файл для записи.")
@@ -95,8 +114,6 @@ class StudyBackupManager(context: Context) {
         val stats = statsJson?.let {
             StudyStatsEntity(
                 completedSessions = it.optInt("completedSessions").coerceIn(0, MAX_COUNT),
-                currentStreak = it.optInt("currentStreak").coerceIn(0, MAX_COUNT),
-                longestStreak = it.optInt("longestStreak").coerceIn(0, MAX_COUNT),
                 lastStudyDate = if (it.isNull("lastStudyDate")) null else it.optString("lastStudyDate").take(10)
             )
         } ?: StudyStatsEntity()
@@ -104,7 +121,9 @@ class StudyBackupManager(context: Context) {
         val recordArray = root.getJSONArray("quizRecords")
         val taskArray = root.getJSONArray("plannerTasks")
         val sessionArray = root.getJSONArray("studySessions")
-        require(recordArray.length() <= MAX_ROWS && taskArray.length() <= MAX_ROWS && sessionArray.length() <= MAX_ROWS) {
+        val historyArray = root.optJSONArray("quizHistory") ?: JSONArray()
+        val mistakeArray = root.optJSONArray("quizMistakes") ?: JSONArray()
+        require(recordArray.length() <= MAX_ROWS && taskArray.length() <= MAX_ROWS && sessionArray.length() <= MAX_ROWS && historyArray.length() <= MAX_ROWS && mistakeArray.length() <= MAX_ROWS) {
             "В резервной копии слишком много записей."
         }
 
@@ -137,6 +156,31 @@ class StudyBackupManager(context: Context) {
                 completedAtEpochMillis = item.getLong("completedAtEpochMillis").also { require(it > 0L) }
             )
         }
+        val history = (0 until historyArray.length()).map { index ->
+            val item = historyArray.getJSONObject(index)
+            QuizHistoryEntity(
+                id = item.optLong("id").coerceAtLeast(0L),
+                subject = item.getString("subject").take(80), mode = item.getString("mode").take(80),
+                difficulty = item.getString("difficulty").take(80), score = item.getInt("score").coerceIn(0, MAX_COUNT),
+                totalQuestions = item.getInt("totalQuestions").coerceIn(0, MAX_COUNT),
+                correctAnswers = item.getInt("correctAnswers").coerceIn(0, MAX_COUNT),
+                wrongAnswers = item.getInt("wrongAnswers").coerceIn(0, MAX_COUNT),
+                accuracy = item.getInt("accuracy").coerceIn(0, 100),
+                elapsedSeconds = item.getInt("elapsedSeconds").coerceIn(0, MAX_COUNT),
+                completedAtEpochMillis = item.getLong("completedAtEpochMillis").also { require(it > 0L) }
+            )
+        }
+        val mistakes = (0 until mistakeArray.length()).map { index ->
+            val item = mistakeArray.getJSONObject(index)
+            QuizMistakeEntity(
+                id = item.optLong("id").coerceAtLeast(0L), subject = item.getString("subject").take(80),
+                difficulty = item.getString("difficulty").take(80), prompt = item.getString("prompt").take(4000),
+                optionsJson = item.getString("optionsJson").take(20000), correctAnswer = item.getString("correctAnswer").take(1000),
+                chosenAnswer = item.getString("chosenAnswer").take(1000), wrongCount = item.optInt("wrongCount", 1).coerceIn(1, MAX_COUNT),
+                lastWrongAtEpochMillis = item.getLong("lastWrongAtEpochMillis").coerceAtLeast(0L),
+                isResolved = item.optBoolean("isResolved", false)
+            )
+        }
         val activityArray = root.optJSONArray("studyActivityDays")
         val activityDays = if (activityArray != null) {
             require(activityArray.length() <= MAX_ROWS) { "В резервной копии слишком много дат активности." }
@@ -167,6 +211,10 @@ class StudyBackupManager(context: Context) {
             database.plannerTaskDao().insertAll(tasks)
             database.studySessionDao().clearAll()
             database.studySessionDao().insertAll(sessions)
+            database.quizHistoryDao().clearAll()
+            database.quizHistoryDao().insertAll(history)
+            database.quizMistakeDao().clearAll()
+            database.quizMistakeDao().insertAll(mistakes)
             database.studySessionDao().clearActivityDays()
             database.studySessionDao().insertActivityDays(activityDays)
         }
