@@ -26,8 +26,6 @@ import java.time.Instant
 data class StudyStatsEntity(
     @PrimaryKey val id: Int = 1,
     val completedSessions: Int = 0,
-    val currentStreak: Int = 0,
-    val longestStreak: Int = 0,
     val lastStudyDate: String? = null
 )
 
@@ -182,7 +180,13 @@ interface StudySessionDao {
 interface QuizHistoryDao {
     @Query("SELECT * FROM quiz_history ORDER BY completedAtEpochMillis DESC LIMIT 10")
     fun observeRecent(): kotlinx.coroutines.flow.Flow<List<QuizHistoryEntity>>
+    @Query("SELECT * FROM quiz_history ORDER BY completedAtEpochMillis ASC")
+    suspend fun getAllSnapshot(): List<QuizHistoryEntity>
     @Insert suspend fun insert(history: QuizHistoryEntity)
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertAll(items: List<QuizHistoryEntity>)
+    @Query("DELETE FROM quiz_history")
+    suspend fun clearAll()
     @Query("DELETE FROM quiz_history WHERE id NOT IN (SELECT id FROM quiz_history ORDER BY completedAtEpochMillis DESC, id DESC LIMIT :keepCount)")
     suspend fun keepNewest(keepCount: Int)
 }
@@ -191,6 +195,15 @@ interface QuizHistoryDao {
 interface QuizMistakeDao {
     @Query("SELECT * FROM quiz_mistakes WHERE subject = :subject AND isResolved = 0 ORDER BY wrongCount DESC, lastWrongAtEpochMillis DESC")
     fun observeOpenBySubject(subject: String): kotlinx.coroutines.flow.Flow<List<QuizMistakeEntity>>
+
+    @Query("SELECT * FROM quiz_mistakes ORDER BY lastWrongAtEpochMillis ASC")
+    suspend fun getAllSnapshot(): List<QuizMistakeEntity>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertAll(items: List<QuizMistakeEntity>)
+
+    @Query("DELETE FROM quiz_mistakes")
+    suspend fun clearAll()
 
     @Query("SELECT COUNT(*) FROM quiz_mistakes WHERE subject = :subject AND isResolved = 0")
     fun observeOpenCount(subject: String): kotlinx.coroutines.flow.Flow<Int>
@@ -219,7 +232,7 @@ interface MigrationStateDao {
 
 @Database(
     entities = [StudyStatsEntity::class, QuizRecordEntity::class, PlannerTaskEntity::class, StudySessionEntity::class, MigrationStateEntity::class, QuizHistoryEntity::class, QuizMistakeEntity::class, StudyActivityDayEntity::class],
-    version = 7,
+    version = 8,
     exportSchema = false
 )
 abstract class StudyDatabase : RoomDatabase() {
@@ -286,12 +299,21 @@ abstract class StudyDatabase : RoomDatabase() {
             }
         }
 
+        private val MIGRATION_7_8 = object : Migration(7, 8) {
+            override fun migrate(database: SupportSQLiteDatabase) {
+                database.execSQL("CREATE TABLE study_stats_new (id INTEGER NOT NULL PRIMARY KEY, completedSessions INTEGER NOT NULL, lastStudyDate TEXT)")
+                database.execSQL("INSERT INTO study_stats_new (id, completedSessions, lastStudyDate) SELECT id, completedSessions, lastStudyDate FROM study_stats")
+                database.execSQL("DROP TABLE study_stats")
+                database.execSQL("ALTER TABLE study_stats_new RENAME TO study_stats")
+            }
+        }
+
         fun get(context: Context): StudyDatabase = INSTANCE ?: synchronized(this) {
             INSTANCE ?: Room.databaseBuilder(
                 context.applicationContext,
                 StudyDatabase::class.java,
                 "study_with_love_v2.db"
-            ).addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7)
+            ).addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8)
                 .addCallback(object : RoomDatabase.Callback() {
                     override fun onOpen(database: SupportSQLiteDatabase) {
                         super.onOpen(database)
@@ -332,14 +354,10 @@ class LegacyDataStoreMigrator(private val context: Context, private val database
             if (database.migrationStateDao().isComplete(migrationKey)) return@withTransaction
 
             val completed = statsPreferences[intPreferencesKey("completed_sessions")] ?: 0
-            val currentStreak = statsPreferences[intPreferencesKey("current_streak")] ?: 0
-            val longestStreak = statsPreferences[intPreferencesKey("longest_streak")] ?: 0
             val lastDate = statsPreferences[stringPreferencesKey("last_study_date")]
             database.studyStatsDao().saveStats(
                 StudyStatsEntity(
                     completedSessions = completed.coerceAtLeast(0),
-                    currentStreak = currentStreak.coerceAtLeast(0),
-                    longestStreak = longestStreak.coerceAtLeast(0),
                     lastStudyDate = lastDate
                 )
             )
