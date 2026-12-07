@@ -134,7 +134,7 @@ class FocusTimerService : Service() {
 
         if (!wasBreak) {
             val completedCycles = cycles + 1
-            val breakMinutes = if (completedCycles % 4 == 0) LONG_BREAK_MINUTES else SHORT_BREAK_MINUTES
+            val breakMinutes = focusBreakMinutes(completedCycles)
             prefs.edit()
                 .putInt(KEY_CYCLES, completedCycles)
                 .putBoolean(KEY_BREAK, true)
@@ -223,8 +223,6 @@ class FocusTimerService : Service() {
         private const val CHANNEL_ID = "focus_timer"
         private const val ONGOING_NOTIFICATION_ID = 7801
         private const val COMPLETION_NOTIFICATION_ID = 7802
-        private const val SHORT_BREAK_MINUTES = 5
-        private const val LONG_BREAK_MINUTES = 15
         private const val NO_ID = Long.MIN_VALUE
 
         const val ACTION_START = "com.studywithlove.app.v2.focus.START"
@@ -283,7 +281,7 @@ class FocusTimerService : Service() {
             )
         }
 
-        fun readSnapshot(context: Context): FocusTimerSnapshot {
+        internal fun readSnapshot(context: Context): FocusTimerSnapshot {
             val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
             val running = prefs.getBoolean(KEY_RUNNING, false)
             val deadline = prefs.getLong(KEY_DEADLINE, 0L)
