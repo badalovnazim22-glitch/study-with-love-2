@@ -59,7 +59,7 @@ import androidx.compose.material.icons.rounded.ArrowBack
 import androidx.compose.material3.Surface
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -601,10 +601,10 @@ fun QuizScreen(onResultScreenChange: (Boolean) -> Unit = {}, onModePickerScreenC
 
     val dashboardViewModel: StudyDashboardViewModel = viewModel()
     val subjectExperienceFlow = remember(dashboardViewModel, subjectName) { dashboardViewModel.quizExperience(subjectName) }
-    val subjectExperience by subjectExperienceFlow.collectAsState(initial = 0)
-    val recentQuizHistory by dashboardViewModel.recentQuizHistory.collectAsState(initial = emptyList())
-    val mathMistakes by dashboardViewModel.quizMistakes("MATH").collectAsState(initial = emptyList())
-    val englishMistakes by dashboardViewModel.quizMistakes("ENGLISH").collectAsState(initial = emptyList())
+    val subjectExperience by subjectExperienceFlow.collectAsStateWithLifecycle(initialValue = 0)
+    val recentQuizHistory by dashboardViewModel.recentQuizHistory.collectAsStateWithLifecycle(initialValue = emptyList())
+    val mathMistakes by dashboardViewModel.quizMistakes("MATH").collectAsStateWithLifecycle(initialValue = emptyList())
+    val englishMistakes by dashboardViewModel.quizMistakes("ENGLISH").collectAsStateWithLifecycle(initialValue = emptyList())
     val subject = QuizSubject.valueOf(subjectName)
     val difficulty = QuizDifficulty.valueOf(difficultyName)
     val regularQuestions = remember(subject, difficulty, shuffleSeed, mode) {
@@ -630,7 +630,7 @@ fun QuizScreen(onResultScreenChange: (Boolean) -> Unit = {}, onModePickerScreenC
     val bestScoreFlow = remember(dashboardViewModel, subject, difficulty) {
         dashboardViewModel.bestScore(subject.name, difficulty.name)
     }
-    val bestScore by bestScoreFlow.collectAsState(initial = 0)
+    val bestScore by bestScoreFlow.collectAsStateWithLifecycle(initialValue = 0)
     val mathRecordFlow = remember(dashboardViewModel) {
         kotlinx.coroutines.flow.combine(listOf("EASY", "MEDIUM", "HARD").map {
             dashboardViewModel.bestScore("MATH", it)
@@ -641,8 +641,8 @@ fun QuizScreen(onResultScreenChange: (Boolean) -> Unit = {}, onModePickerScreenC
             dashboardViewModel.bestScore("ENGLISH", it)
         }) { values -> values.maxOrNull() ?: 0 }
     }
-    val mathRecord by mathRecordFlow.collectAsState(initial = 0)
-    val englishRecord by englishRecordFlow.collectAsState(initial = 0)
+    val mathRecord by mathRecordFlow.collectAsStateWithLifecycle(initialValue = 0)
+    val englishRecord by englishRecordFlow.collectAsStateWithLifecycle(initialValue = 0)
 
     LaunchedEffect(finished) { onResultScreenChange(finished) }
     // Keep bottom navigation visible on the mode-selection screen and hide it
