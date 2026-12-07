@@ -145,10 +145,10 @@ fun ExamScreen() {
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         OutlinedButton(onClick = { showWeeks = false }, modifier = Modifier.weight(1f)) {
-                            Text(if (!showWeeks) "✓ Только дни" else "Только дни", maxLines = 1)
+                            Text(if (!showWeeks) "✓ Только дни" else "Только дни")
                         }
                         OutlinedButton(onClick = { showWeeks = true }, modifier = Modifier.weight(1f)) {
-                            Text(if (showWeeks) "✓ Недели + дни" else "Недели + дни", maxLines = 1)
+                            Text(if (showWeeks) "✓ Недели + дни" else "Недели + дни")
                         }
                     }
                     if (showWeeks) {
