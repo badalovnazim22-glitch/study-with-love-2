@@ -3,14 +3,19 @@ package com.studywithlove.app.v2.presentation.exam
 import android.app.DatePickerDialog
 import android.content.Context
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
@@ -18,6 +23,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import org.json.JSONArray
 import org.json.JSONObject
 import java.time.LocalDate
@@ -87,6 +93,8 @@ fun ExamScreen() {
     val topics = remember { mutableStateListOf<ExamTopic>().apply { addAll(loadTopics(context)) } }
     var mainGoalId by remember { mutableLongStateOf(preferences.getLong(EXAM_MAIN_GOAL_KEY, goals.firstOrNull()?.id ?: -1L)) }
     var showGoalDialog by remember { mutableStateOf(false) }
+    var editingGoalId by remember { mutableStateOf<Long?>(null) }
+    var pendingDeleteGoalId by remember { mutableStateOf<Long?>(null) }
     var showTopicDialog by remember { mutableStateOf(false) }
     var goalTitle by remember { mutableStateOf("") }
     var topicTitle by remember { mutableStateOf("") }
@@ -108,47 +116,78 @@ fun ExamScreen() {
     Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         Card(
             modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(25.dp),
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.25f)),
+            shape = RoundedCornerShape(21.dp),
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.34f)),
             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.72f))
         ) {
-            Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("ГЛАВНЫЙ ЭКЗАМЕН", color = MaterialTheme.colorScheme.primary,
                     style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
                 if (mainGoal == null) {
                     Text("Пока нет главной цели", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                     Text("Добавь экзамен или учебную цель, чтобы следить за подготовкой.",
                         color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Button(onClick = { goalTitle = ""; goalDate = null; showGoalDialog = true },
+                    Button(onClick = { editingGoalId = null; goalTitle = ""; goalDate = null; showGoalDialog = true },
                         modifier = Modifier.fillMaxWidth()) { Text("Добавить первую цель") }
                 } else {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Text(mainGoal.title, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                            Text(mainGoal.title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                             Text("Дата экзамена: " + LocalDate.ofEpochDay(mainGoal.examDay).format(examDateFormatter),
                                 style = MaterialTheme.typography.bodyMedium)
                         }
                         val indicatorStrokeWidth = with(LocalDensity.current) { 10.dp.toPx() }
                         val indicatorTotalDays = maxOf(1L, ChronoUnit.DAYS.between(today, LocalDate.ofEpochDay(mainGoal.examDay)) + 1L)
                         val indicatorFraction = (daysLeft.toFloat() / indicatorTotalDays.toFloat()).coerceIn(0f, 1f)
-                        Box(Modifier.size(112.dp), contentAlignment = Alignment.Center) {
-                            Canvas(Modifier.fillMaxWidth().height(60.dp).align(Alignment.TopCenter)) {
+                        Box(Modifier.size(84.dp), contentAlignment = Alignment.Center) {
+                            Canvas(Modifier.fillMaxWidth().height(46.dp).align(Alignment.TopCenter)) {
                                 val stroke = Stroke(width = indicatorStrokeWidth, cap = StrokeCap.Round)
                                 drawArc(color = accentColor.copy(alpha = 0.16f), startAngle = 180f, sweepAngle = -180f, useCenter = false, style = stroke)
                                 drawArc(color = accentColor, startAngle = 180f, sweepAngle = -180f * indicatorFraction, useCenter = false, style = stroke)
                             }
                             Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.align(Alignment.Center).padding(top = 12.dp)) {
-                                Text(daysLeft.coerceAtLeast(0).toString(), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+                                Text(daysLeft.coerceAtLeast(0).toString(), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                                 Text(if (showWeeks) "до экзамена" else "дней осталось", style = MaterialTheme.typography.labelSmall)
                             }
                         }
                     }
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        OutlinedButton(onClick = { showWeeks = false }, modifier = Modifier.weight(1f)) {
-                            Text(if (!showWeeks) "✓ Только дни" else "Только дни")
-                        }
-                        OutlinedButton(onClick = { showWeeks = true }, modifier = Modifier.weight(1f)) {
-                            Text(if (showWeeks) "✓ Недели + дни" else "Недели + дни")
+                    val segmentOffset by animateDpAsState(
+                        targetValue = if (showWeeks) 116.dp else 0.dp,
+                        label = "exam-countdown-segment"
+                    )
+                    Box(
+                        modifier = Modifier.width(232.dp).height(36.dp)
+                            .clip(RoundedCornerShape(20.dp))
+                            .background(MaterialTheme.colorScheme.surfaceVariant)
+                    ) {
+                        Surface(
+                            modifier = Modifier.width(116.dp).fillMaxHeight().offset(x = segmentOffset),
+                            shape = RoundedCornerShape(20.dp),
+                            color = MaterialTheme.colorScheme.primaryContainer
+                        ) {}
+                        Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
+                            val daysTint by animateColorAsState(
+                                if (!showWeeks) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
+                                label = "days-segment-tint"
+                            )
+                            val weeksTint by animateColorAsState(
+                                if (showWeeks) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
+                                label = "weeks-segment-tint"
+                            )
+                            Text(
+                                "Только дни",
+                                modifier = Modifier.weight(1f).clip(RoundedCornerShape(20.dp))
+                                    .clickable { showWeeks = false }.padding(vertical = 8.dp),
+                                color = daysTint, fontSize = 12.sp, fontWeight = FontWeight.SemiBold,
+                                textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                            )
+                            Text(
+                                "Недели + дни",
+                                modifier = Modifier.weight(1f).clip(RoundedCornerShape(20.dp))
+                                    .clickable { showWeeks = true }.padding(vertical = 8.dp),
+                                color = weeksTint, fontSize = 12.sp, fontWeight = FontWeight.SemiBold,
+                                textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                            )
                         }
                     }
                     if (showWeeks) {
@@ -157,12 +196,11 @@ fun ExamScreen() {
                         Text(weeks.toString() + " нед. " + remainingDays + " дн. до экзамена",
                             color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.SemiBold)
                     }
-                    Text("Подготовка: " + (mainGoal.progress * 100).toInt() + "%",
-                        style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
-                    Slider(value = mainGoal.progress, onValueChange = { value ->
-                        val index = goals.indexOfFirst { it.id == mainGoal!!.id }
-                        if (index >= 0) { goals[index] = goals[index].copy(progress = value); persistGoals() }
-                    })
+                    Text(
+                        "Подготовка · " + (mainGoal.progress * 100).toInt() + "%",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                 }
             }
         }
@@ -172,13 +210,13 @@ fun ExamScreen() {
             Text("＋  Новая цель", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(vertical = 5.dp))
         }
 
-        Card(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(22.dp),
+        Card(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(18.dp),
             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
-            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(Modifier.padding(11.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text("📚  Темы для экзамена", modifier = Modifier.weight(1f),
-                        style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                    TextButton(onClick = { topicTitle = ""; showTopicDialog = true }) { Text("＋ Добавить") }
+                        style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                    TextButton(onClick = { topicTitle = ""; showTopicDialog = true }) { Text("＋ Добавить", fontSize = 12.sp) }
                 }
                 if (topics.isEmpty()) {
                     Text("Добавляй темы и отмечай изученные, чтобы видеть прогресс.",
@@ -208,46 +246,76 @@ fun ExamScreen() {
                 style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
             goals.sortedByDescending { it.id == mainGoalId }.forEach { goal ->
                 val remaining = ChronoUnit.DAYS.between(today, LocalDate.ofEpochDay(goal.examDay))
-                Card(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(23.dp),
-                    border = if (goal.id == mainGoalId) BorderStroke(1.5.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.65f)) else null,
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
-                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                val isMain = goal.id == mainGoalId
+                Card(
+                    modifier = Modifier.fillMaxWidth().combinedClickable(
+                        onClick = {},
+                        onDoubleClick = {
+                            mainGoalId = goal.id
+                            persistGoals()
+                        },
+                        onLongClick = { pendingDeleteGoalId = goal.id }
+                    ),
+                    shape = RoundedCornerShape(18.dp),
+                    border = if (isMain) BorderStroke(1.8.dp, MaterialTheme.colorScheme.primary) else
+                        BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)),
+                    colors = CardDefaults.cardColors(
+                        containerColor = if (isMain) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.78f)
+                        else MaterialTheme.colorScheme.surface
+                    )
+                ) {
+                    Column(Modifier.padding(horizontal = 13.dp, vertical = 11.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                                Text(if (goal.id == mainGoalId) "★ ГЛАВНАЯ ЦЕЛЬ" else "ТВОЯ ЦЕЛЬ",
-                                    color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
-                                Text(goal.title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-                                Text("Экзамен: " + LocalDate.ofEpochDay(goal.examDay).format(examDateFormatter),
-                                    style = MaterialTheme.typography.bodySmall)
-                                Text("Добавлена: " + LocalDate.ofEpochDay(goal.createdDay).format(examDateFormatter),
-                                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                Text(
+                                    if (isMain) "★ ГЛАВНЫЙ ЭКЗАМЕН" else "ЦЕЛЬ",
+                                    color = if (isMain) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    fontWeight = FontWeight.Bold
+                                )
+                                Text(goal.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                                Text(
+                                    LocalDate.ofEpochDay(goal.examDay).format(examDateFormatter),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
                             }
                             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                Text(remaining.coerceAtLeast(0).toString(), style = MaterialTheme.typography.headlineLarge,
-                                    color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
+                                Text(
+                                    remaining.coerceAtLeast(0).toString(),
+                                    style = MaterialTheme.typography.headlineMedium,
+                                    color = if (isMain) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+                                    fontWeight = FontWeight.Bold
+                                )
                                 Text("дней", style = MaterialTheme.typography.labelSmall)
                             }
                         }
-                        Text("Прогресс · " + (goal.progress * 100).toInt() + "%",
-                            color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelMedium)
-                        Slider(value = goal.progress, onValueChange = { value ->
-                            val index = goals.indexOfFirst { it.id == goal.id }
-                            if (index >= 0) { goals[index] = goals[index].copy(progress = value); persistGoals() }
-                        })
-                        Row(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) {
-                            if (goal.id != mainGoalId) {
-                                OutlinedButton(onClick = { mainGoalId = goal.id; persistGoals() },
-                                    modifier = Modifier.weight(1f)) { Text("Сделать главной") }
-                            }
-                            TextButton(onClick = { chooseDate(goal.examDay) { selected ->
-                                val index = goals.indexOfFirst { it.id == goal.id }
-                                if (index >= 0) { goals[index] = goals[index].copy(examDay = selected); persistGoals() }
-                            } }) { Text("Дата") }
-                            TextButton(onClick = {
-                                goals.removeAll { it.id == goal.id }
-                                if (mainGoalId == goal.id) mainGoalId = goals.firstOrNull()?.id ?: -1L
-                                persistGoals()
-                            }) { Text("Удалить") }
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(2.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            TextButton(
+                                onClick = {
+                                    editingGoalId = goal.id
+                                    goalTitle = goal.title
+                                    goalDate = goal.examDay
+                                    showGoalDialog = true
+                                },
+                                modifier = Modifier.weight(1f),
+                                contentPadding = PaddingValues(horizontal = 4.dp, vertical = 2.dp)
+                            ) { Text("Изменить", fontSize = 11.sp, maxLines = 1) }
+                            TextButton(
+                                onClick = { mainGoalId = goal.id; persistGoals() },
+                                modifier = Modifier.weight(1.2f),
+                                enabled = !isMain,
+                                contentPadding = PaddingValues(horizontal = 3.dp, vertical = 2.dp)
+                            ) { Text(if (isMain) "★ Главная" else "Сделать главной", fontSize = 11.sp, maxLines = 1) }
+                            TextButton(
+                                onClick = { pendingDeleteGoalId = goal.id },
+                                modifier = Modifier.weight(0.8f),
+                                contentPadding = PaddingValues(horizontal = 4.dp, vertical = 2.dp)
+                            ) { Text("Удалить", fontSize = 11.sp, maxLines = 1) }
                         }
                     }
                 }
@@ -257,7 +325,7 @@ fun ExamScreen() {
     }
 
     if (showGoalDialog) {
-        AlertDialog(onDismissRequest = { showGoalDialog = false }, title = { Text("Новая цель") },
+        AlertDialog(onDismissRequest = { showGoalDialog = false; editingGoalId = null }, title = { Text(if (editingGoalId == null) "Новая цель" else "Редактировать цель") },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     OutlinedTextField(value = goalTitle, onValueChange = { goalTitle = it },
@@ -270,14 +338,43 @@ fun ExamScreen() {
             },
             confirmButton = {
                 TextButton(enabled = goalTitle.isNotBlank() && goalDate != null, onClick = {
-                    val newGoal = ExamGoal(System.currentTimeMillis(), goalTitle.trim(), goalDate!!, todayEpoch, 0f)
-                    goals.add(newGoal)
-                    if (mainGoalId == -1L) mainGoalId = newGoal.id
+                    val editingId = editingGoalId
+                    if (editingId == null) {
+                        val newGoal = ExamGoal(System.currentTimeMillis(), goalTitle.trim(), goalDate!!, todayEpoch, 0f)
+                        goals.add(newGoal)
+                        if (mainGoalId == -1L) mainGoalId = newGoal.id
+                    } else {
+                        val index = goals.indexOfFirst { it.id == editingId }
+                        if (index >= 0) goals[index] = goals[index].copy(title = goalTitle.trim(), examDay = goalDate!!)
+                    }
                     persistGoals()
                     showGoalDialog = false
+                    editingGoalId = null
                 }) { Text("Сохранить") }
             },
             dismissButton = { TextButton(onClick = { showGoalDialog = false }) { Text("Отмена") } })
+    }
+
+    pendingDeleteGoalId?.let { goalId ->
+        val deletingGoal = goals.firstOrNull { it.id == goalId }
+        if (deletingGoal != null) {
+            AlertDialog(
+                onDismissRequest = { pendingDeleteGoalId = null },
+                title = { Text("Удалить цель?") },
+                text = { Text("«${deletingGoal.title}» будет удалена. Это действие нельзя отменить.") },
+                confirmButton = {
+                    TextButton(onClick = {
+                        goals.removeAll { it.id == goalId }
+                        if (mainGoalId == goalId) mainGoalId = goals.firstOrNull()?.id ?: -1L
+                        persistGoals()
+                        pendingDeleteGoalId = null
+                    }) { Text("Удалить") }
+                },
+                dismissButton = {
+                    TextButton(onClick = { pendingDeleteGoalId = null }) { Text("Отмена") }
+                }
+            )
+        } else pendingDeleteGoalId = null
     }
 
     if (showTopicDialog) {
