@@ -14,7 +14,9 @@ data class PlannerTask(
     val id: Long,
     val title: String,
     val isCompleted: Boolean,
-    val dueAtEpochMillis: Long? = null
+    val dueAtEpochMillis: Long? = null,
+    val subject: String = "Без предмета",
+    val lessonId: Long? = null
 )
 
 class PlannerStore(context: Context) {
@@ -25,27 +27,27 @@ class PlannerStore(context: Context) {
     val tasks: Flow<List<PlannerTask>> = flow {
         migrator.migrateIfNeeded()
         emitAll(database.plannerTaskDao().observeTasks().map { rows ->
-            rows.map { PlannerTask(it.id, it.title, it.isCompleted, it.dueAtEpochMillis) }
+            rows.map { PlannerTask(it.id, it.title, it.isCompleted, it.dueAtEpochMillis, it.subject, it.lessonId) }
         })
     }
 
-    suspend fun addTask(title: String, dueAtEpochMillis: Long?) {
+    suspend fun addTask(title: String, dueAtEpochMillis: Long?, subject: String = "Без предмета", lessonId: Long? = null) {
         val cleanTitle = title.trim()
         if (cleanTitle.isEmpty()) return
         migrator.migrateIfNeeded()
         val id = System.currentTimeMillis()
-        database.plannerTaskDao().saveTask(PlannerTaskEntity(id, cleanTitle, false, dueAtEpochMillis))
+        database.plannerTaskDao().saveTask(PlannerTaskEntity(id, cleanTitle, false, dueAtEpochMillis, subject.trim().ifBlank { "Без предмета" }, lessonId))
         PlannerReminderScheduler.schedule(appContext, id, cleanTitle, dueAtEpochMillis)
     }
 
-    suspend fun updateTask(id: Long, title: String, dueAtEpochMillis: Long?) {
+    suspend fun updateTask(id: Long, title: String, dueAtEpochMillis: Long?, subject: String = "Без предмета", lessonId: Long? = null) {
         val cleanTitle = title.trim()
         if (cleanTitle.isEmpty()) return
         migrator.migrateIfNeeded()
         database.withTransaction {
             val task = database.plannerTaskDao().observeTasksSnapshot().firstOrNull { it.id == id }
                 ?: return@withTransaction
-            database.plannerTaskDao().saveTask(task.copy(title = cleanTitle, dueAtEpochMillis = dueAtEpochMillis))
+            database.plannerTaskDao().saveTask(task.copy(title = cleanTitle, dueAtEpochMillis = dueAtEpochMillis, subject = subject.trim().ifBlank { "Без предмета" }, lessonId = lessonId))
         }
         PlannerReminderScheduler.schedule(appContext, id, cleanTitle, dueAtEpochMillis)
     }
@@ -73,13 +75,13 @@ class PlannerStore(context: Context) {
         val entity = database.plannerTaskDao().observeTasksSnapshot().firstOrNull { it.id == id } ?: return null
         database.plannerTaskDao().deleteTask(id)
         PlannerReminderScheduler.cancel(appContext, id)
-        return PlannerTask(entity.id, entity.title, entity.isCompleted, entity.dueAtEpochMillis)
+        return PlannerTask(entity.id, entity.title, entity.isCompleted, entity.dueAtEpochMillis, entity.subject, entity.lessonId)
     }
 
     suspend fun restoreTask(task: PlannerTask) {
         migrator.migrateIfNeeded()
         database.plannerTaskDao().saveTask(
-            PlannerTaskEntity(task.id, task.title, task.isCompleted, task.dueAtEpochMillis)
+            PlannerTaskEntity(task.id, task.title, task.isCompleted, task.dueAtEpochMillis, task.subject, task.lessonId)
         )
         if (!task.isCompleted) PlannerReminderScheduler.schedule(appContext, task.id, task.title, task.dueAtEpochMillis)
     }

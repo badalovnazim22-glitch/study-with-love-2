@@ -84,14 +84,17 @@ class StudyBackupManager(context: Context) {
                         .put("id", row.id)
                         .put("title", row.title)
                         .put("isCompleted", row.isCompleted)
-                        .put("dueAtEpochMillis", row.dueAtEpochMillis ?: JSONObject.NULL))
+                        .put("dueAtEpochMillis", row.dueAtEpochMillis ?: JSONObject.NULL)
+                        .put("subject", row.subject).put("lessonId", row.lessonId ?: JSONObject.NULL))
                 }
             })
             .put("studySessions", JSONArray().apply {
                 sessions.forEach { row ->
                     put(JSONObject()
                         .put("id", row.id)
-                        .put("completedAtEpochMillis", row.completedAtEpochMillis))
+                        .put("completedAtEpochMillis", row.completedAtEpochMillis)
+                        .put("durationMinutes", row.durationMinutes).put("subject", row.subject)
+                        .put("taskId", row.taskId ?: JSONObject.NULL).put("lessonId", row.lessonId ?: JSONObject.NULL))
                 }
             })
             .put("studyActivityDays", JSONArray().apply {
@@ -184,14 +187,20 @@ class StudyBackupManager(context: Context) {
                 id = item.getLong("id").also { require(it > 0L) },
                 title = title,
                 isCompleted = item.getBoolean("isCompleted"),
-                dueAtEpochMillis = if (item.isNull("dueAtEpochMillis")) null else item.getLong("dueAtEpochMillis").coerceAtLeast(0L)
+                dueAtEpochMillis = if (item.isNull("dueAtEpochMillis")) null else item.getLong("dueAtEpochMillis").coerceAtLeast(0L),
+                subject = item.optString("subject", "Без предмета").take(80),
+                lessonId = if (item.isNull("lessonId")) null else item.optLong("lessonId").takeIf { it > 0L }
             )
         }
         val sessions = (0 until sessionArray.length()).map { index ->
             val item = sessionArray.getJSONObject(index)
             StudySessionEntity(
                 id = 0L,
-                completedAtEpochMillis = item.getLong("completedAtEpochMillis").also { require(it > 0L) }
+                completedAtEpochMillis = item.getLong("completedAtEpochMillis").also { require(it > 0L) },
+                durationMinutes = item.optInt("durationMinutes", 25).coerceIn(1, 240),
+                subject = item.optString("subject", "Без предмета").take(80),
+                taskId = if (item.isNull("taskId")) null else item.optLong("taskId").takeIf { it > 0L },
+                lessonId = if (item.isNull("lessonId")) null else item.optLong("lessonId").takeIf { it > 0L }
             )
         }
         val history = (0 until historyArray.length()).map { index ->

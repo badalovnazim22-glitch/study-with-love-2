@@ -46,7 +46,9 @@ data class PlannerTaskEntity(
     @PrimaryKey val id: Long,
     val title: String,
     val isCompleted: Boolean,
-    val dueAtEpochMillis: Long? = null
+    val dueAtEpochMillis: Long? = null,
+    val subject: String = "Без предмета",
+    val lessonId: Long? = null
 )
 
 @Entity(tableName = "study_activity_days")
@@ -55,7 +57,11 @@ data class StudyActivityDayEntity(@PrimaryKey val localDate: String)
 @Entity(tableName = "study_sessions", indices = [Index(value = ["completedAtEpochMillis"])])
 data class StudySessionEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
-    val completedAtEpochMillis: Long
+    val completedAtEpochMillis: Long,
+    val durationMinutes: Int = 25,
+    val subject: String = "Без предмета",
+    val taskId: Long? = null,
+    val lessonId: Long? = null
 )
 
 @Entity(tableName = "quiz_history", indices = [Index(value = ["completedAtEpochMillis"])])
@@ -152,6 +158,9 @@ interface PlannerTaskDao {
     @Query("SELECT * FROM planner_tasks ORDER BY id ASC")
     suspend fun observeTasksSnapshot(): List<PlannerTaskEntity>
 
+    @Query("SELECT * FROM planner_tasks WHERE isCompleted = 0 ORDER BY dueAtEpochMillis ASC, id ASC")
+    fun observeOpenTasks(): kotlinx.coroutines.flow.Flow<List<PlannerTaskEntity>>
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun saveTask(task: PlannerTaskEntity)
 
@@ -167,6 +176,8 @@ interface PlannerTaskDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertAll(tasks: List<PlannerTaskEntity>)
 }
+
+data class SubjectStudyMinutes(val subject: String, val totalMinutes: Int)
 
 @Dao
 interface StudySessionDao {
@@ -193,6 +204,12 @@ interface StudySessionDao {
 
     @Query("SELECT * FROM study_sessions ORDER BY completedAtEpochMillis ASC")
     suspend fun getAllSnapshot(): List<StudySessionEntity>
+
+    @Query("SELECT subject, SUM(durationMinutes) AS totalMinutes FROM study_sessions GROUP BY subject ORDER BY totalMinutes DESC")
+    fun observeMinutesBySubject(): kotlinx.coroutines.flow.Flow<List<SubjectStudyMinutes>>
+
+    @Query("SELECT COALESCE(SUM(durationMinutes), 0) FROM study_sessions WHERE subject = :subject")
+    fun observeMinutesForSubject(subject: String): kotlinx.coroutines.flow.Flow<Int>
 
     @Query("DELETE FROM study_sessions")
     suspend fun clearAll()
@@ -304,7 +321,7 @@ interface MigrationStateDao {
 
 @Database(
     entities = [StudyStatsEntity::class, QuizRecordEntity::class, PlannerTaskEntity::class, StudySessionEntity::class, MigrationStateEntity::class, QuizHistoryEntity::class, QuizMistakeEntity::class, StudyActivityDayEntity::class, StudyLessonEntity::class, ExamGoalEntity::class, ExamTopicEntity::class, QuizExperienceEntity::class],
-    version = 10,
+    version = 11,
     exportSchema = true
 )
 abstract class StudyDatabase : RoomDatabase() {
@@ -402,12 +419,23 @@ abstract class StudyDatabase : RoomDatabase() {
             }
         }
 
+        private val MIGRATION_10_11 = object : Migration(10, 11) {
+            override fun migrate(database: SupportSQLiteDatabase) {
+                database.execSQL("ALTER TABLE planner_tasks ADD COLUMN subject TEXT NOT NULL DEFAULT 'Без предмета'")
+                database.execSQL("ALTER TABLE planner_tasks ADD COLUMN lessonId INTEGER")
+                database.execSQL("ALTER TABLE study_sessions ADD COLUMN durationMinutes INTEGER NOT NULL DEFAULT 25")
+                database.execSQL("ALTER TABLE study_sessions ADD COLUMN subject TEXT NOT NULL DEFAULT 'Без предмета'")
+                database.execSQL("ALTER TABLE study_sessions ADD COLUMN taskId INTEGER")
+                database.execSQL("ALTER TABLE study_sessions ADD COLUMN lessonId INTEGER")
+            }
+        }
+
         fun get(context: Context): StudyDatabase = INSTANCE ?: synchronized(this) {
             INSTANCE ?: Room.databaseBuilder(
                 context.applicationContext,
                 StudyDatabase::class.java,
                 "study_with_love_v2.db"
-            ).addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10)
+            ).addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11)
                 .addCallback(object : RoomDatabase.Callback() {
                     override fun onOpen(database: SupportSQLiteDatabase) {
                         super.onOpen(database)

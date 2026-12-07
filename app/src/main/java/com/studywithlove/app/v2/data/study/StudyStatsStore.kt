@@ -97,11 +97,16 @@ class StudyStatsStore(context: Context) {
 
     val longestStreak: Flow<Int> = activityDates.map(::calculateLongestStreak)
 
-    suspend fun recordCompletedSession() {
+    val minutesBySubject: Flow<List<com.studywithlove.app.v2.data.database.SubjectStudyMinutes>> = flow {
+        migrator.migrateIfNeeded()
+        emitAll(database.studySessionDao().observeMinutesBySubject())
+    }
+
+    suspend fun recordCompletedSession(durationMinutes: Int = 25, subject: String = "Без предмета", taskId: Long? = null, lessonId: Long? = null) {
         migrator.migrateIfNeeded()
         database.withTransaction {
             val completedAt = System.currentTimeMillis()
-            database.studySessionDao().insert(StudySessionEntity(completedAtEpochMillis = completedAt))
+            database.studySessionDao().insert(StudySessionEntity(completedAtEpochMillis = completedAt, durationMinutes = durationMinutes.coerceIn(1, 240), subject = subject.trim().ifBlank { "Без предмета" }, taskId = taskId, lessonId = lessonId))
             val activityDate = Instant.ofEpochMilli(completedAt).atZone(ZoneId.systemDefault()).toLocalDate()
             database.studySessionDao().recordActivityDay(StudyActivityDayEntity(activityDate.toString()))
             val previous = database.studyStatsDao().getStats() ?: StudyStatsEntity()
