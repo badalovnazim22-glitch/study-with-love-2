@@ -241,14 +241,27 @@ private fun StudyWithLoveApp(settingsViewModel: SettingsViewModel) {
             modifier = Modifier.fillMaxSize(),
             containerColor = MaterialTheme.colorScheme.background,
             contentWindowInsets = WindowInsets(0, 0, 0, 0),
-            bottomBar = {}
+            bottomBar = {
+                if (bottomBarVisible) {
+                    CompactBottomBar(
+                        selectedDestination = if (settingsOpen) null else selectedModuleName ?: "home",
+                        onDestinationSelected = { destination ->
+                            settingsOpen = false
+                            if (destination == "QUIZ") {
+                                quizEntryVersion += 1
+                                quizResultFullScreen = false
+                            }
+                            selectedModuleName = if (destination == "home") null else destination
+                        }
+                    )
+                }
+            }
         ) { innerPadding ->
         AnimatedContent(
             targetState = destinationKey,
             modifier = Modifier.fillMaxSize().statusBarsPadding().imePadding()
-                .consumeWindowInsets(innerPadding)
-                // Keep the page viewport above the floating navigation so cards are never covered.
-                .padding(bottom = if (bottomBarVisible) 112.dp else 0.dp),
+                .padding(innerPadding)
+                .consumeWindowInsets(innerPadding),
             transitionSpec = {
                 (fadeIn(animationSpec = tween(190)) +
                     slideInVertically(
@@ -408,21 +421,6 @@ private fun StudyWithLoveApp(settingsViewModel: SettingsViewModel) {
             }
         }
 
-        }
-
-        if (bottomBarVisible) {
-            CompactBottomBar(
-                modifier = Modifier.align(Alignment.BottomCenter),
-                selectedDestination = if (settingsOpen) null else selectedModuleName ?: "home",
-                onDestinationSelected = { destination ->
-                    settingsOpen = false
-                    if (destination == "QUIZ") {
-                        quizEntryVersion += 1
-                        quizResultFullScreen = false
-                    }
-                    selectedModuleName = if (destination == "home") null else destination
-                }
-            )
         }
 
         SnackbarHost(
