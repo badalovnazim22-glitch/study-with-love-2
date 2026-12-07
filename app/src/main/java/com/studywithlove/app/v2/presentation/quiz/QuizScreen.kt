@@ -857,6 +857,7 @@ fun QuizScreen(onResultScreenChange: (Boolean) -> Unit = {}, onModePickerScreenC
                     }
                     }
                 }
+                }
                 AnimatedVisibility(visible = selectedAnswer >= 0, enter = fadeIn(tween(180)) + expandVertically(animationSpec = tween(220)), exit = fadeOut(tween(120)) + shrinkVertically(animationSpec = tween(160))) {
                     Column(verticalArrangement = Arrangement.spacedBy(11.dp)) {
                         Surface(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(18.dp), color = if (selectedAnswer == question.answerIndex) Color(0xFF174C43) else Color(0xFF492B39), border = androidx.compose.foundation.BorderStroke(1.dp, if (selectedAnswer == question.answerIndex) Color(0xFF5CE0B4) else Color(0xFFFF778A))) {
