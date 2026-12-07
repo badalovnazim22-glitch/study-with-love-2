@@ -772,19 +772,47 @@ fun QuizScreen(onResultScreenChange: (Boolean) -> Unit = {}, onModePickerScreenC
                         }
                     }
                 }
-            Surface(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(18.dp), color = Color.White.copy(alpha = 0.07f)) {
-                Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(17.dp),
+                color = Color.White.copy(alpha = 0.055f),
+                border = androidx.compose.foundation.BorderStroke(1.dp, Color.White.copy(alpha = 0.07f))
+            ) {
+                Column(Modifier.padding(horizontal = 15.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(if (mode == QuizMode.SPEED) "ВРЕМЯ РАУНДА" else "ВРЕМЯ НА ОТВЕТ", color = Color(0xFFB9B3D2), style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-                        Text(if (!timedMode) "∞" else "$remainingSeconds сек.", color = if (timedMode && remainingSeconds <= 5) Color(0xFFFF8A8A) else Color.White, fontWeight = FontWeight.ExtraBold, fontSize = 18.sp)
+                        Text("◷", color = quizModeAccent(mode), fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                        Text(
+                            if (mode == QuizMode.SPEED) "  ВРЕМЯ РАУНДА" else "  ВРЕМЯ НА ОТВЕТ",
+                            color = Color(0xFFB9B3D2),
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.Bold,
+                            modifier = Modifier.weight(1f)
+                        )
+                        Text(
+                            if (!timedMode) "Без таймера" else "$remainingSeconds сек.",
+                            color = if (timedMode && remainingSeconds <= 5) Color(0xFFFF7888) else Color.White,
+                            fontWeight = FontWeight.ExtraBold,
+                            fontSize = 16.sp
+                        )
                     }
-                    if (timedMode) LinearProgressIndicator(progress = timerFraction, modifier = Modifier.fillMaxWidth().height(7.dp), color = if (remainingSeconds <= 5) Color(0xFFFF6878) else Color(0xFFB49AFF), trackColor = Color.White.copy(alpha = 0.12f))
-                    LinearProgressIndicator(progress = progress, modifier = Modifier.fillMaxWidth().height(4.dp), color = Color(0xFF65D8BD), trackColor = Color.White.copy(alpha = 0.09f))
+                    if (timedMode) {
+                        LinearProgressIndicator(
+                            progress = timerFraction,
+                            modifier = Modifier.fillMaxWidth().height(5.dp),
+                            color = if (remainingSeconds <= 5) Color(0xFFFF6878) else quizModeAccent(mode),
+                            trackColor = Color.White.copy(alpha = 0.10f)
+                        )
+                    }
                 }
             }
 
                 Text("ВЫБЕРИ ОТВЕТ", color = Color(0xFFB9B3D2), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, letterSpacing = 1.1.sp)
-                question.options.forEachIndexed { index, option ->
+                question.options.withIndex().toList().chunked(2).forEach { answerPair ->
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(11.dp)
+                    ) {
+                        answerPair.forEach { (index, option) ->
                     val isCorrect = index == question.answerIndex
                     val wasSelected = selectedAnswer == index
                     val answered = selectedAnswer >= 0
@@ -801,7 +829,7 @@ fun QuizScreen(onResultScreenChange: (Boolean) -> Unit = {}, onModePickerScreenC
                         else -> Color.White.copy(alpha = 0.10f)
                     }
                     val scale by animateFloatAsState(targetValue = if (wasSelected) 1.015f else 1f, animationSpec = tween(220, easing = FastOutSlowInEasing), label = "answer-scale-$index")
-                    Surface(modifier = Modifier.fillMaxWidth().scale(scale).clickable(enabled = !answered) {
+                    Surface(modifier = Modifier.weight(1f).height(76.dp).scale(scale).clickable(enabled = !answered) {
                         selectedAnswer = index
                         val activeDifficulty = question.difficulty ?: difficulty
                         if (isCorrect) {
@@ -819,6 +847,7 @@ fun QuizScreen(onResultScreenChange: (Boolean) -> Unit = {}, onModePickerScreenC
                         Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 17.dp, vertical = 11.dp), verticalAlignment = Alignment.CenterVertically) {
                             Text(option, modifier = Modifier.weight(1f), color = Color.White, fontSize = 16.sp, fontWeight = if (answered && isCorrect || wasSelected) FontWeight.Bold else FontWeight.Medium)
                         }
+                    }
                     }
                 }
                 AnimatedVisibility(visible = selectedAnswer >= 0, enter = fadeIn(tween(180)) + expandVertically(animationSpec = tween(220)), exit = fadeOut(tween(120)) + shrinkVertically(animationSpec = tween(160))) {
