@@ -880,7 +880,6 @@ fun QuizScreen(onResultScreenChange: (Boolean) -> Unit = {}, onModePickerScreenC
             }
         }
     }
-}
 
 
 @Composable
