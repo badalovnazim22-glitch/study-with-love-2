@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.size
 import androidx.compose.ui.draw.scale
@@ -255,8 +256,9 @@ private fun StudyWithLoveApp(settingsViewModel: SettingsViewModel) {
         AnimatedContent(
             targetState = destinationKey,
             modifier = Modifier.fillMaxSize().statusBarsPadding().imePadding()
-                // Reserve the floating navigation area on every destination.
-                // The parent keeps the app theme background visible behind the transparent system bar.
+                // Consume Scaffold insets without painting a separate bottom strip.
+                .consumeWindowInsets(innerPadding)
+                // Reserve space inside scrollable destinations for the floating navigation.
                 .padding(bottom = if (bottomBarVisible) 104.dp else 0.dp),
             transitionSpec = {
                 (fadeIn(animationSpec = tween(190)) +
