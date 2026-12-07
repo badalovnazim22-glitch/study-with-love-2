@@ -478,28 +478,31 @@ private fun CleanBottomNavigation(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .background(MaterialTheme.colorScheme.surface)
             .navigationBarsPadding()
             .imePadding()
+            .padding(horizontal = 16.dp, vertical = 8.dp)
     ) {
-        Box(
+        Surface(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(1.dp)
-                .background(MaterialTheme.colorScheme.outline.copy(alpha = 0.14f))
-        )
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(66.dp)
-                .padding(horizontal = 4.dp),
-            verticalAlignment = Alignment.CenterVertically
+                .height(62.dp),
+            shape = RoundedCornerShape(26.dp),
+            color = MaterialTheme.colorScheme.surface,
+            shadowElevation = 8.dp,
+            tonalElevation = 2.dp
         ) {
-            CleanNavigationItem("home", Icons.Rounded.Home, "Главная", selectedDestination, onDestinationSelected)
-            CleanNavigationItem("STUDY", Icons.Rounded.MenuBook, "Уроки", selectedDestination, onDestinationSelected)
-            CleanNavigationItem("QUIZ", Icons.Rounded.Quiz, "Викторина", selectedDestination, onDestinationSelected)
-            CleanNavigationItem("EXAM", Icons.Rounded.School, "Экзамен", selectedDestination, onDestinationSelected)
-            CleanNavigationItem("TIMER", Icons.Rounded.Timer, "Таймер", selectedDestination, onDestinationSelected)
+            Row(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(horizontal = 6.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                CleanNavigationItem("home", Icons.Rounded.Home, "Главная", selectedDestination, onDestinationSelected)
+                CleanNavigationItem("STUDY", Icons.Rounded.MenuBook, "Уроки", selectedDestination, onDestinationSelected)
+                CleanNavigationItem("QUIZ", Icons.Rounded.Quiz, "Викторина", selectedDestination, onDestinationSelected)
+                CleanNavigationItem("EXAM", Icons.Rounded.School, "Экзамен", selectedDestination, onDestinationSelected)
+                CleanNavigationItem("TIMER", Icons.Rounded.Timer, "Таймер", selectedDestination, onDestinationSelected)
+            }
         }
     }
 }
@@ -516,28 +519,26 @@ private fun RowScope.CleanNavigationItem(
     val tint = if (selected) MaterialTheme.colorScheme.primary
         else MaterialTheme.colorScheme.onSurfaceVariant
 
-    Column(
+    Box(
         modifier = Modifier
             .weight(1f)
             .fillMaxHeight()
-            .clickable(role = Role.Tab) { onDestinationSelected(destination) }
-            .padding(horizontal = 1.dp, vertical = 5.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
+            .clickable(role = Role.Tab) { onDestinationSelected(destination) },
+        contentAlignment = Alignment.Center
     ) {
+        if (selected) {
+            Surface(
+                modifier = Modifier.size(width = 48.dp, height = 42.dp),
+                shape = RoundedCornerShape(16.dp),
+                color = MaterialTheme.colorScheme.primaryContainer,
+                content = {}
+            )
+        }
         Icon(
             imageVector = icon,
             contentDescription = label,
             tint = tint,
-            modifier = Modifier.size(23.dp)
-        )
-        Spacer(Modifier.height(3.dp))
-        Text(
-            text = label,
-            color = tint,
-            style = MaterialTheme.typography.labelSmall,
-            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
-            maxLines = 1
+            modifier = Modifier.size(24.dp)
         )
     }
 }
