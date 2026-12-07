@@ -10,6 +10,9 @@ import com.studywithlove.app.v2.data.database.QuizHistoryEntity
 import com.studywithlove.app.v2.data.database.QuizMistakeEntity
 import com.studywithlove.app.v2.data.database.QuizRecordEntity
 import com.studywithlove.app.v2.data.database.StudyDatabase
+import com.studywithlove.app.v2.data.database.StudyActivityDayEntity
+import java.time.Instant
+import java.time.ZoneId
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
@@ -29,6 +32,9 @@ class QuizRecordStore(context: Context) {
     val recentHistory: Flow<List<QuizHistoryEntity>> = database.quizHistoryDao().observeRecent()
     suspend fun saveHistory(history: QuizHistoryEntity) {
         database.withTransaction {
+            val activityDate = Instant.ofEpochMilli(history.completedAtEpochMillis)
+                .atZone(ZoneId.systemDefault()).toLocalDate()
+            database.studySessionDao().recordActivityDay(StudyActivityDayEntity(activityDate.toString()))
             database.quizHistoryDao().insert(history)
             database.quizHistoryDao().keepNewest(MAX_HISTORY_ENTRIES)
         }
