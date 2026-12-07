@@ -419,14 +419,15 @@ private fun StudyWithLoveApp(settingsViewModel: SettingsViewModel) {
                 .padding(horizontal = 16.dp, vertical = if (bottomBarVisible) 82.dp else 18.dp)
         ) { data ->
             Snackbar(
-                snackbarData = data,
+                modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(18.dp),
                 containerColor = MaterialTheme.colorScheme.surfaceVariant,
                 contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                actionColor = MaterialTheme.colorScheme.primary,
-                dismissActionContentColor = MaterialTheme.colorScheme.primary,
-                tonalElevation = 7.dp
-            )
+                actionContentColor = MaterialTheme.colorScheme.primary,
+                dismissActionContentColor = MaterialTheme.colorScheme.primary
+            ) {
+                Text(data.visuals.message, style = MaterialTheme.typography.bodyMedium)
+            }
         }
 
         if (showNoInternetDialog) {
