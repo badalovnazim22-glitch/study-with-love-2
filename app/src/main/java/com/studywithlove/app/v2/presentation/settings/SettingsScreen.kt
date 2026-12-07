@@ -4,6 +4,7 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.ui.window.Dialog
 import com.studywithlove.app.v2.BuildConfig
 import com.studywithlove.app.v2.data.update.UpdateDownloadInfo
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
