@@ -88,6 +88,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Snackbar
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -231,13 +232,30 @@ private fun StudyWithLoveApp(settingsViewModel: SettingsViewModel) {
         modifier = Modifier.fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
     ) {
+        Scaffold(
+            modifier = Modifier.fillMaxSize(),
+            containerColor = MaterialTheme.colorScheme.background,
+            contentWindowInsets = WindowInsets(0, 0, 0, 0),
+            bottomBar = {
+                if (bottomBarVisible) {
+                    CompactBottomBar(
+                        selectedDestination = if (settingsOpen) null else selectedModuleName ?: "home",
+                        onDestinationSelected = { destination ->
+                            settingsOpen = false
+                            if (destination == "QUIZ") {
+                                quizEntryVersion += 1
+                                quizResultFullScreen = false
+                            }
+                            selectedModuleName = if (destination == "home") null else destination
+                        }
+                    )
+                }
+            }
+        ) { innerPadding ->
         AnimatedContent(
             targetState = destinationKey,
-            // Keep the destination full-height so its own background continues behind
-            // the floating navigation pill instead of exposing the root's dark rectangle.
-            // The bar is drawn later in this Box and therefore stays above every screen.
             modifier = Modifier.fillMaxSize().statusBarsPadding().imePadding()
-                .padding(bottom = if (bottomBarVisible) 92.dp else 0.dp),
+                .padding(innerPadding),
             transitionSpec = {
                 (fadeIn(animationSpec = tween(190)) +
                     slideInVertically(
@@ -397,19 +415,8 @@ private fun StudyWithLoveApp(settingsViewModel: SettingsViewModel) {
             }
         }
 
-        if (bottomBarVisible) {
-            CompactBottomBar(
-                modifier = Modifier.align(Alignment.BottomCenter),
-                selectedDestination = if (settingsOpen) null else selectedModuleName ?: "home",
-                onDestinationSelected = { destination ->
-                    settingsOpen = false
-                    if (destination == "QUIZ") {
-                        quizEntryVersion += 1
-                        quizResultFullScreen = false
-                    }
-                    selectedModuleName = if (destination == "home") null else destination
-                }
-            )
+        }
+
         }
 
         SnackbarHost(
@@ -487,7 +494,7 @@ private fun CompactBottomBar(
     selectedDestination: String?,
     onDestinationSelected: (String) -> Unit
 ) {
-    // Keep the original floating pill appearance; only the area behind it is transparent.
+    // Scaffold owns the bottom-bar slot; this surface is fully opaque.
     Box(
         modifier = modifier.navigationBarsPadding().imePadding(),
         contentAlignment = Alignment.BottomCenter
@@ -500,8 +507,8 @@ private fun CompactBottomBar(
                 .padding(top = 8.dp, bottom = 4.dp)
                 .height(64.dp),
             shape = RoundedCornerShape(36.dp),
-            color = MaterialTheme.colorScheme.surface,
-            tonalElevation = 3.dp,
+            color = MaterialTheme.colorScheme.surface.copy(alpha = 1f),
+            tonalElevation = 0.dp,
             shadowElevation = 14.dp,
             border = androidx.compose.foundation.BorderStroke(
                 1.dp,
