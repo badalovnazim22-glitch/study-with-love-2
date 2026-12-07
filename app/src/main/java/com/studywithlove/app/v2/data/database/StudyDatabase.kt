@@ -333,8 +333,8 @@ abstract class StudyDatabase : RoomDatabase() {
 }
 
 internal val Context.legacyStudyStats by preferencesDataStore(name = "study_stats")
-private val Context.legacyQuizRecords by preferencesDataStore(name = "quiz_records")
-private val Context.legacyPlannerTasks by preferencesDataStore(name = "planner_tasks")
+internal val Context.legacyQuizRecords by preferencesDataStore(name = "quiz_records")
+internal val Context.legacyPlannerTasks by preferencesDataStore(name = "planner_tasks")
 
 /**
  * Copies the old Preferences DataStore values exactly once.
