@@ -203,12 +203,6 @@ private fun StudyWithLoveApp(settingsViewModel: SettingsViewModel) {
     val weekdaysOnly by settingsViewModel.reminderWeekdaysOnly.collectAsState()
     val defaultSessionMinutes by settingsViewModel.defaultSessionMinutes.collectAsState()
     val selectedModule = StudyModule.entries.firstOrNull { it.name == selectedModuleName }
-    val screenWidthDp = LocalConfiguration.current.screenWidthDp
-    val contentHorizontalPadding = when {
-        screenWidthDp < 360 -> 14.dp
-        screenWidthDp >= 600 -> 32.dp
-        else -> 22.dp
-    }
     val destinationKey = when {
         settingsOpen -> "settings"
         selectedModuleName != null -> selectedModuleName!!
@@ -535,6 +529,12 @@ private fun ModuleDestination(
     onQuizResultScreenChange: (Boolean) -> Unit,
     onQuizModePickerScreenChange: (Boolean) -> Unit
 ) {
+    val screenWidthDp = LocalConfiguration.current.screenWidthDp
+    val contentHorizontalPadding = when {
+        screenWidthDp < 360 -> 14.dp
+        screenWidthDp >= 600 -> 32.dp
+        else -> 22.dp
+    }
     Column(
         modifier = Modifier
             .fillMaxSize()
