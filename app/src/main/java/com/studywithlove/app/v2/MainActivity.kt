@@ -255,7 +255,13 @@ private fun StudyWithLoveApp(settingsViewModel: SettingsViewModel) {
         AnimatedContent(
             targetState = destinationKey,
             modifier = Modifier.fillMaxSize().statusBarsPadding().imePadding()
-                .padding(innerPadding),
+                // Draw the page beneath the floating navigation bar.
+                // Scrollable destinations add their own bottom spacer below.
+                .padding(
+                    start = innerPadding.calculateStartPadding(androidx.compose.ui.unit.LayoutDirection.Ltr),
+                    top = innerPadding.calculateTopPadding(),
+                    end = innerPadding.calculateEndPadding(androidx.compose.ui.unit.LayoutDirection.Ltr)
+                ),
             transitionSpec = {
                 (fadeIn(animationSpec = tween(190)) +
                     slideInVertically(
@@ -680,6 +686,8 @@ private fun ModuleDestination(
                 Text("На главную")
             }
         }
+        // Reserve scrollable space for the floating navigation without a black backing strip.
+        Spacer(Modifier.height(104.dp))
     }
 }
 
