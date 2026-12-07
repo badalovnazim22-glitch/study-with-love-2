@@ -79,6 +79,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.random.Random
 import kotlin.math.ceil
+import java.time.LocalDate
 
 import com.studywithlove.app.v2.data.database.QuizHistoryEntity
 import com.studywithlove.app.v2.data.database.QuizMistakeEntity
@@ -123,7 +124,7 @@ fun QuizScreen(onResultScreenChange: (Boolean) -> Unit = {}, onModePickerScreenC
     }
     val dailyPreferences = remember(context) { context.getSharedPreferences("quiz_daily_challenge", android.content.Context.MODE_PRIVATE) }
     var dailyCompletedDay by remember { mutableLongStateOf(dailyPreferences.getLong("completed_day", -1L)) }
-    val todayDay = System.currentTimeMillis() / 86_400_000L
+    val todayDay = LocalDate.now().toEpochDay()
     val dailyCompleted = dailyCompletedDay == todayDay
     var modeName by rememberSaveable { mutableStateOf(QuizMode.CLASSIC.name) }
     var reviewMode by rememberSaveable { mutableStateOf(false) }
