@@ -14,12 +14,26 @@ import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import com.studywithlove.app.v2.MainActivity
 import com.studywithlove.app.v2.R
+import com.studywithlove.app.v2.data.database.LegacyDataStoreMigrator
+import com.studywithlove.app.v2.data.database.StudyDatabase
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import java.time.Instant
 import java.time.ZoneId
 
 private const val PLANNER_CHANNEL_ID = "planner_due_dates"
 
 object PlannerReminderScheduler {
+
+    suspend fun restoreAll(context: Context) {
+        val appContext = context.applicationContext
+        val database = StudyDatabase.get(appContext)
+        LegacyDataStoreMigrator(appContext, database).migrateIfNeeded()
+        database.plannerTaskDao().observeTasksSnapshot()
+            .filterNot { it.isCompleted }
+            .forEach { task -> schedule(appContext, task.id, task.title, task.dueAtEpochMillis) }
+    }
 
     fun schedule(context: Context, taskId: Long, title: String, dueAtEpochMillis: Long?) {
         cancel(context, taskId)
@@ -74,5 +88,23 @@ class PlannerReminderReceiver : BroadcastReceiver() {
             .setPriority(NotificationCompat.PRIORITY_DEFAULT)
             .build()
         NotificationManagerCompat.from(context).notify(taskId.hashCode(), notification)
+    }
+}
+
+
+/** Restores planner deadline alarms after reboot and after an APK replacement. */
+class PlannerReminderRestoreReceiver : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent?) {
+        if (intent?.action != Intent.ACTION_BOOT_COMPLETED &&
+            intent?.action != Intent.ACTION_MY_PACKAGE_REPLACED
+        ) return
+        val pendingResult = goAsync()
+        CoroutineScope(Dispatchers.IO).launch {
+            try {
+                PlannerReminderScheduler.restoreAll(context.applicationContext)
+            } finally {
+                pendingResult.finish()
+            }
+        }
     }
 }
