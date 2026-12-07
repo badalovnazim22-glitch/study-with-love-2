@@ -27,6 +27,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 
 @Composable
 fun ProgressHeroCard(completedSessions: Int, onTimerClick: () -> Unit) {
@@ -40,7 +41,7 @@ fun ProgressHeroCard(completedSessions: Int, onTimerClick: () -> Unit) {
         Box(modifier = Modifier.fillMaxWidth().heightIn(min = 176.dp).padding(horizontal = 18.dp, vertical = 16.dp)) {
             Column(Modifier.fillMaxWidth(0.72f).align(Alignment.CenterStart), verticalArrangement = androidx.compose.foundation.layout.Arrangement.Center) {
                 Text("ТВОЙ ПРОГРЕСС", color = colors.primary, style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.ExtraBold, letterSpacing = 1.5f)
+                    fontWeight = FontWeight.ExtraBold, letterSpacing = 1.5.sp)
                 Spacer(Modifier.height(12.dp))
                 Text("Учебные сессии", color = colors.onPrimaryContainer,
                     style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
