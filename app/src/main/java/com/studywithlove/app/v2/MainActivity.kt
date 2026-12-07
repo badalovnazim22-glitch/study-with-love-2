@@ -128,7 +128,13 @@ class MainActivity : ComponentActivity() {
                     // Android 12+ may composite a dark gesture-navigation scrim over a
                     // transparent navigation bar. Use the app surface color instead so
                     // the area below the floating navigation pill never turns black.
-                    window.navigationBarColor = systemBarColor
+                    // Match the lower edge of the dark screen gradient rather than
+                    // the almost-black global theme background (which caused a visible strip).
+                    window.navigationBarColor = if (darkTheme) {
+                        android.graphics.Color.rgb(24, 23, 44)
+                    } else {
+                        systemBarColor
+                    }
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
                         window.navigationBarDividerColor = android.graphics.Color.TRANSPARENT
                     }
