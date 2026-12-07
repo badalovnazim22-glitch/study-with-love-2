@@ -263,7 +263,6 @@ private fun StudyWithLoveApp(settingsViewModel: SettingsViewModel) {
                     val remindersEnabled by settingsViewModel.studyReminders.collectAsState()
                     val reminderHour by settingsViewModel.reminderHour.collectAsState()
                     val reminderMinute by settingsViewModel.reminderMinute.collectAsState()
-                    val reminderWeekdaysOnly by settingsViewModel.reminderWeekdaysOnly.collectAsState()
                     val notificationPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
                         if (granted) {
                             if (remindersEnabled) StudyReminderScheduler.schedule(context, reminderHour, reminderMinute, reminderDays)
@@ -326,7 +325,7 @@ private fun StudyWithLoveApp(settingsViewModel: SettingsViewModel) {
                             val connectivity = context.getSystemService(android.content.Context.CONNECTIVITY_SERVICE) as ConnectivityManager
                             val network = connectivity.activeNetwork
                             val capabilities = network?.let { connectivity.getNetworkCapabilities(it) }
-                            if (capabilities == null || !capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)) {
+                            if (capabilities == null || !capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) || !capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)) {
                                 showNoInternetDialog = true
                             } else {
                                 AppUpdateManager.checkAndDownload(context, BuildConfig.VERSION_CODE) { message ->
