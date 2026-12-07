@@ -117,25 +117,24 @@ class MainActivity : ComponentActivity() {
             val settingsViewModel: SettingsViewModel = viewModel()
             val darkTheme by settingsViewModel.darkTheme.collectAsState()
             val accentTheme by settingsViewModel.accentTheme.collectAsState()
-            SideEffect {
-                // Match system-bar surfaces to the active app theme. Transparent system
-                // bars can be rendered with a black contrast scrim by some Android skins.
-                val systemBarColor = MaterialTheme.colorScheme.background.toArgb()
-                window.statusBarColor = systemBarColor
-                window.navigationBarColor = systemBarColor
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-                    window.navigationBarDividerColor = android.graphics.Color.TRANSPARENT
-                }
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                    window.isNavigationBarContrastEnforced = false
-                    window.isStatusBarContrastEnforced = false
-                }
-                WindowCompat.getInsetsController(window, window.decorView).apply {
-                    isAppearanceLightStatusBars = !darkTheme
-                    isAppearanceLightNavigationBars = !darkTheme
-                }
-            }
             StudyWithLoveTheme(darkTheme = darkTheme, accentTheme = accentTheme) {
+                val systemBarColor = MaterialTheme.colorScheme.background.toArgb()
+                SideEffect {
+                    // Keep Android system bars on the same surface as the active app theme.
+                    window.statusBarColor = systemBarColor
+                    window.navigationBarColor = systemBarColor
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                        window.navigationBarDividerColor = android.graphics.Color.TRANSPARENT
+                    }
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                        window.isNavigationBarContrastEnforced = false
+                        window.isStatusBarContrastEnforced = false
+                    }
+                    WindowCompat.getInsetsController(window, window.decorView).apply {
+                        isAppearanceLightStatusBars = !darkTheme
+                        isAppearanceLightNavigationBars = !darkTheme
+                    }
+                }
                 Surface(color = MaterialTheme.colorScheme.background) {
                     StudyWithLoveApp(settingsViewModel)
                 }
