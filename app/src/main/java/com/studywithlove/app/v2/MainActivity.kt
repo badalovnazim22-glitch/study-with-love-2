@@ -25,6 +25,7 @@ import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.size
 import androidx.compose.ui.draw.scale
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import android.app.TimePickerDialog
@@ -117,9 +118,11 @@ class MainActivity : ComponentActivity() {
             val darkTheme by settingsViewModel.darkTheme.collectAsState()
             val accentTheme by settingsViewModel.accentTheme.collectAsState()
             SideEffect {
-                // Draw the app background continuously behind both system bars.
-                window.statusBarColor = android.graphics.Color.TRANSPARENT
-                window.navigationBarColor = android.graphics.Color.TRANSPARENT
+                // Match system-bar surfaces to the active app theme. Transparent system
+                // bars can be rendered with a black contrast scrim by some Android skins.
+                val systemBarColor = MaterialTheme.colorScheme.background.toArgb()
+                window.statusBarColor = systemBarColor
+                window.navigationBarColor = systemBarColor
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
                     window.navigationBarDividerColor = android.graphics.Color.TRANSPARENT
                 }
