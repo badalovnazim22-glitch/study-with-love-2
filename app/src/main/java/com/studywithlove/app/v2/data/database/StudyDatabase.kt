@@ -150,6 +150,9 @@ interface StudySessionDao {
     @Insert
     suspend fun insert(session: StudySessionEntity)
 
+    @Query("SELECT completedAtEpochMillis FROM study_sessions UNION ALL SELECT completedAtEpochMillis FROM quiz_history ORDER BY completedAtEpochMillis ASC")
+    fun observeAllStudyActivity(): kotlinx.coroutines.flow.Flow<List<Long>>
+
     @Query("SELECT * FROM study_sessions ORDER BY completedAtEpochMillis ASC")
     suspend fun getAllSnapshot(): List<StudySessionEntity>
 
