@@ -1,11 +1,5 @@
 package com.studywithlove.app.v2.data.quiz
 
-internal fun updatedExperiencePoints(current: Int, earned: Int): Int {
-    if (earned <= 0) return current.coerceAtLeast(0)
-    return (current.coerceAtLeast(0).toLong() + earned.toLong())
-        .coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
-}
-
 import android.content.Context
 import androidx.room.withTransaction
 import androidx.datastore.preferences.core.intPreferencesKey
@@ -22,6 +16,12 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
+
+internal fun updatedExperiencePoints(current: Int, earned: Int): Int {
+    if (earned <= 0) return current.coerceAtLeast(0)
+    return (current.coerceAtLeast(0).toLong() + earned.toLong())
+        .coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
+}
 
 internal val Context.quizProgressDataStore by preferencesDataStore(name = "quiz_progress")
 
