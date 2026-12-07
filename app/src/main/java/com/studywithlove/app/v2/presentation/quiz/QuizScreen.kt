@@ -36,6 +36,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -841,7 +842,7 @@ fun QuizScreen(onResultScreenChange: (Boolean) -> Unit = {}, onModePickerScreenC
                         else -> Color.White.copy(alpha = 0.10f)
                     }
                     val scale by animateFloatAsState(targetValue = if (wasSelected) 1.015f else 1f, animationSpec = tween(220, easing = FastOutSlowInEasing), label = "answer-scale-$index")
-                    Surface(modifier = Modifier.weight(1f).height(76.dp).scale(scale).clickable(enabled = !answered) {
+                    Surface(modifier = Modifier.weight(1f).heightIn(min = 76.dp).scale(scale).clickable(enabled = !answered) {
                         selectedAnswer = index
                         val activeDifficulty = question.difficulty ?: difficulty
                         if (isCorrect) {
@@ -1274,7 +1275,7 @@ private fun QuizModeCard(
     ) {
         Surface(
             modifier = Modifier.fillMaxWidth()
-                .height(if (compact) 132.dp else 140.dp),
+                .heightIn(min = if (compact) 132.dp else 140.dp),
             shape = RoundedCornerShape(24.dp),
             color = Color.Transparent,
             shadowElevation = if (disabled) 1.dp else 7.dp,
@@ -1392,7 +1393,7 @@ private fun QuizSetupScreen(
                 val selected = selectedLevel == option.level.name
                 val scale by animateFloatAsState(if (selected) 1f else 0.95f, animationSpec = tween(260, easing = FastOutSlowInEasing), label = "difficulty-scale-$index")
                 Surface(
-                    modifier = Modifier.fillMaxWidth().height(if (selected) 116.dp else 96.dp).scale(scale)
+                    modifier = Modifier.fillMaxWidth().heightIn(min = if (selected) 116.dp else 96.dp).scale(scale)
                         .clickable {
                             selectedLevel = option.level.name
                             scope.launch {
@@ -1462,7 +1463,7 @@ private fun SubjectChoiceCard(
     onClick: () -> Unit
 ) {
     Card(
-        modifier = modifier.height(116.dp).clickable(onClick = onClick),
+        modifier = modifier.heightIn(min = 116.dp).clickable(onClick = onClick),
         shape = RoundedCornerShape(22.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
     ) {
