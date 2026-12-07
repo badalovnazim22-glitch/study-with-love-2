@@ -69,6 +69,10 @@ fun SettingsScreen(
     onStudyRemindersChange: (Boolean) -> Unit,
     reminderTime: String,
     onReminderTimeClick: () -> Unit,
+    deadlineRemindersEnabled: Boolean,
+    onDeadlineRemindersEnabledChange: (Boolean) -> Unit,
+    deadlineReminderTime: String,
+    onDeadlineReminderTimeClick: () -> Unit,
     selectedReminderDays: Set<Int>,
     onReminderDaysChange: (Set<Int>) -> Unit,
     hapticsEnabled: Boolean,
@@ -198,6 +202,15 @@ fun SettingsScreen(
                                     Text("Когда присылать уведомление", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 }
                                 OutlinedButton(onClick = onReminderTimeClick, enabled = studyReminders) { Text(reminderTime) }
+                            }
+                            SettingsDivider()
+                            SettingSwitch("Напоминания о сроках", "Уведомлять за день до срока и в день выполнения", deadlineRemindersEnabled, onDeadlineRemindersEnabledChange)
+                            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                                Column(Modifier.weight(1f)) {
+                                    Text("Время напоминания о сроках", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                                    Text("Одинаковое время для всех задач", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                }
+                                OutlinedButton(onClick = onDeadlineReminderTimeClick, enabled = deadlineRemindersEnabled) { Text(deadlineReminderTime) }
                             }
                             SettingsDivider()
                             Text("Дни уведомлений", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)

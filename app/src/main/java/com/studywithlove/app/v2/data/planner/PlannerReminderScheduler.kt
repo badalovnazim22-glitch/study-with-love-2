@@ -30,35 +30,59 @@ object PlannerReminderScheduler {
         val appContext = context.applicationContext
         val database = StudyDatabase.get(appContext)
         LegacyDataStoreMigrator(appContext, database).migrateIfNeeded()
-        database.plannerTaskDao().observeTasksSnapshot()
-            .filterNot { it.isCompleted }
-            .forEach { task -> schedule(appContext, task.id, task.title, task.dueAtEpochMillis) }
+        val settings = SettingsStore(appContext)
+        val enabled = settings.readDeadlineRemindersEnabled()
+        val reminderTime = settings.readDeadlineReminderTime()
+        database.plannerTaskDao().observeTasksSnapshot().forEach { task ->
+            if (!task.isCompleted && enabled) schedule(appContext, task.id, task.title, task.dueAtEpochMillis, reminderTime.first, reminderTime.second)
+            else cancel(appContext, task.id)
+        }
     }
 
-    fun schedule(context: Context, taskId: Long, title: String, dueAtEpochMillis: Long?) {
+    fun schedule(context: Context, taskId: Long, title: String, dueAtEpochMillis: Long?, hour: Int, minute: Int) {
         cancel(context, taskId)
         if (dueAtEpochMillis == null) return
-        val dueDate = Instant.ofEpochMilli(dueAtEpochMillis).atZone(ZoneId.systemDefault()).toLocalDate()
-        val reminderTime = dueDate.atTime(9, 0).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
-        if (reminderTime <= System.currentTimeMillis()) return
-        val intent = Intent(context, PlannerReminderReceiver::class.java)
-            .putExtra("task_id", taskId)
-            .putExtra("task_title", title)
-        val pending = PendingIntent.getBroadcast(
-            context, taskId.hashCode(), intent,
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-        )
+        val zone = ZoneId.systemDefault()
+        val dueDate = Instant.ofEpochMilli(dueAtEpochMillis).atZone(zone).toLocalDate()
+        val safeHour = hour.coerceIn(0, 23)
+        val safeMinute = minute.coerceIn(0, 59)
         val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
-        alarmManager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, reminderTime, pending)
+        val now = System.currentTimeMillis()
+
+        fun addAlarm(date: java.time.LocalDate, reminderType: String, offset: Int) {
+            val triggerAt = date.atTime(safeHour, safeMinute).atZone(zone).toInstant().toEpochMilli()
+            if (triggerAt <= now) return
+            val requestCode = taskId.hashCode() * 2 + offset
+            val intent = Intent(context, PlannerReminderReceiver::class.java)
+                .putExtra("task_id", taskId)
+                .putExtra("task_title", title)
+                .putExtra("reminder_type", reminderType)
+            val pending = PendingIntent.getBroadcast(
+                context, requestCode, intent,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
+            alarmManager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAt, pending)
+        }
+
+        addAlarm(dueDate.minusDays(1), "tomorrow", 1)
+        addAlarm(dueDate, "today", 2)
     }
 
     fun cancel(context: Context, taskId: Long) {
-        val intent = Intent(context, PlannerReminderReceiver::class.java)
-        val pending = PendingIntent.getBroadcast(
-            context, taskId.hashCode(), intent,
+        val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+        listOf(1, 2).forEach { offset ->
+            val pending = PendingIntent.getBroadcast(
+                context, taskId.hashCode() * 2 + offset,
+                Intent(context, PlannerReminderReceiver::class.java),
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
+            alarmManager.cancel(pending)
+        }
+        val legacyPending = PendingIntent.getBroadcast(
+            context, taskId.hashCode(), Intent(context, PlannerReminderReceiver::class.java),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
-        (context.getSystemService(Context.ALARM_SERVICE) as AlarmManager).cancel(pending)
+        alarmManager.cancel(legacyPending)
     }
 }
 
@@ -81,7 +105,7 @@ class PlannerReminderReceiver : BroadcastReceiver() {
         )
         val notification = NotificationCompat.Builder(context, PLANNER_CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_notification_study)
-            .setContentTitle("Сегодня запланирован урок")
+            .setContentTitle(if (intent?.getStringExtra("reminder_type") == "tomorrow") "Завтра срок задачи" else "Сегодня срок задачи")
             .setContentText(intent?.getStringExtra("task_title") ?: "Проверь свой учебный план")
             .setContentIntent(openApp)
             .setAutoCancel(true)

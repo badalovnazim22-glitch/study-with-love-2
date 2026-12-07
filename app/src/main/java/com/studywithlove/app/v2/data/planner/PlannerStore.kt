@@ -5,6 +5,7 @@ import androidx.room.withTransaction
 import com.studywithlove.app.v2.data.database.LegacyDataStoreMigrator
 import com.studywithlove.app.v2.data.database.PlannerTaskEntity
 import com.studywithlove.app.v2.data.database.StudyDatabase
+import com.studywithlove.app.v2.data.settings.SettingsStore
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
@@ -37,7 +38,11 @@ class PlannerStore(context: Context) {
         migrator.migrateIfNeeded()
         val id = System.currentTimeMillis()
         database.plannerTaskDao().saveTask(PlannerTaskEntity(id, cleanTitle, false, dueAtEpochMillis, subject.trim().ifBlank { "Без предмета" }, lessonId))
-        PlannerReminderScheduler.schedule(appContext, id, cleanTitle, dueAtEpochMillis)
+        val settings = SettingsStore(appContext)
+        if (settings.readDeadlineRemindersEnabled()) {
+            val reminderTime = settings.readDeadlineReminderTime()
+            PlannerReminderScheduler.schedule(appContext, id, cleanTitle, dueAtEpochMillis, reminderTime.first, reminderTime.second)
+        } else PlannerReminderScheduler.cancel(appContext, id)
     }
 
     suspend fun updateTask(id: Long, title: String, dueAtEpochMillis: Long?, subject: String = "Без предмета", lessonId: Long? = null) {
@@ -49,7 +54,11 @@ class PlannerStore(context: Context) {
                 ?: return@withTransaction
             database.plannerTaskDao().saveTask(task.copy(title = cleanTitle, dueAtEpochMillis = dueAtEpochMillis, subject = subject.trim().ifBlank { "Без предмета" }, lessonId = lessonId))
         }
-        PlannerReminderScheduler.schedule(appContext, id, cleanTitle, dueAtEpochMillis)
+        val settings = SettingsStore(appContext)
+        if (settings.readDeadlineRemindersEnabled()) {
+            val reminderTime = settings.readDeadlineReminderTime()
+            PlannerReminderScheduler.schedule(appContext, id, cleanTitle, dueAtEpochMillis, reminderTime.first, reminderTime.second)
+        } else PlannerReminderScheduler.cancel(appContext, id)
     }
 
     suspend fun setCompleted(id: Long, completed: Boolean) {
@@ -59,7 +68,13 @@ class PlannerStore(context: Context) {
                 ?: return@withTransaction
             database.plannerTaskDao().saveTask(task.copy(isCompleted = completed))
             if (completed) PlannerReminderScheduler.cancel(appContext, id)
-            else PlannerReminderScheduler.schedule(appContext, id, task.title, task.dueAtEpochMillis)
+            else {
+                val settings = SettingsStore(appContext)
+                if (settings.readDeadlineRemindersEnabled()) {
+                    val reminderTime = settings.readDeadlineReminderTime()
+                    PlannerReminderScheduler.schedule(appContext, id, task.title, task.dueAtEpochMillis, reminderTime.first, reminderTime.second)
+                } else PlannerReminderScheduler.cancel(appContext, id)
+            }
         }
     }
 
@@ -83,6 +98,12 @@ class PlannerStore(context: Context) {
         database.plannerTaskDao().saveTask(
             PlannerTaskEntity(task.id, task.title, task.isCompleted, task.dueAtEpochMillis, task.subject, task.lessonId)
         )
-        if (!task.isCompleted) PlannerReminderScheduler.schedule(appContext, task.id, task.title, task.dueAtEpochMillis)
+        if (!task.isCompleted) {
+            val settings = SettingsStore(appContext)
+            if (settings.readDeadlineRemindersEnabled()) {
+                val reminderTime = settings.readDeadlineReminderTime()
+                PlannerReminderScheduler.schedule(appContext, task.id, task.title, task.dueAtEpochMillis, reminderTime.first, reminderTime.second)
+            } else PlannerReminderScheduler.cancel(appContext, task.id)
+        }
     }
 }

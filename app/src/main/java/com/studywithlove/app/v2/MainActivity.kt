@@ -274,6 +274,9 @@ private fun StudyWithLoveApp(settingsViewModel: SettingsViewModel) {
                     val remindersEnabled by settingsViewModel.studyReminders.collectAsStateWithLifecycle()
                     val reminderHour by settingsViewModel.reminderHour.collectAsStateWithLifecycle()
                     val reminderMinute by settingsViewModel.reminderMinute.collectAsStateWithLifecycle()
+                    val deadlineReminderHour by settingsViewModel.deadlineReminderHour.collectAsStateWithLifecycle()
+                    val deadlineReminderMinute by settingsViewModel.deadlineReminderMinute.collectAsStateWithLifecycle()
+                    val deadlineRemindersEnabled by settingsViewModel.deadlineRemindersEnabled.collectAsStateWithLifecycle()
                     val notificationPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
                         if (granted) {
                             if (remindersEnabled) StudyReminderScheduler.schedule(context, reminderHour, reminderMinute, reminderDays)
@@ -306,6 +309,22 @@ private fun StudyWithLoveApp(settingsViewModel: SettingsViewModel) {
                                 settingsViewModel.setReminderTime(hour, minute)
                                 if (remindersEnabled) StudyReminderScheduler.schedule(context, hour, minute, reminderDays)
                             }, reminderHour, reminderMinute, true).show()
+                        },
+                        deadlineRemindersEnabled = deadlineRemindersEnabled,
+                        onDeadlineRemindersEnabledChange = { enabled ->
+                            settingsViewModel.setDeadlineRemindersEnabled(enabled)
+                            kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO).launch {
+                                com.studywithlove.app.v2.data.planner.PlannerReminderScheduler.restoreAll(context.applicationContext)
+                            }
+                        },
+                        deadlineReminderTime = "%02d:%02d".format(deadlineReminderHour, deadlineReminderMinute),
+                        onDeadlineReminderTimeClick = {
+                            TimePickerDialog(context, { _, hour, minute ->
+                                settingsViewModel.setDeadlineReminderTime(hour, minute)
+                                kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO).launch {
+                                    com.studywithlove.app.v2.data.planner.PlannerReminderScheduler.restoreAll(context.applicationContext)
+                                }
+                            }, deadlineReminderHour, deadlineReminderMinute, true).show()
                         },
                         onStudyRemindersChange = { enabled ->
                             if (hapticsEnabled) view.performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK)

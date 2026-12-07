@@ -24,6 +24,9 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
     val defaultSessionMinutes = store.defaultSessionMinutes.stateIn(viewModelScope, SharingStarted.Eagerly, 25)
     val reminderHour = store.reminderHour.stateIn(viewModelScope, SharingStarted.Eagerly, 18)
     val reminderMinute = store.reminderMinute.stateIn(viewModelScope, SharingStarted.Eagerly, 0)
+    val deadlineReminderHour = store.deadlineReminderHour.stateIn(viewModelScope, SharingStarted.Eagerly, 9)
+    val deadlineReminderMinute = store.deadlineReminderMinute.stateIn(viewModelScope, SharingStarted.Eagerly, 0)
+    val deadlineRemindersEnabled = store.deadlineRemindersEnabled.stateIn(viewModelScope, SharingStarted.Eagerly, true)
 
     fun setDarkTheme(enabled: Boolean) = viewModelScope.launch { store.setDarkTheme(enabled) }
     fun setAccentTheme(value: String) = viewModelScope.launch { store.setAccentTheme(value) }
@@ -34,4 +37,6 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
     fun setSoundEffectsEnabled(enabled: Boolean) = viewModelScope.launch { store.setSoundEffectsEnabled(enabled) }
     fun setDefaultSessionMinutes(minutes: Int) = viewModelScope.launch { store.setDefaultSessionMinutes(minutes) }
     fun setReminderTime(hour: Int, minute: Int) = viewModelScope.launch { store.setReminderTime(hour, minute) }
+    fun setDeadlineReminderTime(hour: Int, minute: Int) = viewModelScope.launch { store.setDeadlineReminderTime(hour, minute) }
+    fun setDeadlineRemindersEnabled(enabled: Boolean) = viewModelScope.launch { store.setDeadlineRemindersEnabled(enabled) }
 }
