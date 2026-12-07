@@ -131,7 +131,7 @@ jobs:
           if [[ "$GITHUB_EVENT_NAME" != "pull_request" && -n "$ANDROID_KEYSTORE_BASE64" && -n "$ANDROID_KEYSTORE_PASSWORD" && -n "$ANDROID_KEY_ALIAS" && -n "$ANDROID_KEY_PASSWORD" ]]; then
             TASKS="$TASKS :app:assembleRelease"
           fi
-          gradle $TASKS --configuration-cache --configuration-cache-problems=warn --build-cache --parallel
+          gradle $TASKS --configuration-cache --configuration-cache-problems=warn --build-cache
 
       - name: Upload debug APK for UI verification
         uses: actions/upload-artifact@v5
