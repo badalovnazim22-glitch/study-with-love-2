@@ -133,16 +133,8 @@ class MainActivity : ComponentActivity() {
             StudyWithLoveTheme(darkTheme = darkTheme, accentTheme = accentTheme) {
                 val systemBarColor = MaterialTheme.colorScheme.background.toArgb()
                 SideEffect {
-                    // Keep Android system bars on the same surface as the active app theme.
-                    // Draw the app surface behind Android's system bars.
-                    // The root Box paints the background; the floating pill must not.
-                    // The window decor itself must have the app surface color.
-                    // Otherwise Android can expose its default black decor background
-                    // in the transparent navigation-bar inset on some devices.
-                    window.decorView.setBackgroundColor(systemBarColor)
+                    // Compose draws the full edge-to-edge app surface behind transparent system bars.
                     window.statusBarColor = android.graphics.Color.TRANSPARENT
-                    // Keep the Android navigation/gesture area transparent so the app
-                    // surface, not a black system/decor rectangle, is visible behind it.
                     window.navigationBarColor = android.graphics.Color.TRANSPARENT
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
                         window.navigationBarDividerColor = android.graphics.Color.TRANSPARENT
@@ -232,6 +224,12 @@ private fun StudyWithLoveApp(settingsViewModel: SettingsViewModel) {
         else -> "home"
     }
     val bottomBarVisible = selectedModuleName != "QUIZ" || (!quizResultFullScreen && !quizModePickerFullScreen)
+    // Keep all destination content clear of the floating bar while the bar overlays Scaffold.
+    val bottomContentClearance = if (bottomBarVisible) {
+        100.dp + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+    } else {
+        0.dp
+    }
 
     BackHandler(enabled = settingsOpen || selectedModuleName != null) {
         if (settingsOpen) settingsOpen = false else selectedModuleName = null
@@ -244,28 +242,14 @@ private fun StudyWithLoveApp(settingsViewModel: SettingsViewModel) {
         Scaffold(
             modifier = Modifier.fillMaxSize(),
             containerColor = MaterialTheme.colorScheme.background,
-            contentWindowInsets = WindowInsets(0, 0, 0, 0),
-            bottomBar = {
-                if (bottomBarVisible) {
-                    CompactBottomBar(
-                        selectedDestination = if (settingsOpen) null else selectedModuleName ?: "home",
-                        onDestinationSelected = { destination ->
-                            settingsOpen = false
-                            if (destination == "QUIZ") {
-                                quizEntryVersion += 1
-                                quizResultFullScreen = false
-                            }
-                            selectedModuleName = if (destination == "home") null else destination
-                        }
-                    )
-                }
-            }
+            contentWindowInsets = WindowInsets(0, 0, 0, 0)
         ) { innerPadding ->
         AnimatedContent(
             targetState = destinationKey,
             modifier = Modifier.fillMaxSize().statusBarsPadding().imePadding()
                 .padding(innerPadding)
-                .consumeWindowInsets(innerPadding),
+                .consumeWindowInsets(innerPadding)
+                .padding(bottom = bottomContentClearance),
             transitionSpec = {
                 (fadeIn(animationSpec = tween(190)) +
                     slideInVertically(
@@ -425,6 +409,21 @@ private fun StudyWithLoveApp(settingsViewModel: SettingsViewModel) {
             }
         }
 
+        }
+
+        if (bottomBarVisible) {
+            CompactBottomBar(
+                modifier = Modifier.align(Alignment.BottomCenter),
+                selectedDestination = if (settingsOpen) null else selectedModuleName ?: "home",
+                onDestinationSelected = { destination ->
+                    settingsOpen = false
+                    if (destination == "QUIZ") {
+                        quizEntryVersion += 1
+                        quizResultFullScreen = false
+                    }
+                    selectedModuleName = if (destination == "home") null else destination
+                }
+            )
         }
 
         SnackbarHost(
