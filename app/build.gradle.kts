@@ -8,10 +8,14 @@ plugins {
 }
 
 ksp {
-    arg("room.schemaLocation", "$projectDir/schemas")
+    arg("room.schemaLocation", "$buildDir/generated/roomSchemas")
 }
 
 android {
+    sourceSets {
+        getByName("androidTest").assets.srcDirs += files("src/androidTest/assets", "$buildDir/generated/roomSchemas")
+    }
+
     namespace = "com.studywithlove.app.v2"
     compileSdk = 36
 
