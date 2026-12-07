@@ -433,10 +433,10 @@ private fun CompactBottomBar(
     selectedDestination: String?,
     onDestinationSelected: (String) -> Unit
 ) {
-    // Insets belong to the positioning wrapper, not to the pill surface.
-    // This leaves the system-gesture area showing the screen background.
+    // Anchor the pill to the actual bottom edge. The window navigation bar is
+    // transparent, so the screen background remains visible behind the gesture area.
     Box(
-        modifier = modifier.navigationBarsPadding().imePadding(),
+        modifier = modifier.imePadding(),
         contentAlignment = Alignment.BottomCenter
     ) {
         Surface(
@@ -444,7 +444,7 @@ private fun CompactBottomBar(
                 .widthIn(max = 390.dp)
                 .fillMaxWidth()
                 .padding(horizontal = 12.dp)
-                .padding(top = 8.dp, bottom = 16.dp)
+                .padding(top = 8.dp, bottom = 8.dp)
                 .height(64.dp),
             shape = RoundedCornerShape(36.dp),
             color = MaterialTheme.colorScheme.surface.copy(alpha = 0.78f),
