@@ -239,7 +239,7 @@ private fun StudyWithLoveApp(settingsViewModel: SettingsViewModel) {
     ) {
         Scaffold(
             modifier = Modifier.fillMaxSize(),
-            containerColor = MaterialTheme.colorScheme.background,
+            containerColor = androidx.compose.ui.graphics.Color.Transparent,
             contentWindowInsets = WindowInsets(0, 0, 0, 0)
         ) { innerPadding ->
         AnimatedContent(
