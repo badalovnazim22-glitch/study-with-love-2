@@ -67,7 +67,7 @@ fun CompactBottomBar(
             shape = RoundedCornerShape(36.dp),
             color = MaterialTheme.colorScheme.surface,
             tonalElevation = 0.dp,
-            shadowElevation = 14.dp,
+            shadowElevation = 0.dp,
             border = androidx.compose.foundation.BorderStroke(
                 1.dp,
                 MaterialTheme.colorScheme.outline.copy(alpha = 0.16f)
