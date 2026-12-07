@@ -411,6 +411,141 @@ private fun questionsFor(subject: QuizSubject, difficulty: QuizDifficulty): List
         }
     }
 
+private fun extraQuestionsFor(subject: QuizSubject, difficulty: QuizDifficulty): List<QuizQuestion> =
+    when (subject) {
+        QuizSubject.MATH -> when (difficulty) {
+            QuizDifficulty.EASY -> listOf(
+                QuizQuestion("15 + 8 = ?", listOf("21", "22", "23", "24"), 2),
+                QuizQuestion("30 − 12 = ?", listOf("16", "17", "18", "19"), 2),
+                QuizQuestion("6 × 4 = ?", listOf("20", "22", "24", "26"), 2),
+                QuizQuestion("45 ÷ 5 = ?", listOf("8", "9", "10", "11"), 1),
+                QuizQuestion("17 + 6 = ?", listOf("22", "23", "24", "25"), 1),
+                QuizQuestion("50 − 23 = ?", listOf("25", "26", "27", "28"), 2)
+            )
+            QuizDifficulty.MEDIUM -> listOf(
+                QuizQuestion("125 + 75 = ?", listOf("180", "190", "200", "210"), 2),
+                QuizQuestion("16 × 5 = ?", listOf("70", "75", "80", "85"), 2),
+                QuizQuestion("180 ÷ 12 = ?", listOf("12", "14", "15", "16"), 2),
+                QuizQuestion("25% от 80 = ?", listOf("15", "20", "25", "30"), 1),
+                QuizQuestion("2,5 + 3,5 = ?", listOf("5", "6", "7", "8"), 1),
+                QuizQuestion("7 × 14 = ?", listOf("88", "96", "98", "108"), 2)
+            )
+            QuizDifficulty.HARD -> listOf(
+                QuizQuestion("18 × 25 = ?", listOf("350", "400", "450", "500"), 2),
+                QuizQuestion("15% от 300 = ?", listOf("35", "40", "45", "50"), 2),
+                QuizQuestion("3/5 от 100 = ?", listOf("50", "55", "60", "65"), 2),
+                QuizQuestion("144 ÷ 9 = ?", listOf("14", "15", "16", "18"), 2),
+                QuizQuestion("32 × 12 = ?", listOf("364", "374", "384", "394"), 2),
+                QuizQuestion("Среднее чисел 12, 18 и 24", listOf("16", "18", "20", "22"), 1)
+            )
+        }
+        QuizSubject.ENGLISH -> when (difficulty) {
+            QuizDifficulty.EASY -> listOf(
+                QuizQuestion("Choose the opposite of «happy».", listOf("Sad", "Glad", "Kind", "Funny"), 0),
+                QuizQuestion("«Молоко» по-английски", listOf("Juice", "Milk", "Bread", "Cheese"), 1),
+                QuizQuestion("We ___ friends.", listOf("am", "is", "are", "be"), 2),
+                QuizQuestion("Choose the plural of «box».", listOf("boxs", "boxes", "boxies", "box"), 1),
+                QuizQuestion("«Синий» по-английски", listOf("Green", "Black", "Blue", "White"), 2),
+                QuizQuestion("She ___ a dog.", listOf("have", "has", "having", "haves"), 1)
+            )
+            QuizDifficulty.MEDIUM -> listOf(
+                QuizQuestion("I have known him ___ five years.", listOf("since", "for", "from", "during"), 1),
+                QuizQuestion("They ___ watching a film now.", listOf("is", "am", "are", "be"), 2),
+                QuizQuestion("Choose the synonym of «quick».", listOf("Slow", "Fast", "Weak", "Late"), 1),
+                QuizQuestion("She is interested ___ music.", listOf("on", "at", "in", "for"), 2),
+                QuizQuestion("We ___ to the cinema yesterday.", listOf("go", "went", "gone", "going"), 1),
+                QuizQuestion("This test is ___ than the last one.", listOf("easy", "easier", "easiest", "more easy"), 1)
+            )
+            QuizDifficulty.HARD -> listOf(
+                QuizQuestion("Choose the synonym of «accurate».", listOf("Precise", "Vague", "Rough", "Random"), 0),
+                QuizQuestion("She would have called if she ___ my number.", listOf("knows", "knew", "had known", "has known"), 2),
+                QuizQuestion("The results ___ announced tomorrow.", listOf("will be", "will", "are be", "have"), 0),
+                QuizQuestion("He insisted ___ paying for dinner.", listOf("in", "on", "at", "to"), 1),
+                QuizQuestion("Choose the opposite of « scarce ».", listOf("Rare", "Limited", "Plentiful", "Empty"), 2),
+                QuizQuestion("By next June, I ___ here for two years.", listOf("work", "worked", "will have worked", "am working"), 2)
+            )
+        }
+
+private fun timedQuestionsFor(subject: QuizSubject, difficulty: QuizDifficulty): List<QuizQuestion> {
+    val quickMath = when (difficulty) {
+        QuizDifficulty.EASY -> listOf(
+            QuizQuestion("8 + 7 = ?", listOf("14", "15", "16", "17"), 1),
+            QuizQuestion("19 − 6 = ?", listOf("11", "12", "13", "14"), 2),
+            QuizQuestion("4 × 6 = ?", listOf("20", "22", "24", "26"), 2),
+            QuizQuestion("42 ÷ 7 = ?", listOf("5", "6", "7", "8"), 1),
+            QuizQuestion("13 + 9 = ?", listOf("21", "22", "23", "24"), 1),
+            QuizQuestion("25 − 8 = ?", listOf("15", "16", "17", "18"), 2),
+            QuizQuestion("5 × 8 = ?", listOf("35", "40", "45", "50"), 1),
+            QuizQuestion("54 ÷ 6 = ?", listOf("7", "8", "9", "10"), 2),
+            QuizQuestion("16 + 7 = ?", listOf("22", "23", "24", "25"), 1),
+            QuizQuestion("40 − 15 = ?", listOf("20", "25", "30", "35"), 1)
+        )
+        QuizDifficulty.MEDIUM -> listOf(
+            QuizQuestion("24 × 3 = ?", listOf("62", "68", "72", "78"), 2),
+            QuizQuestion("96 ÷ 8 = ?", listOf("10", "11", "12", "13"), 2),
+            QuizQuestion("35 + 48 = ?", listOf("73", "78", "83", "88"), 2),
+            QuizQuestion("100 − 37 = ?", listOf("53", "63", "67", "73"), 1),
+            QuizQuestion("15 × 6 = ?", listOf("80", "85", "90", "95"), 2),
+            QuizQuestion("144 ÷ 12 = ?", listOf("10", "11", "12", "14"), 2),
+            QuizQuestion("20% от 50 = ?", listOf("5", "10", "15", "20"), 1),
+            QuizQuestion("18 + 27 = ?", listOf("43", "44", "45", "46"), 2),
+            QuizQuestion("12 × 7 = ?", listOf("72", "78", "84", "88"), 2),
+            QuizQuestion("81 ÷ 9 = ?", listOf("7", "8", "9", "10"), 2)
+        )
+        QuizDifficulty.HARD -> listOf(
+            QuizQuestion("18 × 12 = ?", listOf("196", "206", "216", "226"), 2),
+            QuizQuestion("240 ÷ 16 = ?", listOf("12", "14", "15", "16"), 2),
+            QuizQuestion("25% от 360 = ?", listOf("80", "85", "90", "95"), 2),
+            QuizQuestion("32 × 15 = ?", listOf("460", "470", "480", "490"), 2),
+            QuizQuestion("3/4 от 120 = ?", listOf("80", "85", "90", "95"), 2),
+            QuizQuestion("17 × 14 = ?", listOf("228", "238", "248", "258"), 1),
+            QuizQuestion("420 ÷ 14 = ?", listOf("25", "28", "30", "32"), 2),
+            QuizQuestion("15% от 200 = ?", listOf("20", "25", "30", "35"), 2),
+            QuizQuestion("48 × 5 = ?", listOf("220", "230", "240", "250"), 2),
+            QuizQuestion("360 ÷  в 12 = ?", listOf("20", "25", "30", "35"), 2)
+        )
+    }
+    val quickEnglish = when (difficulty) {
+        QuizDifficulty.EASY -> listOf(
+            QuizQuestion("Opposite of «cold».", listOf("Hot", "Wet", "Dark", "Slow"), 0),
+            QuizQuestion("«Собака» по-английски", listOf("Cat", "Bird", "Dog", "Fish"), 2),
+            QuizQuestion("I ___ happy.", listOf("am", "is", "are", "be"), 0),
+            QuizQuestion("Plural of «apple».", listOf("apples", "applees", "apple", "applis"), 0),
+            QuizQuestion("«Красный» по-английски", listOf("Blue", "Red", "Green", "Grey"), 1),
+            QuizQuestion("He ___ my friend.", listOf("am", "are", "is", "be"), 2),
+            QuizQuestion("Opposite of «big».", listOf("Small", "Long", "Tall", "Wide"), 0),
+            QuizQuestion("«Вода» по-английски", listOf("Milk", "Juice", "Water", "Tea"), 2),
+            QuizQuestion("They ___ students.", listOf("is", "am", "are", "be"), 2),
+            QuizQuestion("Past of «go».", listOf("goed", "went", "gone", "goes"), 1)
+        )
+        QuizDifficulty.MEDIUM -> listOf(
+            QuizQuestion("Past of «buy».", listOf("buyed", "bought", "buying", "buys"), 1),
+            QuizQuestion("She ___ already eaten.", listOf("have", "has", "is", "was"), 1),
+            QuizQuestion("Opposite of «increase».", listOf("Grow", "Improve", "Decrease", "Raise"), 2),
+            QuizQuestion("I am good ___ maths.", listOf("at", "in", "on", "for"), 0),
+            QuizQuestion("They ___ arrive soon.", listOf("will", "was", "has", "did"), 0),
+            QuizQuestion("Synonym of «begin».", listOf("End", "Start", "Stop", "Close"), 1),
+            QuizQuestion("There ___ two chairs.", listOf("is", "are", "am", "be"), 1),
+            QuizQuestion("Past of «take».", listOf("taked", "taken", "took", "takes"), 2),
+            QuizQuestion("She has worked here ___ 2022.", listOf("for", "since", "at", "during"), 1),
+            QuizQuestion("Opposite of «careful».", listOf("Safe", "Cautious", "Careless", "Quiet"), 2)
+        )
+        QuizDifficulty.HARD -> listOf(
+            QuizQuestion("Synonym of «brief».", listOf("Concise", "Lengthy", "Unclear", "Rare"), 0),
+            QuizQuestion("If I had time, I ___ help.", listOf("will", "would", "am", "have"), 1),
+            QuizQuestion("The room ___ cleaned daily.", listOf("is", "are", "be", "has"), 0),
+            QuizQuestion("Opposite of «generous».", listOf("Kind", "Selfish", "Helpful", "Patient"), 1),
+            QuizQuestion("She succeeded ___ passing the exam.", listOf("at", "in", "on", "for"), 1),
+            QuizQuestion("Synonym of «obtain».", listOf("Lose", "Acquire", "Reject", "Avoid"), 1),
+            QuizQuestion("Neither answer ___ correct.", listOf("are", "is", "were", "be"), 1),
+            QuizQuestion("Opposite of «temporary».", listOf("Brief", "Permanent", "Recent", "Limited"), 1),
+            QuizQuestion("He apologized ___ being late.", listOf("for", "to", "at", "with"), 0),
+            QuizQuestion("Synonym of «accurate».", listOf("Precise", "Vague", "Rough", "Random"), 0)
+        )
+    }
+    return if (subject == QuizSubject.MATH) quickMath else quickEnglish
+}
+
 @Composable
 fun QuizScreen(onResultScreenChange: (Boolean) -> Unit = {}, onModePickerScreenChange: (Boolean) -> Unit = {}, onExit: () -> Unit = {}) {
     var subjectName by rememberSaveable { mutableStateOf(QuizSubject.MATH.name) }
@@ -463,10 +598,16 @@ fun QuizScreen(onResultScreenChange: (Boolean) -> Unit = {}, onModePickerScreenC
     val subject = QuizSubject.valueOf(subjectName)
     val difficulty = QuizDifficulty.valueOf(difficultyName)
     val regularQuestions = remember(subject, difficulty, shuffleSeed, mode) {
-        val shuffled = questionsFor(subject, difficulty).shuffled(Random(shuffleSeed))
+        val sourceQuestions = if (mode == QuizMode.SPEED) {
+            timedQuestionsFor(subject, difficulty)
+        } else {
+            questionsFor(subject, difficulty) + extraQuestionsFor(subject, difficulty)
+        }
+        val shuffled = sourceQuestions.shuffled(Random(shuffleSeed))
         val requestedCount = when (mode) {
             QuizMode.DAILY -> 10
-            QuizMode.SPEED, QuizMode.SURVIVAL, QuizMode.MARATHON -> 20
+            QuizMode.SPEED -> minOf(20, shuffled.size)
+            QuizMode.SURVIVAL, QuizMode.MARATHON -> 20
             QuizMode.CLASSIC, QuizMode.REVIEW -> shuffled.size
         }
         val expanded = if (shuffled.isEmpty()) emptyList() else List(requestedCount) { shuffled[it % shuffled.size] }
@@ -496,8 +637,9 @@ fun QuizScreen(onResultScreenChange: (Boolean) -> Unit = {}, onModePickerScreenC
     LaunchedEffect(finished) { onResultScreenChange(finished) }
     // Keep bottom navigation visible on the mode-selection screen and hide it
     // after a mode is chosen, throughout difficulty selection and gameplay.
-    LaunchedEffect(subjectSelected, showMathModePicker) {
-        onModePickerScreenChange(subjectSelected && !showMathModePicker)
+    LaunchedEffect(subjectSelected, showMathModePicker, quizStarted, reviewMode) {
+        // Repeat-errors is a focused full-screen flow: keep the global bottom bar hidden.
+        onModePickerScreenChange((subjectSelected && !showMathModePicker) || (quizStarted && reviewMode))
     }
 
     // Only Speed uses a countdown; other modes rely on their own completion rules.
