@@ -1,5 +1,6 @@
 package com.studywithlove.app.v2
 
+import com.studywithlove.app.v2.presentation.common.NetworkUnavailableDialog
 import com.studywithlove.app.v2.presentation.onboarding.FirstRunIntroDialog
 
 import android.os.Bundle
@@ -82,7 +83,6 @@ import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Article
 import androidx.compose.material.icons.rounded.Timer
 import androidx.compose.material.icons.rounded.School
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -444,18 +444,7 @@ private fun StudyWithLoveApp(settingsViewModel: SettingsViewModel) {
         }
 
         if (showNoInternetDialog) {
-            AlertDialog(
-                onDismissRequest = { showNoInternetDialog = false },
-                title = { Text("Нет интернета", fontWeight = FontWeight.Bold) },
-                text = { Text("Проверь подключение и попробуй снова.") },
-                confirmButton = {
-                    androidx.compose.material3.TextButton(onClick = { showNoInternetDialog = false }) {
-                        Text("Понятно")
-                    }
-                },
-                shape = RoundedCornerShape(22.dp),
-                containerColor = MaterialTheme.colorScheme.surface
-            )
+            NetworkUnavailableDialog(onDismiss = { showNoInternetDialog = false })
         }
 
         if (showFirstRunIntro) {
