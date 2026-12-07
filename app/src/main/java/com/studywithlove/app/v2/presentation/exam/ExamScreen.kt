@@ -1,7 +1,12 @@
 package com.studywithlove.app.v2.presentation.exam
 
 import android.app.DatePickerDialog
-import android.content.Context
+import androidx.room.withTransaction
+import com.studywithlove.app.v2.data.database.ExamGoalEntity
+import com.studywithlove.app.v2.data.database.ExamTopicEntity
+import com.studywithlove.app.v2.data.database.LegacyDataStoreMigrator
+import com.studywithlove.app.v2.data.database.StudyDatabase
+import kotlinx.coroutines.launch
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -27,63 +32,21 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import org.json.JSONArray
-import org.json.JSONObject
 import java.time.LocalDate
 import java.time.ZoneId
 import java.time.temporal.ChronoUnit
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
-private const val EXAM_PREFS = "exam_settings"
-private const val EXAM_GOALS_KEY = "exam_goals_v2"
-private const val EXAM_TOPICS_KEY = "exam_topics_v2"
-private const val EXAM_MAIN_GOAL_KEY = "exam_main_goal_v2"
 private val examDateFormatter = DateTimeFormatter.ofPattern("dd.MM.yyyy", Locale("ru"))
 
 private data class ExamGoal(val id: Long, val title: String, val examDay: Long, val createdDay: Long, val progress: Float)
 private data class ExamTopic(val title: String, val completed: Boolean)
 
-private fun loadGoals(context: Context): List<ExamGoal> = runCatching {
-    val raw = context.getSharedPreferences(EXAM_PREFS, Context.MODE_PRIVATE).getString(EXAM_GOALS_KEY, null)
-        ?: return@runCatching emptyList()
-    val array = JSONArray(raw)
-    List(array.length()) { i ->
-        val item = array.getJSONObject(i)
-        ExamGoal(item.getLong("id"), item.getString("title"), item.getLong("examDay"),
-            item.getLong("createdDay"), item.optDouble("progress", 0.0).toFloat().coerceIn(0f, 1f))
-    }
-}.getOrDefault(emptyList())
-
-private fun saveGoals(context: Context, goals: List<ExamGoal>, mainId: Long) {
-    val array = JSONArray()
-    goals.forEach { goal ->
-        array.put(JSONObject().apply {
-            put("id", goal.id); put("title", goal.title); put("examDay", goal.examDay)
-            put("createdDay", goal.createdDay); put("progress", goal.progress)
-        })
-    }
-    context.getSharedPreferences(EXAM_PREFS, Context.MODE_PRIVATE).edit()
-        .putString(EXAM_GOALS_KEY, array.toString()).putLong(EXAM_MAIN_GOAL_KEY, mainId).apply()
-}
-
-private fun loadTopics(context: Context): List<ExamTopic> = runCatching {
-    val raw = context.getSharedPreferences(EXAM_PREFS, Context.MODE_PRIVATE).getString(EXAM_TOPICS_KEY, null)
-        ?: return@runCatching emptyList()
-    val array = JSONArray(raw)
-    List(array.length()) { i ->
-        val item = array.getJSONObject(i)
-        ExamTopic(item.getString("title"), item.optBoolean("completed", false))
-    }
-}.getOrDefault(emptyList())
-
-private fun saveTopics(context: Context, topics: List<ExamTopic>) {
-    val array = JSONArray()
-    topics.forEach { topic -> array.put(JSONObject().apply {
-        put("title", topic.title); put("completed", topic.completed)
-    }) }
-    context.getSharedPreferences(EXAM_PREFS, Context.MODE_PRIVATE).edit().putString(EXAM_TOPICS_KEY, array.toString()).apply()
-}
+private fun ExamGoalEntity.toExamGoal() = ExamGoal(id, title, examDay, createdDay, progress)
+private fun ExamTopicEntity.toExamTopic() = ExamTopic(title, completed)
+private fun ExamGoal.toEntity(mainGoalId: Long) =
+    ExamGoalEntity(id, title, examDay, createdDay, progress.coerceIn(0f, 1f), id == mainGoalId)
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -92,10 +55,28 @@ fun ExamScreen() {
     val today = LocalDate.now()
     val accentColor = MaterialTheme.colorScheme.primary
     val todayEpoch = today.toEpochDay()
-    val preferences = remember(context) { context.getSharedPreferences(EXAM_PREFS, Context.MODE_PRIVATE) }
-    val goals = remember { mutableStateListOf<ExamGoal>().apply { addAll(loadGoals(context)) } }
-    val topics = remember { mutableStateListOf<ExamTopic>().apply { addAll(loadTopics(context)) } }
-    var mainGoalId by remember { mutableLongStateOf(preferences.getLong(EXAM_MAIN_GOAL_KEY, goals.firstOrNull()?.id ?: -1L)) }
+    val database = remember(context) { StudyDatabase.get(context) }
+    val migrator = remember(context) { LegacyDataStoreMigrator(context.applicationContext, database) }
+    val scope = rememberCoroutineScope()
+    val goals = remember { mutableStateListOf<ExamGoal>() }
+    val topics = remember { mutableStateListOf<ExamTopic>() }
+    var mainGoalId by remember { mutableLongStateOf(-1L) }
+    LaunchedEffect(database) {
+        migrator.migrateIfNeeded()
+        launch {
+            database.examGoalDao().observeAll().collect { rows ->
+                goals.clear()
+                goals.addAll(rows.map { it.toExamGoal() })
+                mainGoalId = rows.firstOrNull { it.isMain }?.id ?: rows.firstOrNull()?.id ?: -1L
+            }
+        }
+        launch {
+            database.examTopicDao().observeAll().collect { rows ->
+                topics.clear()
+                topics.addAll(rows.map { it.toExamTopic() })
+            }
+        }
+    }
     var showGoalDialog by remember { mutableStateOf(false) }
     var editingGoalId by remember { mutableStateOf<Long?>(null) }
     var pendingDeleteGoalId by remember { mutableStateOf<Long?>(null) }
@@ -107,7 +88,24 @@ fun ExamScreen() {
     val mainGoal = goals.firstOrNull { it.id == mainGoalId } ?: goals.firstOrNull()
     val daysLeft = mainGoal?.let { ChronoUnit.DAYS.between(today, LocalDate.ofEpochDay(it.examDay)) } ?: 0L
 
-    fun persistGoals() { saveGoals(context, goals.toList(), mainGoalId) }
+    fun persistGoals() {
+        scope.launch {
+            migrator.migrateIfNeeded()
+            database.withTransaction {
+                database.examGoalDao().clearAll()
+                database.examGoalDao().insertAll(goals.map { it.toEntity(mainGoalId) })
+            }
+        }
+    }
+    fun persistTopics() {
+        scope.launch {
+            migrator.migrateIfNeeded()
+            database.withTransaction {
+                database.examTopicDao().clearAll()
+                database.examTopicDao().insertAll(topics.map { ExamTopicEntity(title = it.title, completed = it.completed) })
+            }
+        }
+    }
     fun chooseDate(initialDay: Long?, onSelected: (Long) -> Unit) {
         val initial = initialDay?.let { LocalDate.ofEpochDay(it) } ?: today
         DatePickerDialog(context, { _, year, month, day ->
@@ -233,7 +231,7 @@ fun ExamScreen() {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Checkbox(checked = topic.completed, onCheckedChange = { checked ->
                                 topics[index] = topics[index].copy(completed = checked)
-                                saveTopics(context, topics.toList())
+                                persistTopics()
                             })
                             Text(topic.title, modifier = Modifier.weight(1f))
                             TextButton(onClick = { topics.removeAt(index); saveTopics(context, topics.toList()) }) {
