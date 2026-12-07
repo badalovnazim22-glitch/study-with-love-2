@@ -47,6 +47,9 @@ data class PlannerTaskEntity(
     val dueAtEpochMillis: Long? = null
 )
 
+@Entity(tableName = "study_activity_days")
+data class StudyActivityDayEntity(@PrimaryKey val localDate: String)
+
 @Entity(tableName = "study_sessions", indices = [Index(value = ["completedAtEpochMillis"])])
 data class StudySessionEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
@@ -150,8 +153,20 @@ interface StudySessionDao {
     @Insert
     suspend fun insert(session: StudySessionEntity)
 
-    @Query("SELECT completedAtEpochMillis FROM study_sessions UNION ALL SELECT completedAtEpochMillis FROM quiz_history ORDER BY completedAtEpochMillis ASC")
-    fun observeAllStudyActivity(): kotlinx.coroutines.flow.Flow<List<Long>>
+    @Query("SELECT localDate FROM study_activity_days ORDER BY localDate ASC")
+    fun observeAllStudyActivity(): kotlinx.coroutines.flow.Flow<List<String>>
+
+    @Query("SELECT * FROM study_activity_days ORDER BY localDate ASC")
+    suspend fun getAllActivityDays(): List<StudyActivityDayEntity>
+
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun recordActivityDay(day: StudyActivityDayEntity)
+
+    @Query("DELETE FROM study_activity_days")
+    suspend fun clearActivityDays()
+
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insertActivityDays(days: List<StudyActivityDayEntity>)
 
     @Query("SELECT * FROM study_sessions ORDER BY completedAtEpochMillis ASC")
     suspend fun getAllSnapshot(): List<StudySessionEntity>
@@ -203,8 +218,8 @@ interface MigrationStateDao {
 }
 
 @Database(
-    entities = [StudyStatsEntity::class, QuizRecordEntity::class, PlannerTaskEntity::class, StudySessionEntity::class, MigrationStateEntity::class, QuizHistoryEntity::class, QuizMistakeEntity::class],
-    version = 6,
+    entities = [StudyStatsEntity::class, QuizRecordEntity::class, PlannerTaskEntity::class, StudySessionEntity::class, MigrationStateEntity::class, QuizHistoryEntity::class, QuizMistakeEntity::class, StudyActivityDayEntity::class],
+    version = 7,
     exportSchema = false
 )
 abstract class StudyDatabase : RoomDatabase() {
@@ -250,6 +265,16 @@ abstract class StudyDatabase : RoomDatabase() {
             }
         }
 
+        private val MIGRATION_6_7 = object : Migration(6, 7) {
+            override fun migrate(database: SupportSQLiteDatabase) {
+                database.execSQL("CREATE TABLE IF NOT EXISTS study_activity_days (localDate TEXT NOT NULL PRIMARY KEY)")
+                // Preserve all activity dates still available in legacy tables before future
+                // quiz-history compaction can remove individual quiz rows.
+                database.execSQL("INSERT OR IGNORE INTO study_activity_days(localDate) SELECT date(completedAtEpochMillis / 1000, 'unixepoch', 'localtime') FROM study_sessions")
+                database.execSQL("INSERT OR IGNORE INTO study_activity_days(localDate) SELECT date(completedAtEpochMillis / 1000, 'unixepoch', 'localtime') FROM quiz_history")
+            }
+        }
+
         private val MIGRATION_5_6 = object : Migration(5, 6) {
             override fun migrate(database: SupportSQLiteDatabase) {
                 database.execSQL("DELETE FROM quiz_history WHERE id NOT IN (SELECT id FROM quiz_history ORDER BY completedAtEpochMillis DESC, id DESC LIMIT 100)")
@@ -262,7 +287,7 @@ abstract class StudyDatabase : RoomDatabase() {
                 context.applicationContext,
                 StudyDatabase::class.java,
                 "study_with_love_v2.db"
-            ).addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6)
+            ).addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7)
                 .addCallback(object : RoomDatabase.Callback() {
                     override fun onOpen(database: SupportSQLiteDatabase) {
                         super.onOpen(database)
