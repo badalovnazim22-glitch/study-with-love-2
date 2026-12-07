@@ -27,7 +27,12 @@ class QuizRecordStore(context: Context) {
     private val migrator = LegacyDataStoreMigrator(context.applicationContext, database)
 
     val recentHistory: Flow<List<QuizHistoryEntity>> = database.quizHistoryDao().observeRecent()
-    suspend fun saveHistory(history: QuizHistoryEntity) { database.quizHistoryDao().insert(history) }
+    suspend fun saveHistory(history: QuizHistoryEntity) {
+        database.withTransaction {
+            database.quizHistoryDao().insert(history)
+            database.quizHistoryDao().keepNewest(MAX_HISTORY_ENTRIES)
+        }
+    }
 
     fun mistakesForSubject(subject: String): Flow<List<QuizMistakeEntity>> =
         database.quizMistakeDao().observeOpenBySubject(subject)
@@ -40,6 +45,7 @@ class QuizRecordStore(context: Context) {
                 mistake.chosenAnswer, mistake.lastWrongAtEpochMillis
             )
         }
+        database.quizMistakeDao().keepMostRelevant(MAX_MISTAKE_ENTRIES)
     }
 
     suspend fun resolveMistake(id: Long) {
@@ -100,5 +106,9 @@ class QuizRecordStore(context: Context) {
                 )
             }
         }
+    }
+    private companion object {
+        const val MAX_HISTORY_ENTRIES = 100
+        const val MAX_MISTAKE_ENTRIES = 200
     }
 }
