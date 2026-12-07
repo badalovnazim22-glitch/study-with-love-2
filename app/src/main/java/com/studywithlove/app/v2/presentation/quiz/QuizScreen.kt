@@ -489,7 +489,11 @@ fun QuizScreen(onResultScreenChange: (Boolean) -> Unit = {}, onModePickerScreenC
     val englishRecord by englishRecordFlow.collectAsState(initial = 0)
 
     LaunchedEffect(finished) { onResultScreenChange(finished) }
-    LaunchedEffect(showMathModePicker) { onModePickerScreenChange(showMathModePicker) }
+    // Keep bottom navigation visible on the mode-selection screen and hide it
+    // after a mode is chosen, throughout difficulty selection and gameplay.
+    LaunchedEffect(subjectSelected, showMathModePicker) {
+        onModePickerScreenChange(subjectSelected && !showMathModePicker)
+    }
 
     val timeLimitSeconds = when (difficulty) {
         QuizDifficulty.EASY -> 15
