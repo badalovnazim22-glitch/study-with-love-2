@@ -10,7 +10,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
-private val Context.settingsDataStore by preferencesDataStore(name = "app_settings")
+internal val Context.settingsDataStore by preferencesDataStore(name = "app_settings")
 
 data class ReminderSettings(val enabled: Boolean, val hour: Int, val minute: Int, val weekdaysOnly: Boolean, val days: Set<Int>)
 
