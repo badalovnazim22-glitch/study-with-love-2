@@ -465,6 +465,7 @@ private fun extraQuestionsFor(subject: QuizSubject, difficulty: QuizDifficulty):
                 QuizQuestion("By next June, I ___ here for two years.", listOf("work", "worked", "will have worked", "am working"), 2)
             )
         }
+    }
 
 private fun timedQuestionsFor(subject: QuizSubject, difficulty: QuizDifficulty): List<QuizQuestion> {
     val quickMath = when (difficulty) {
