@@ -85,6 +85,12 @@ import com.studywithlove.app.v2.data.database.QuizMistakeEntity
 import org.json.JSONArray
 import com.studywithlove.app.v2.presentation.dashboard.StudyDashboardViewModel
 import androidx.lifecycle.viewmodel.compose.viewModel
+import android.media.AudioManager
+import android.media.ToneGenerator
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.onDispose
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 
@@ -548,7 +554,7 @@ private fun timedQuestionsFor(subject: QuizSubject, difficulty: QuizDifficulty):
 }
 
 @Composable
-fun QuizScreen(onResultScreenChange: (Boolean) -> Unit = {}, onModePickerScreenChange: (Boolean) -> Unit = {}, onExit: () -> Unit = {}) {
+fun QuizScreen(onResultScreenChange: (Boolean) -> Unit = {}, onModePickerScreenChange: (Boolean) -> Unit = {}, onExit: () -> Unit = {}, soundEffectsEnabled: Boolean = true) {
     var subjectName by rememberSaveable { mutableStateOf(QuizSubject.MATH.name) }
     var difficultyName by rememberSaveable { mutableStateOf(QuizDifficulty.EASY.name) }
     var questionIndex by rememberSaveable { mutableIntStateOf(0) }
@@ -571,6 +577,10 @@ fun QuizScreen(onResultScreenChange: (Boolean) -> Unit = {}, onModePickerScreenC
     var roundStartedAt by rememberSaveable { mutableStateOf(0L) }
     var historySaved by rememberSaveable { mutableStateOf(false) }
     val context = LocalContext.current
+    val toneGenerator = remember(context) { ToneGenerator(AudioManager.STREAM_MUSIC, 65) }
+    DisposableEffect(toneGenerator) {
+        onDispose { toneGenerator.release() }
+    }
     val dailyPreferences = remember(context) { context.getSharedPreferences("quiz_daily_challenge", android.content.Context.MODE_PRIVATE) }
     var dailyCompletedDay by remember { mutableLongStateOf(dailyPreferences.getLong("completed_day", -1L)) }
     val todayDay = System.currentTimeMillis() / 86_400_000L
@@ -965,9 +975,25 @@ fun QuizScreen(onResultScreenChange: (Boolean) -> Unit = {}, onModePickerScreenC
                         wasSelected && !isCorrect -> Color(0xFFFF778A)
                         else -> Color.White.copy(alpha = 0.10f)
                     }
-                    val scale by animateFloatAsState(targetValue = if (wasSelected) 1.015f else 1f, animationSpec = tween(220, easing = FastOutSlowInEasing), label = "answer-scale-$index")
-                    Surface(modifier = Modifier.weight(1f).heightIn(min = 76.dp).scale(scale).clickable(enabled = !answered) {
+                    val answerInteraction = remember(index, questionIndex) { MutableInteractionSource() }
+                    val answerPressed by answerInteraction.collectIsPressedAsState()
+                    val scale by animateFloatAsState(
+                        targetValue = if (answerPressed) 0.94f else if (wasSelected) 1.015f else 1f,
+                        animationSpec = tween(150, easing = FastOutSlowInEasing),
+                        label = "answer-scale-$index"
+                    )
+                    Surface(modifier = Modifier.weight(1f).heightIn(min = 76.dp).scale(scale).clickable(
+                        enabled = !answered,
+                        interactionSource = answerInteraction,
+                        indication = null
+                    ) {
                         selectedAnswer = index
+                        if (soundEffectsEnabled) {
+                            toneGenerator.startTone(
+                                if (isCorrect) ToneGenerator.TONE_PROP_ACK else ToneGenerator.TONE_PROP_NACK,
+                                135
+                            )
+                        }
                         val activeDifficulty = question.difficulty ?: difficulty
                         if (isCorrect) {
                             score += when (activeDifficulty) { QuizDifficulty.EASY -> 5; QuizDifficulty.MEDIUM -> 10; QuizDifficulty.HARD -> 20 }
