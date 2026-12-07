@@ -165,6 +165,7 @@ private fun StudyWithLoveApp(settingsViewModel: SettingsViewModel) {
     var quizModePickerFullScreen by rememberSaveable { mutableStateOf(false) }
     var selectedModuleName by rememberSaveable { mutableStateOf<String?>(null) }
     var settingsOpen by rememberSaveable { mutableStateOf(false) }
+    var settingsEntryKey by rememberSaveable { mutableStateOf(0) }
     val introPreferences = remember(context) {
         context.getSharedPreferences("study_with_love_intro", android.content.Context.MODE_PRIVATE)
     }
@@ -268,6 +269,7 @@ private fun StudyWithLoveApp(settingsViewModel: SettingsViewModel) {
                     val soundEffectsEnabled by settingsViewModel.soundEffectsEnabled.collectAsState()
                     SettingsScreen(
                         onBack = { settingsOpen = false },
+                        entryKey = settingsEntryKey,
                         darkTheme = darkTheme,
                         accentTheme = accentTheme,
                         onAccentThemeChange = { settingsViewModel.setAccentTheme(it) },
@@ -338,7 +340,7 @@ private fun StudyWithLoveApp(settingsViewModel: SettingsViewModel) {
                         currentStreak = currentStreak,
                         studyDays = studyDays,
                         bestQuizScore = bestQuizScore,
-                        onSettingsClick = { settingsOpen = true },
+                        onSettingsClick = { settingsEntryKey += 1; settingsOpen = true },
                         onTimerClick = { selectedModuleName = "TIMER" }
                     )
                     "EXAM" -> Column(
