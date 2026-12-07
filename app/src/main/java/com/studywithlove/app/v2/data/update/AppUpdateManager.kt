@@ -62,10 +62,10 @@ object AppUpdateManager {
                 val manifest = versionConnection.inputStream.bufferedReader().use { it.readText() }
                 versionConnection.disconnect()
 
-                val versionCode = Regex("""(?m)^versionCode\\s*=\\s*(\\d+)\\s*$""")
+                val versionCode = Regex("""(?m)^versionCode\s*=\s*(\\d+)\s*$""")
                     .find(manifest)?.groupValues?.get(1)?.toIntOrNull()
                     ?: throw IllegalStateException("В файле обновления отсутствует номер версии.")
-                val versionName = Regex("""(?m)^versionName\\s*=\\s*(.+?)\\s*$""")
+                val versionName = Regex("""(?m)^versionName\s*=\s*(.+?)\s*$""")
                     .find(manifest)?.groupValues?.get(1)
                     ?: "новая версия"
                 if (versionCode <= currentVersionCode) {
