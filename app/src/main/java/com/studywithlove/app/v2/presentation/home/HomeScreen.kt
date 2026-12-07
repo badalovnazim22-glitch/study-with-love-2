@@ -49,6 +49,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.graphics.Color
 import com.studywithlove.app.v2.domain.study.StudyModule
+import com.studywithlove.app.v2.domain.study.StudyModuleCatalog
 import com.studywithlove.app.v2.presentation.home.AiAssistantHomeCard
 
 @Composable
