@@ -125,7 +125,7 @@ fun SettingsScreen(
                                     FilterChip(
                                         selected = accentTheme == key,
                                         onClick = { onAccentThemeChange(key) },
-                                        label = { Text(label, maxLines = 1) },
+                                        label = { Text(label) },
                                         modifier = Modifier.weight(1f)
                                     )
                                 }
