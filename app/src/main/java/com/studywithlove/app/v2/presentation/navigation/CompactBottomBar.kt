@@ -46,7 +46,7 @@ fun CompactBottomBar(
     selectedDestination: String?,
     onDestinationSelected: (String) -> Unit
 ) {
-    // Overlay the page content like a floating translucent pill.
+    // Scaffold reserves the navigation area so page content cannot be obscured.
     Box(
         modifier = modifier.navigationBarsPadding().imePadding(),
         contentAlignment = Alignment.BottomCenter
@@ -59,7 +59,7 @@ fun CompactBottomBar(
                 .padding(top = 8.dp, bottom = 18.dp)
                 .height(64.dp),
             shape = RoundedCornerShape(36.dp),
-            color = MaterialTheme.colorScheme.surface.copy(alpha = 0.88f),
+            color = MaterialTheme.colorScheme.surface,
             tonalElevation = 0.dp,
             shadowElevation = 14.dp,
             border = androidx.compose.foundation.BorderStroke(
