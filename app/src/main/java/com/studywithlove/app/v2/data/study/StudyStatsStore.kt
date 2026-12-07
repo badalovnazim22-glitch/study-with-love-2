@@ -102,14 +102,6 @@ class StudyStatsStore(context: Context) {
             database.studySessionDao().recordActivityDay(StudyActivityDayEntity(activityDate.toString()))
             val previous = database.studyStatsDao().getStats() ?: StudyStatsEntity()
             val today = LocalDate.now()
-            val lastDate = previous.lastStudyDate?.let {
-                runCatching { LocalDate.parse(it) }.getOrNull()
-            }
-            val nextStreak = when {
-                lastDate == today -> previous.currentStreak
-                lastDate == today.minusDays(1) -> previous.currentStreak + 1
-                else -> 1
-            }
             database.studyStatsDao().saveStats(
                 previous.copy(
                     completedSessions = previous.completedSessions + 1,
