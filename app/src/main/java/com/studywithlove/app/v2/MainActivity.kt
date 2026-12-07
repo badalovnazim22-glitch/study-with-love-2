@@ -218,6 +218,8 @@ private fun StudyWithLoveApp(settingsViewModel: SettingsViewModel) {
         selectedModuleName != null -> selectedModuleName!!
         else -> "home"
     }
+    val bottomBarVisible = selectedModuleName != "QUIZ" ||
+        (!quizResultFullScreen && !quizModePickerFullScreen)
     BackHandler(enabled = settingsOpen || selectedModuleName != null) {
         if (settingsOpen) settingsOpen = false else selectedModuleName = null
     }
@@ -229,7 +231,23 @@ private fun StudyWithLoveApp(settingsViewModel: SettingsViewModel) {
         Scaffold(
             modifier = Modifier.fillMaxSize(),
             containerColor = androidx.compose.ui.graphics.Color.Transparent,
-            contentWindowInsets = WindowInsets(0, 0, 0, 0)
+            contentWindowInsets = WindowInsets(0, 0, 0, 0),
+            bottomBar = {
+                if (!settingsOpen && bottomBarVisible) {
+                    CleanBottomNavigation(
+                        selectedDestination = selectedModuleName ?: "home",
+                        onDestinationSelected = { destination ->
+                            settingsOpen = false
+                            if (destination == "QUIZ") {
+                                quizEntryVersion += 1
+                                quizResultFullScreen = false
+                                quizModePickerFullScreen = false
+                            }
+                            selectedModuleName = if (destination == "home") null else destination
+                        }
+                    )
+                }
+            }
         ) { innerPadding ->
         AnimatedContent(
             targetState = destinationKey,
@@ -419,7 +437,8 @@ private fun StudyWithLoveApp(settingsViewModel: SettingsViewModel) {
             hostState = snackbarHostState,
             modifier = Modifier.align(Alignment.BottomCenter)
                 .navigationBarsPadding()
-                .padding(horizontal = 16.dp, vertical = 18.dp)
+                .padding(horizontal = 16.dp)
+                .padding(bottom = if (!settingsOpen && bottomBarVisible) 88.dp else 18.dp)
         ) { data ->
             Snackbar(
                 modifier = Modifier.fillMaxWidth(),
@@ -447,5 +466,78 @@ private fun StudyWithLoveApp(settingsViewModel: SettingsViewModel) {
                 }
             )
         }
+    }
+}
+
+
+@Composable
+private fun CleanBottomNavigation(
+    selectedDestination: String?,
+    onDestinationSelected: (String) -> Unit
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(MaterialTheme.colorScheme.surface)
+            .navigationBarsPadding()
+            .imePadding()
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(1.dp)
+                .background(MaterialTheme.colorScheme.outline.copy(alpha = 0.14f))
+        )
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(66.dp)
+                .padding(horizontal = 4.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            CleanNavigationItem("home", Icons.Rounded.Home, "Главная", selectedDestination, onDestinationSelected)
+            CleanNavigationItem("STUDY", Icons.Rounded.MenuBook, "Уроки", selectedDestination, onDestinationSelected)
+            CleanNavigationItem("QUIZ", Icons.Rounded.Quiz, "Викторина", selectedDestination, onDestinationSelected)
+            CleanNavigationItem("EXAM", Icons.Rounded.School, "Экзамен", selectedDestination, onDestinationSelected)
+            CleanNavigationItem("TIMER", Icons.Rounded.Timer, "Таймер", selectedDestination, onDestinationSelected)
+        }
+    }
+}
+
+@Composable
+private fun RowScope.CleanNavigationItem(
+    destination: String,
+    icon: ImageVector,
+    label: String,
+    selectedDestination: String?,
+    onDestinationSelected: (String) -> Unit
+) {
+    val selected = selectedDestination == destination
+    val tint = if (selected) MaterialTheme.colorScheme.primary
+        else MaterialTheme.colorScheme.onSurfaceVariant
+
+    Column(
+        modifier = Modifier
+            .weight(1f)
+            .fillMaxHeight()
+            .clickable(role = Role.Tab) { onDestinationSelected(destination) }
+            .padding(horizontal = 1.dp, vertical = 5.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = label,
+            tint = tint,
+            modifier = Modifier.size(23.dp)
+        )
+        Spacer(Modifier.height(3.dp))
+        Text(
+            text = label,
+            color = tint,
+            style = MaterialTheme.typography.labelSmall,
+            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+            maxLines = 1
+        )
     }
 }
