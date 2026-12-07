@@ -1,5 +1,7 @@
 package com.studywithlove.app.v2
 
+import com.studywithlove.app.v2.presentation.onboarding.FirstRunIntroDialog
+
 import android.os.Bundle
 import androidx.core.view.WindowCompat
 import androidx.compose.runtime.SideEffect
@@ -457,36 +459,12 @@ private fun StudyWithLoveApp(settingsViewModel: SettingsViewModel) {
         }
 
         if (showFirstRunIntro) {
-            val introPages = listOf(
-                Triple("✨ XP — опыт за обучение", "За завершённые викторины начисляется XP. Чем активнее занимаешься, тем выше твой общий опыт.", "01 / 03"),
-                Triple("🏆 Личные рекорды", "Лучшие результаты сохраняются отдельно для математики и английского. Новый результат обновит рекорд, если окажется выше.", "02 / 03"),
-                Triple("🎮 Игровые режимы", "Выбирай классическую игру, ежедневный вызов или испытания на скорость, выживание и марафон. У каждого режима свои правила.", "03 / 03")
-            )
-            val page = introPages[introStep.coerceIn(0, introPages.lastIndex)]
-            AlertDialog(
-                onDismissRequest = { },
-                title = { Text(page.first, fontWeight = FontWeight.Bold) },
-                text = {
-                    Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                        Text(page.second, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        Text(page.third, color = MaterialTheme.colorScheme.primary,
-                            style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
-                    }
-                },
-                confirmButton = {
-                    androidx.compose.material3.TextButton(onClick = {
-                        if (introStep < introPages.lastIndex) introStep += 1
-                        else {
-                            introPreferences.edit().putBoolean("completed", true).apply()
-                            showFirstRunIntro = false
-                        }
-                    }) { Text(if (introStep < introPages.lastIndex) "Далее" else "Начать") }
-                },
-                dismissButton = {
-                    androidx.compose.material3.TextButton(onClick = {
-                        introPreferences.edit().putBoolean("completed", true).apply()
-                        showFirstRunIntro = false
-                    }) { Text("Пропустить") }
+            FirstRunIntroDialog(
+                introStep = introStep,
+                onIntroStepChange = { introStep = it },
+                onFinish = {
+                    introPreferences.edit().putBoolean("completed", true).apply()
+                    showFirstRunIntro = false
                 }
             )
         }
