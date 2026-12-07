@@ -131,7 +131,15 @@ jobs:
           if [[ "$GITHUB_EVENT_NAME" != "pull_request" && -n "$ANDROID_KEYSTORE_BASE64" && -n "$ANDROID_KEYSTORE_PASSWORD" && -n "$ANDROID_KEY_ALIAS" && -n "$ANDROID_KEY_PASSWORD" ]]; then
             TASKS="$TASKS :app:assembleRelease"
           fi
-          gradle $TASKS --configuration-cache --configuration-cache-problems=warn --build-cache --parallel
+          gradle $TASKS --configuration-cache --configuration-cache-problems=warn --build-cache --parallel --profile
+
+      - name: Upload Gradle performance profile
+        if: always()
+        uses: actions/upload-artifact@v5
+        with:
+          name: Study-with-Love-2-gradle-profile
+          path: build/reports/profile/*.html
+          if-no-files-found: warn
 
       - name: Upload debug APK for UI verification
         uses: actions/upload-artifact@v5
