@@ -156,6 +156,7 @@ private fun StudyWithLoveApp(settingsViewModel: SettingsViewModel) {
     val dashboardState by dashboardViewModel.uiState.collectAsState()
     val completedSessions = dashboardState.completedSessions
     val currentStreak = dashboardState.currentStreak
+    val studyDays = dashboardState.studyDays
     val bestQuizScore = dashboardState.bestQuizScore
     val saveableStateHolder = rememberSaveableStateHolder()
     var quizEntryVersion by rememberSaveable { mutableStateOf(0) }
@@ -210,6 +211,7 @@ private fun StudyWithLoveApp(settingsViewModel: SettingsViewModel) {
         selectedModuleName != null -> selectedModuleName!!
         else -> "home"
     }
+    val bottomBarVisible = selectedModuleName != "QUIZ" || (!quizResultFullScreen && !quizModePickerFullScreen)
 
     BackHandler(enabled = settingsOpen || selectedModuleName != null) {
         if (settingsOpen) settingsOpen = false else selectedModuleName = null
@@ -224,7 +226,8 @@ private fun StudyWithLoveApp(settingsViewModel: SettingsViewModel) {
             // Keep the destination full-height so its own background continues behind
             // the floating navigation pill instead of exposing the root's dark rectangle.
             // The bar is drawn later in this Box and therefore stays above every screen.
-            modifier = Modifier.fillMaxSize().statusBarsPadding().imePadding(),
+            modifier = Modifier.fillMaxSize().statusBarsPadding().imePadding()
+                .padding(bottom = if (bottomBarVisible) 92.dp else 0.dp),
             transitionSpec = {
                 (fadeIn(animationSpec = tween(190)) +
                     slideInVertically(
@@ -332,6 +335,7 @@ private fun StudyWithLoveApp(settingsViewModel: SettingsViewModel) {
                         onModuleClick = { selectedModuleName = it.name },
                         completedSessions = completedSessions,
                         currentStreak = currentStreak,
+                        studyDays = studyDays,
                         bestQuizScore = bestQuizScore,
                         onSettingsClick = { settingsOpen = true },
                         onTimerClick = { selectedModuleName = "TIMER" }
@@ -376,7 +380,7 @@ private fun StudyWithLoveApp(settingsViewModel: SettingsViewModel) {
             }
         }
 
-        if (selectedModuleName != "QUIZ" || (!quizResultFullScreen && !quizModePickerFullScreen)) {
+        if (bottomBarVisible) {
             CompactBottomBar(
                 modifier = Modifier.align(Alignment.BottomCenter),
                 selectedDestination = if (settingsOpen) null else selectedModuleName ?: "home",
@@ -436,7 +440,7 @@ private fun CompactBottomBar(
     // Anchor the pill to the actual bottom edge. The window navigation bar is
     // transparent, so the screen background remains visible behind the gesture area.
     Box(
-        modifier = modifier.imePadding(),
+        modifier = modifier.navigationBarsPadding().imePadding(),
         contentAlignment = Alignment.BottomCenter
     ) {
         Surface(
@@ -444,7 +448,7 @@ private fun CompactBottomBar(
                 .widthIn(max = 390.dp)
                 .fillMaxWidth()
                 .padding(horizontal = 12.dp)
-                .padding(top = 8.dp, bottom = 8.dp)
+                .padding(top = 8.dp, bottom = 4.dp)
                 .height(64.dp),
             shape = RoundedCornerShape(36.dp),
             color = MaterialTheme.colorScheme.surface.copy(alpha = 0.78f),
