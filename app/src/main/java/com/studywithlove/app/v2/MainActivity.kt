@@ -39,6 +39,8 @@ import com.studywithlove.app.v2.data.update.AppUpdateManager
 import com.studywithlove.app.v2.data.backup.StudyBackupManager
 import android.widget.Toast
 import android.media.AudioManager
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
 import android.view.HapticFeedbackConstants
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -166,6 +168,7 @@ private fun StudyWithLoveApp(settingsViewModel: SettingsViewModel) {
     var selectedModuleName by rememberSaveable { mutableStateOf<String?>(null) }
     var settingsOpen by rememberSaveable { mutableStateOf(false) }
     var settingsEntryKey by rememberSaveable { mutableStateOf(0) }
+    var showNoInternetDialog by rememberSaveable { mutableStateOf(false) }
     val introPreferences = remember(context) {
         context.getSharedPreferences("study_with_love_intro", android.content.Context.MODE_PRIVATE)
     }
@@ -205,7 +208,8 @@ private fun StudyWithLoveApp(settingsViewModel: SettingsViewModel) {
     }
     val darkTheme by settingsViewModel.darkTheme.collectAsState()
     val accentTheme by settingsViewModel.accentTheme.collectAsState()
-    val weekdaysOnly by settingsViewModel.reminderWeekdaysOnly.collectAsState()
+    val reminderDays by settingsViewModel.reminderDays.collectAsState()
+    val soundEffectsEnabled by settingsViewModel.soundEffectsEnabled.collectAsState()
     val defaultSessionMinutes by settingsViewModel.defaultSessionMinutes.collectAsState()
     val selectedModule = StudyModule.entries.firstOrNull { it.name == selectedModuleName }
     val destinationKey = when {
@@ -259,14 +263,13 @@ private fun StudyWithLoveApp(settingsViewModel: SettingsViewModel) {
                     val reminderWeekdaysOnly by settingsViewModel.reminderWeekdaysOnly.collectAsState()
                     val notificationPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
                         if (granted) {
-                            if (remindersEnabled) StudyReminderScheduler.schedule(context, reminderHour, reminderMinute, reminderWeekdaysOnly)
+                            if (remindersEnabled) StudyReminderScheduler.schedule(context, reminderHour, reminderMinute, reminderDays)
                         } else {
                             settingsViewModel.setStudyReminders(false)
                             StudyReminderScheduler.cancel(context)
                         }
                     }
                     val hapticsEnabled by settingsViewModel.hapticsEnabled.collectAsState()
-                    val soundEffectsEnabled by settingsViewModel.soundEffectsEnabled.collectAsState()
                     SettingsScreen(
                         onBack = { settingsOpen = false },
                         entryKey = settingsEntryKey,
@@ -280,15 +283,15 @@ private fun StudyWithLoveApp(settingsViewModel: SettingsViewModel) {
                         },
                         studyReminders = remindersEnabled,
                         reminderTime = "%02d:%02d".format(reminderHour, reminderMinute),
-                        weekdaysOnly = weekdaysOnly,
-                        onWeekdaysOnlyChange = { enabled ->
-                            settingsViewModel.setReminderWeekdaysOnly(enabled)
-                            if (remindersEnabled) StudyReminderScheduler.schedule(context, reminderHour, reminderMinute, enabled)
+                        selectedReminderDays = reminderDays,
+                        onReminderDaysChange = { days ->
+                            settingsViewModel.setReminderDays(days)
+                            if (remindersEnabled) StudyReminderScheduler.schedule(context, reminderHour, reminderMinute, days)
                         },
                         onReminderTimeClick = {
                             TimePickerDialog(context, { _, hour, minute ->
                                 settingsViewModel.setReminderTime(hour, minute)
-                                if (remindersEnabled) StudyReminderScheduler.schedule(context, hour, minute, weekdaysOnly)
+                                if (remindersEnabled) StudyReminderScheduler.schedule(context, hour, minute, reminderDays)
                             }, reminderHour, reminderMinute, true).show()
                         },
                         onStudyRemindersChange = { enabled ->
@@ -298,7 +301,7 @@ private fun StudyWithLoveApp(settingsViewModel: SettingsViewModel) {
                             if (enabled) {
                                 if (Build.VERSION.SDK_INT >= 33 && ContextCompat.checkSelfPermission(context, android.Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
                                     notificationPermission.launch(android.Manifest.permission.POST_NOTIFICATIONS)
-                                } else StudyReminderScheduler.schedule(context, reminderHour, reminderMinute, weekdaysOnly)
+                                } else StudyReminderScheduler.schedule(context, reminderHour, reminderMinute, reminderDays)
                             } else StudyReminderScheduler.cancel(context)
                         },
                         hapticsEnabled = hapticsEnabled,
@@ -313,13 +316,20 @@ private fun StudyWithLoveApp(settingsViewModel: SettingsViewModel) {
                         updateDownloadInfo = updateDownloadInfo,
                         onSoundEffectsChange = { enabled ->
                             if (hapticsEnabled) view.performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK)
-                            if (soundEffectsEnabled) audioManager.playSoundEffect(AudioManager.FX_KEY_CLICK)
+                            audioManager.playSoundEffect(AudioManager.FX_KEY_CLICK)
                             settingsViewModel.setSoundEffectsEnabled(enabled)
                         },
                         onCheckUpdates = {
-                            AppUpdateManager.checkAndDownload(context, BuildConfig.VERSION_CODE) { message ->
-                                updateDownloadInfo = AppUpdateManager.getDownloadInfo(context)
-                                Toast.makeText(context, message, Toast.LENGTH_LONG).show()
+                            val connectivity = context.getSystemService(android.content.Context.CONNECTIVITY_SERVICE) as ConnectivityManager
+                            val network = connectivity.activeNetwork
+                            val capabilities = network?.let { connectivity.getNetworkCapabilities(it) }
+                            if (capabilities == null || !capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)) {
+                                showNoInternetDialog = true
+                            } else {
+                                AppUpdateManager.checkAndDownload(context, BuildConfig.VERSION_CODE) { message ->
+                                    updateDownloadInfo = AppUpdateManager.getDownloadInfo(context)
+                                    Toast.makeText(context, message, Toast.LENGTH_LONG).show()
+                                }
                             }
                         },
                         onInstallUpdate = {
@@ -375,7 +385,8 @@ private fun StudyWithLoveApp(settingsViewModel: SettingsViewModel) {
                                     dashboardViewModel.recordCompletedSession()
                                 },
                                 onQuizResultScreenChange = { quizResultFullScreen = it },
-                                onQuizModePickerScreenChange = { quizModePickerFullScreen = it }
+                                onQuizModePickerScreenChange = { quizModePickerFullScreen = it },
+                                soundEffectsEnabled = soundEffectsEnabled
                             )
                         }
                     }
@@ -395,6 +406,21 @@ private fun StudyWithLoveApp(settingsViewModel: SettingsViewModel) {
                     }
                     selectedModuleName = if (destination == "home") null else destination
                 }
+            )
+        }
+
+        if (showNoInternetDialog) {
+            AlertDialog(
+                onDismissRequest = { showNoInternetDialog = false },
+                title = { Text("Нет интернета", fontWeight = FontWeight.Bold) },
+                text = { Text("Проверь подключение и попробуй снова.") },
+                confirmButton = {
+                    androidx.compose.material3.TextButton(onClick = { showNoInternetDialog = false }) {
+                        Text("Понятно")
+                    }
+                },
+                shape = RoundedCornerShape(22.dp),
+                containerColor = MaterialTheme.colorScheme.surface
             )
         }
 
@@ -537,7 +563,8 @@ private fun ModuleDestination(
     defaultSessionMinutes: Int,
     onSessionCompleted: () -> Unit,
     onQuizResultScreenChange: (Boolean) -> Unit,
-    onQuizModePickerScreenChange: (Boolean) -> Unit
+    onQuizModePickerScreenChange: (Boolean) -> Unit,
+    soundEffectsEnabled: Boolean
 ) {
     val screenWidthDp = LocalConfiguration.current.screenWidthDp
     val contentHorizontalPadding = when {
@@ -584,7 +611,7 @@ private fun ModuleDestination(
         if (module == StudyModule.PROGRESS || module == StudyModule.ACHIEVEMENTS) {
             ProgressScreen(completedSessions = completedSessions, bestQuizScore = bestQuizScore)
         } else if (module == StudyModule.QUIZ) {
-            QuizScreen(onResultScreenChange = onQuizResultScreenChange, onModePickerScreenChange = onQuizModePickerScreenChange, onExit = onBack)
+            QuizScreen(onResultScreenChange = onQuizResultScreenChange, onModePickerScreenChange = onQuizModePickerScreenChange, onExit = onBack, soundEffectsEnabled = soundEffectsEnabled)
         } else if (module == StudyModule.PLANNER) {
             PlannerScreen()
         } else if (module == StudyModule.STUDY) {
