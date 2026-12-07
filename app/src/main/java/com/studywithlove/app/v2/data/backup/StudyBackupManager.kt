@@ -201,12 +201,13 @@ class StudyBackupManager(context: Context) {
                 StudyActivityDayEntity(parsed.toString())
             }.distinctBy { it.localDate }
         } else {
-            sessions.map { session ->
-                StudyActivityDayEntity(
-                    Instant.ofEpochMilli(session.completedAtEpochMillis)
-                        .atZone(ZoneId.systemDefault()).toLocalDate().toString()
-                )
-            }.distinctBy { it.localDate }
+            (sessions.map { session ->
+                Instant.ofEpochMilli(session.completedAtEpochMillis)
+                    .atZone(ZoneId.systemDefault()).toLocalDate().toString()
+            } + history.map { row ->
+                Instant.ofEpochMilli(row.completedAtEpochMillis)
+                    .atZone(ZoneId.systemDefault()).toLocalDate().toString()
+            }).distinct().map(::StudyActivityDayEntity)
         }
 
         // Cancel alarms for old tasks before replacing the task table from backup.
