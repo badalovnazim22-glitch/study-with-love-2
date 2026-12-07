@@ -1,6 +1,7 @@
 package com.studywithlove.app.v2
 
 import com.studywithlove.app.v2.presentation.study.remainingStudySeconds
+import com.studywithlove.app.v2.data.study.focusBreakMinutes
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -15,6 +16,15 @@ class StudyTimerTest {
     fun returnsZeroAtOrAfterDeadline() {
         assertEquals(0, remainingStudySeconds(deadlineMillis = 10_000L, nowMillis = 10_000L))
         assertEquals(0, remainingStudySeconds(deadlineMillis = 10_000L, nowMillis = 12_500L))
+    }
+
+    @Test
+    fun givesLongBreakAfterEveryFourthFocusCycle() {
+        assertEquals(5, focusBreakMinutes(1))
+        assertEquals(5, focusBreakMinutes(3))
+        assertEquals(15, focusBreakMinutes(4))
+        assertEquals(5, focusBreakMinutes(5))
+        assertEquals(15, focusBreakMinutes(8))
     }
 
     @Test

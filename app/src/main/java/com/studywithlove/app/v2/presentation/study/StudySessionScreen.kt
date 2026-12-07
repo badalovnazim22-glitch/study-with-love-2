@@ -39,6 +39,8 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.compose.ui.platform.LocalContext
 import com.studywithlove.app.v2.data.database.StudyDatabase
 import com.studywithlove.app.v2.data.database.LegacyDataStoreMigrator
+import com.studywithlove.app.v2.data.study.FocusTimerService
+import com.studywithlove.app.v2.data.study.focusBreakMinutes
 import com.studywithlove.app.v2.presentation.planner.PlannerViewModel
 import kotlinx.coroutines.delay
 
@@ -53,7 +55,6 @@ internal fun remainingStudySeconds(deadlineMillis: Long, nowMillis: Long): Int {
 fun StudySessionScreen(
     completedSessions: Int,
     defaultMinutes: Int = 25,
-    onSessionCompleted: (Int, String, Long?, Long?) -> Unit
 ) {
     val view = LocalView.current
     val context = LocalContext.current
@@ -70,17 +71,13 @@ fun StudySessionScreen(
     val selectedLesson = lessons.firstOrNull { it.id == selectedLessonId }
     val selectedTask = tasks.firstOrNull { it.id == selectedTaskId }
     val selectedSubject = selectedLesson?.title ?: selectedTask?.subject ?: "Без предмета"
-    var selectedMinutes by rememberSaveable(defaultMinutes) {
-        mutableIntStateOf(defaultMinutes.coerceIn(15, 45))
-    }
-    var remainingSeconds by rememberSaveable(defaultMinutes) {
-        mutableIntStateOf(defaultMinutes.coerceIn(15, 45) * 60)
-    }
-    var endTimeMillis by rememberSaveable(defaultMinutes) { mutableLongStateOf(0L) }
-    var isRunning by rememberSaveable { mutableStateOf(false) }
-    var isBreak by rememberSaveable { mutableStateOf(false) }
-    var completedPomodoros by rememberSaveable { mutableIntStateOf(0) }
-    val breakMinutes = 5
+    val timerSnapshot = remember(context) { FocusTimerService.readSnapshot(context) }
+    var selectedMinutes by remember(context) { mutableIntStateOf(timerSnapshot.defaultMinutes.coerceIn(15, 45)) }
+    var remainingSeconds by remember(context) { mutableIntStateOf(timerSnapshot.remainingSeconds) }
+    var endTimeMillis by remember(context) { mutableLongStateOf(timerSnapshot.deadlineMillis) }
+    var isRunning by remember(context) { mutableStateOf(timerSnapshot.isRunning) }
+    var isBreak by remember(context) { mutableStateOf(timerSnapshot.isBreak) }
+    var completedPomodoros by remember(context) { mutableIntStateOf(timerSnapshot.completedCycles) }
 
     DisposableEffect(view, isRunning) {
         view.keepScreenOn = isRunning
@@ -98,9 +95,8 @@ fun StudySessionScreen(
                     view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
                     if (!isBreak) {
                         completedPomodoros += 1
-                        onSessionCompleted(selectedMinutes, selectedSubject, selectedTaskId, selectedLessonId)
                         isBreak = true
-                        remainingSeconds = breakMinutes * 60
+                        remainingSeconds = focusBreakMinutes(completedPomodoros) * 60
                     } else {
                         isBreak = false
                         remainingSeconds = selectedMinutes * 60
@@ -194,6 +190,8 @@ fun StudySessionScreen(
                                 if (!isBreak) remainingSeconds = duration * 60
                                 endTimeMillis = 0L
                                 isRunning = false
+                                FocusTimerService.reset(context, duration)
+                                FocusTimerService.reset(context, duration)
                             }, modifier = Modifier.weight(1f), enabled = !isRunning && !isBreak) {
                                 Text("$duration мин")
                             }
@@ -223,12 +221,14 @@ fun StudySessionScreen(
                             remainingSeconds = remainingStudySeconds(endTimeMillis, System.currentTimeMillis())
                             endTimeMillis = 0L
                             isRunning = false
+                            FocusTimerService.pause(context)
                         } else {
                             if (remainingSeconds == 0) {
-                                remainingSeconds = (if (isBreak) breakMinutes else selectedMinutes) * 60
+                                remainingSeconds = (if (isBreak) focusBreakMinutes(completedPomodoros) else selectedMinutes) * 60
                             }
                             endTimeMillis = System.currentTimeMillis() + remainingSeconds * 1_000L
                             isRunning = true
+                            FocusTimerService.start(context, remainingSeconds, isBreak, completedPomodoros, selectedMinutes, selectedSubject, selectedTaskId, selectedLessonId)
                         }
                     }, modifier = Modifier.weight(1f)) {
                         Text(if (isRunning) "Пауза" else "Старт")
@@ -238,6 +238,7 @@ fun StudySessionScreen(
                         endTimeMillis = 0L
                         isBreak = false
                         remainingSeconds = selectedMinutes * 60
+                        FocusTimerService.reset(context, selectedMinutes)
                     }, modifier = Modifier.weight(1f)) {
                         Text("Сбросить")
                     }
@@ -247,6 +248,7 @@ fun StudySessionScreen(
                     OutlinedButton(onClick = {
                         isBreak = false
                         remainingSeconds = selectedMinutes * 60
+                        FocusTimerService.reset(context, selectedMinutes)
                     }, modifier = Modifier.fillMaxWidth()) {
                         Text("Пропустить перерыв")
                     }
