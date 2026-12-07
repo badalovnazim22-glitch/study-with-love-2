@@ -132,9 +132,9 @@ class MainActivity : ComponentActivity() {
                     // Draw the app surface behind Android's system bars.
                     // The root Box paints the background; the floating pill must not.
                     window.statusBarColor = android.graphics.Color.TRANSPARENT
-                    // Let Compose draw the active screen behind the floating bottom bar
-                    // and Android's gesture area; never paint a separate rectangular system bar.
-                    window.navigationBarColor = systemBarColor
+                    // Keep the Android navigation/gesture area transparent so the app
+                    // content remains visible behind the floating bottom navigation.
+                    window.navigationBarColor = android.graphics.Color.TRANSPARENT
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
                         window.navigationBarDividerColor = android.graphics.Color.TRANSPARENT
                     }
@@ -502,7 +502,7 @@ private fun CompactBottomBar(
                 .widthIn(max = 390.dp)
                 .fillMaxWidth()
                 .padding(horizontal = 12.dp)
-                .padding(top = 8.dp, bottom = 4.dp)
+                .padding(top = 8.dp, bottom = 12.dp)
                 .height(64.dp),
             shape = RoundedCornerShape(36.dp),
             color = MaterialTheme.colorScheme.surface.copy(alpha = 1f),
