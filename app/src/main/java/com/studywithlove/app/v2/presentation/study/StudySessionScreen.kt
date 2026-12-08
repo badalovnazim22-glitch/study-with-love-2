@@ -308,7 +308,7 @@ private fun WaterTimerOrb(
     val waterBase = primary.copy(alpha = 1f)
     val waterTop = waterBase
     val waterBottom = primary.copy(alpha = 0.94f)
-    val track = MaterialTheme.colorScheme.surfaceVariant
+    val track = primary.copy(alpha = 0.30f)
 
     Box(modifier = modifier.aspectRatio(1f), contentAlignment = Alignment.Center) {
         Canvas(Modifier.fillMaxWidth().aspectRatio(1f).padding(3.dp)) {
@@ -316,7 +316,8 @@ private fun WaterTimerOrb(
             val center = Offset(size.width / 2f, size.height / 2f)
             val radius = diameter / 2f
             val circle = Path().apply { addOval(androidx.compose.ui.geometry.Rect(0f, 0f, size.width, size.height)) }
-            drawCircle(track, radius = radius, center = center)
+            drawCircle(Brush.sweepGradient(listOf(primary.copy(alpha = 0.95f), MaterialTheme.colorScheme.secondary, MaterialTheme.colorScheme.tertiary, primary.copy(alpha = 0.95f))), radius = radius, center = center)
+            drawCircle(track, radius = radius - 4.dp.toPx(), center = center)
             clipPath(circle) {
                 val waterY = size.height * (1f - animatedProgress)
                 val amplitude = size.height * if (isRunning) 0.022f else 0.012f
