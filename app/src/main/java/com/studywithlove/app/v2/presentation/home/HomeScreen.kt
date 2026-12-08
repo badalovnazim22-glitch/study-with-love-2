@@ -65,7 +65,7 @@ fun HomeScreen(
 ) {
     val colors = MaterialTheme.colorScheme
     val screenWidthDp = LocalConfiguration.current.screenWidthDp
-    val horizontalPadding = if (screenWidthDp < 360) 14.dp else 20.dp
+    val horizontalPadding = if (screenWidthDp >= 600) 32.dp else 8.dp
     Column(
         modifier = Modifier
             .fillMaxSize()
