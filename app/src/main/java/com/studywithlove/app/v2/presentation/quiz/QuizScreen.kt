@@ -837,7 +837,7 @@ private fun QuizLandingScreen(
                 Column(
                     Modifier.fillMaxSize().padding(horizontal = 18.dp, vertical = 14.dp).padding(end = 38.dp),
                     verticalArrangement = Arrangement.spacedBy(7.dp),
-                    verticalAlignment = Alignment.CenterVertically
+                    horizontalAlignment = Alignment.Start
                 ) {
                     Text("ТВОЙ УЧЕБНЫЙ ВЫЗОВ",
                         color = MaterialTheme.colorScheme.primary,
