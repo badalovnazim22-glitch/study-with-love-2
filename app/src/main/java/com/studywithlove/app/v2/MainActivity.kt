@@ -146,7 +146,7 @@ class MainActivity : ComponentActivity() {
                 val systemBarColor = MaterialTheme.colorScheme.background
                 SideEffect {
                     // Edge-to-edge: Compose draws the app background behind the system bars.
-                    window.decorView.setBackgroundColor(android.graphics.Color.TRANSPARENT)
+                    window.decorView.setBackgroundColor(systemBarColor.toArgb())
                     window.statusBarColor = android.graphics.Color.TRANSPARENT
                     window.navigationBarColor = android.graphics.Color.TRANSPARENT
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
