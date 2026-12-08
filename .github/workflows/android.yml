@@ -131,8 +131,14 @@ jobs:
           if [[ "$GITHUB_EVENT_NAME" != "pull_request" && -n "$ANDROID_KEYSTORE_BASE64" && -n "$ANDROID_KEYSTORE_PASSWORD" && -n "$ANDROID_KEY_ALIAS" && -n "$ANDROID_KEY_PASSWORD" ]]; then
             TASKS="$TASKS :app:assembleRelease"
           fi
-          # Build cache speeds up repeat builds; clean still removes stale generated KSP/Room state.
-          gradle $TASKS --configuration-cache --configuration-cache-problems=warn --build-cache
+          # Room schema JSON and KSP outputs are generated side effects. Remove them explicitly:
+          # Gradle may report :app:clean UP-TO-DATE while a stale partial schema remains.
+          rm -rf app/build/roomSchemasV2 app/build/kspCaches app/build/generated/ksp
+          test ! -e app/build/roomSchemasV2
+          test ! -e app/build/kspCaches
+          test ! -e app/build/generated/ksp
+          # Avoid restoring partially-written KSP/Room outputs from the Gradle build cache.
+          gradle $TASKS --configuration-cache --configuration-cache-problems=warn --no-build-cache
 
       - name: Upload debug APK for UI verification
         uses: actions/upload-artifact@v5
