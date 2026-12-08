@@ -1,5 +1,6 @@
 package com.studywithlove.app.v2.presentation.progress
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -20,51 +21,90 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.unit.sp
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+
+private enum class AchievementMetric { SESSIONS, STREAK, QUIZ }
+
+private data class Achievement(
+    val icon: String,
+    val title: String,
+    val description: String,
+    val target: Int,
+    val metric: AchievementMetric,
+    val bonusXp: Int = 15
+)
+
+private fun russianSessions(count: Int): String {
+    val value = count % 100
+    val last = count % 10
+    val noun = when {
+        value in 11..14 -> "занятий"
+        last == 1 -> "занятие"
+        last in 2..4 -> "занятия"
+        else -> "занятий"
+    }
+    return "$count $noun"
+}
 
 @Composable
-fun ProgressScreen(completedSessions: Int, bestQuizScore: Int = 0) {
+fun ProgressScreen(
+    completedSessions: Int,
+    bestQuizScore: Int = 0,
+    currentStreak: Int = 0,
+    longestStreak: Int = 0
+) {
     val colors = MaterialTheme.colorScheme
     val completed = completedSessions.coerceAtLeast(0)
-    val xp = completed * 25
+    val streak = maxOf(currentStreak, 0)
+    val bestStreak = maxOf(longestStreak, streak)
+    val rewards = listOf(
+        Achievement("🌱", "Первый шаг", "Заверши 1 занятие", 1, AchievementMetric.SESSIONS),
+        Achievement("🔥", "В ритме", "Заверши 3 занятия", 3, AchievementMetric.SESSIONS),
+        Achievement("⭐", "Первые успехи", "Заверши 5 занятий", 5, AchievementMetric.SESSIONS),
+        Achievement("📚", "Книголюб", "Заверши 10 занятий", 10, AchievementMetric.SESSIONS),
+        Achievement("🎯", "Фокус", "Заверши 15 занятий", 15, AchievementMetric.SESSIONS),
+        Achievement("🏅", "Настойчивость", "Заверши 20 занятий", 20, AchievementMetric.SESSIONS),
+        Achievement("💎", "Мастер фокуса", "Заверши 30 занятий", 30, AchievementMetric.SESSIONS),
+        Achievement("🧠", "Эрудит", "Заверши 40 занятий", 40, AchievementMetric.SESSIONS),
+        Achievement("🚀", "На подъёме", "Заверши 50 занятий", 50, AchievementMetric.SESSIONS),
+        Achievement("🌟", "Постоянство", "Заверши 75 занятий", 75, AchievementMetric.SESSIONS),
+        Achievement("👑", "Легенда учёбы", "Заверши 100 занятий", 100, AchievementMetric.SESSIONS),
+        Achievement("🏆", "Гранд-мастер", "Заверши 150 занятий", 150, AchievementMetric.SESSIONS),
+        Achievement("🧭", "Исследователь", "Заверши 200 занятий", 200, AchievementMetric.SESSIONS),
+        Achievement("🪄", "Вдохновение", "Заверши 300 занятий", 300, AchievementMetric.SESSIONS),
+        Achievement("🌌", "Вершина мастерства", "Заверши 500 занятий", 500, AchievementMetric.SESSIONS),
+        Achievement("⚡", "Три дня в деле", "Занимайся 3 дня подряд", 3, AchievementMetric.STREAK, 25),
+        Achievement("🌿", "Неделя привычки", "Занимайся 7 дней подряд", 7, AchievementMetric.STREAK, 40),
+        Achievement("🛡️", "Стальная воля", "Занимайся 14 дней подряд", 14, AchievementMetric.STREAK, 60),
+        Achievement("🌞", "Три недели ритма", "Занимайся 21 день подряд", 21, AchievementMetric.STREAK, 75),
+        Achievement("🏔️", "Несгибаемый", "Занимайся 30 дней подряд", 30, AchievementMetric.STREAK, 100),
+        Achievement("📝", "Первая проверка", "Набери 20 баллов в викторине", 20, AchievementMetric.QUIZ),
+        Achievement("💡", "Хороший ответ", "Набери 50 баллов в викторине", 50, AchievementMetric.QUIZ),
+        Achievement("🎓", "Знаток", "Набери 100 баллов в викторине", 100, AchievementMetric.QUIZ),
+        Achievement("🧩", "Решатель", "Набери 200 баллов в викторине", 200, AchievementMetric.QUIZ),
+        Achievement("🏵️", "Викторина покорена", "Набери 400 баллов в викторине", 400, AchievementMetric.QUIZ)
+    )
+    fun valueFor(reward: Achievement) = when (reward.metric) {
+        AchievementMetric.SESSIONS -> completed
+        AchievementMetric.STREAK -> bestStreak
+        AchievementMetric.QUIZ -> bestQuizScore.coerceAtLeast(0)
+    }
+    fun progressFor(reward: Achievement) =
+        (valueFor(reward).toFloat() / reward.target).coerceIn(0f, 1f)
+    val unlockedCount = rewards.count { valueFor(it) >= it.target }
+    val bonusXp = rewards.filter { valueFor(it) >= it.target }.sumOf { it.bonusXp }
+    val xp = completed * 25 + bonusXp
     val xpPerLevel = 250
     val level = xp / xpPerLevel + 1
     val xpInLevel = xp % xpPerLevel
     val levelProgress = xpInLevel / xpPerLevel.toFloat()
     val xpRemaining = xpPerLevel - xpInLevel
-    data class Reward(val icon: String, val title: String, val description: String, val target: Int)
-    val rewards = listOf(
-        Reward("🌱", "Первый шаг", "Заверши 1 занятие", 1),
-        Reward("🔥", "В ритме", "Заверши 3 занятия", 3),
-        Reward("⭐", "Уверенный старт", "Заверши 5 занятий", 5),
-        Reward("📚", "Книголюб", "Заверши 10 занятий", 10),
-        Reward("🎯", "Фокус", "Заверши 15 занятий", 15),
-        Reward("🏅", "Настойчивость", "Заверши 20 занятий", 20),
-        Reward("💎", "Мастер фокуса", "Заверши 30 занятий", 30),
-        Reward("🧠", "Эрудит", "Заверши 40 занятий", 40),
-        Reward("🚀", "На подъёме", "Заверши 50 занятий", 50),
-        Reward("🌟", "Постоянство", "Заверши 75 занятий", 75),
-        Reward("👑", "Легенда учёбы", "Заверши 100 занятий", 100),
-        Reward("🏆", "Гранд-мастер", "Заверши 150 занятий", 150),
-        Reward("🧭", "Исследователь", "Заверши 175 занятий", 175),
-        Reward("🪄", "Вдохновение", "Заверши 200 занятий", 200),
-        Reward("🛡️", "Стальная воля", "Заверши 225 занятий", 225),
-        Reward("🦉", "Мудрец", "Заверши 250 занятий", 250),
-        Reward("⚡", "Молниеносный", "Заверши 275 занятий", 275),
-        Reward("🪐", "Покоритель", "Заверши 300 занятий", 300),
-        Reward("🎨", "Творец знаний", "Заверши 350 занятий", 350),
-        Reward("🧩", "Стратег", "Заверши 400 занятий", 400),
-        Reward("🦋", "Перерождение", "Заверши 450 занятий", 450),
-        Reward("🔭", "Первопроходец", "Заверши 500 занятий", 500),
-        Reward("💫", "Сверхновая", "Заверши 600 занятий", 600),
-        Reward("🏰", "Хранитель знаний", "Заверши 750 занятий", 750),
-        Reward("🌌", "Вершина мастерства", "Заверши 1000 занятий", 1000)
-    )
-    val nextReward = rewards.firstOrNull { completed < it.target }
+    val nextReward = rewards.filter { valueFor(it) < it.target }
+        .maxByOrNull { progressFor(it) }
 
     Column(verticalArrangement = Arrangement.spacedBy(13.dp)) {
         Card(
@@ -94,7 +134,7 @@ fun ProgressScreen(completedSessions: Int, bestQuizScore: Int = 0) {
                     LinearProgressIndicator(progress = { levelProgress }, modifier = Modifier.fillMaxWidth(),
                         color = colors.primary, trackColor = colors.onPrimaryContainer.copy(alpha = 0.12f))
                 }
-                Text("За каждое завершённое занятие начисляется 25 XP.",
+                Text("За занятие — 25 XP. За открытие достижений — дополнительные XP.",
                     color = colors.onPrimaryContainer.copy(alpha = 0.78f), style = MaterialTheme.typography.bodySmall)
             }
         }
@@ -103,16 +143,39 @@ fun ProgressScreen(completedSessions: Int, bestQuizScore: Int = 0) {
             shape = RoundedCornerShape(18.dp),
             colors = CardDefaults.cardColors(containerColor = colors.surface)
         ) {
-            Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 11.dp),
+            Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp),
                 verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text("СЛЕДУЮЩАЯ НАГРАДА", color = colors.primary,
                         style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
                     Text(nextReward?.title ?: "Все награды открыты!", color = colors.onSurface,
                         style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
-                    Text(nextReward?.let { "Ещё ${it.target - completed} занятий" }
-                        ?: "Открыты все 25 достижений",
+                    Text(nextReward?.let {
+                        val remaining = (it.target - valueFor(it)).coerceAtLeast(0)
+                        when (it.metric) {
+                            AchievementMetric.SESSIONS -> "Ещё ${russianSessions(remaining)}"
+                            AchievementMetric.STREAK -> "Текущая серия: $streak из ${it.target} дней"
+                            AchievementMetric.QUIZ -> "Лучший результат: $bestQuizScore из ${it.target} баллов"
+                        }
+                    } ?: "Открыты все 25 достижений",
                         color = colors.onSurfaceVariant, style = MaterialTheme.typography.labelSmall)
+                    if (nextReward != null) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+                                LinearProgressIndicator(
+                                    progress = { progressFor(nextReward) },
+                                    modifier = Modifier.weight(1f).height(5.dp),
+                                    color = colors.primary,
+                                    trackColor = colors.surfaceVariant
+                                )
+                            }
+                            Text(
+                                "  ${valueFor(nextReward)}/${nextReward.target}  ·  +${nextReward.bonusXp} XP",
+                                color = colors.primary, style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                        }
+                    }
                 }
                 Text(nextReward?.icon ?: "🏆", style = MaterialTheme.typography.headlineMedium)
             }
@@ -120,8 +183,8 @@ fun ProgressScreen(completedSessions: Int, bestQuizScore: Int = 0) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text("ТВОИ ДОСТИЖЕНИЯ", modifier = Modifier.weight(1f), color = colors.primary,
                 style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
-            Text("${rewards.count { completed >= it.target }}/25",
-                color = colors.onSurfaceVariant, style = MaterialTheme.typography.labelMedium)
+            Text("$unlockedCount/25", color = colors.onSurfaceVariant,
+                style = MaterialTheme.typography.labelMedium)
         }
         val achievementColors = listOf(
             Color(0xFFFFB74D), Color(0xFFFF7043), Color(0xFFFFCA28),
@@ -133,19 +196,37 @@ fun ProgressScreen(completedSessions: Int, bestQuizScore: Int = 0) {
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 row.forEachIndexed { columnIndex, reward ->
                     val accent = achievementColors[(rowIndex * 3 + columnIndex) % achievementColors.size]
-                    val unlocked = completed >= reward.target
-                    val progress = (completed.toFloat() / reward.target).coerceIn(0f, 1f)
+                    val value = valueFor(reward)
+                    val unlocked = value >= reward.target
+                    val progress = progressFor(reward)
+                    val nearlyReady = !unlocked && progress >= 0.75f
+                    val background = when {
+                        unlocked -> accent.copy(alpha = 0.20f)
+                        nearlyReady -> accent.copy(alpha = 0.12f)
+                        else -> colors.surfaceVariant.copy(alpha = 0.42f)
+                    }
+                    val borderColor = when {
+                        unlocked -> accent.copy(alpha = 0.65f)
+                        nearlyReady -> accent.copy(alpha = 0.48f)
+                        else -> colors.outline.copy(alpha = 0.20f)
+                    }
                     Card(
                         modifier = Modifier.weight(1f),
                         shape = RoundedCornerShape(18.dp),
-                        colors = CardDefaults.cardColors(containerColor =
-                            accent.copy(alpha = if (unlocked) 0.27f else 0.13f))
+                        colors = CardDefaults.cardColors(containerColor = background),
+                        border = BorderStroke(if (unlocked || nearlyReady) 1.2.dp else 0.7.dp, borderColor)
                     ) {
                         Box(Modifier.fillMaxWidth()) {
                             Text(
                                 reward.icon,
-                                modifier = Modifier.align(Alignment.BottomEnd).graphicsLayer { alpha = 0.16f },
-                                fontSize = 58.sp
+                                modifier = Modifier.align(Alignment.BottomEnd).graphicsLayer {
+                                    alpha = when {
+                                        unlocked -> 0.95f
+                                        nearlyReady -> 0.40f
+                                        else -> 0.15f
+                                    }
+                                },
+                                fontSize = 54.sp
                             )
                             Column(Modifier.padding(11.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                 Text(reward.title, color = colors.onSurface, fontWeight = FontWeight.Bold,
@@ -156,17 +237,25 @@ fun ProgressScreen(completedSessions: Int, bestQuizScore: Int = 0) {
                                 CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
                                     LinearProgressIndicator(progress = { progress },
                                         modifier = Modifier.fillMaxWidth().height(5.dp),
-                                        color = accent,
-                                        trackColor = colors.surfaceVariant)
+                                        color = if (unlocked || nearlyReady) accent else colors.outline.copy(alpha = 0.55f),
+                                        trackColor = colors.surface.copy(alpha = 0.75f))
                                 }
-                                Text(if (unlocked) "Открыто" else "$completed/${reward.target}",
-                                    color = if (unlocked) accent else colors.onSurfaceVariant,
-                                    style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.SemiBold)
+                                Text(
+                                    when {
+                                        unlocked -> "Открыто  ·  +${reward.bonusXp} XP"
+                                        reward.metric == AchievementMetric.STREAK -> "$value/${reward.target} дней"
+                                        reward.metric == AchievementMetric.QUIZ -> "$value/${reward.target} баллов"
+                                        else -> "$value/${reward.target}"
+                                    },
+                                    color = if (unlocked || nearlyReady) accent else colors.onSurfaceVariant,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    fontWeight = FontWeight.SemiBold
+                                )
                             }
                         }
                     }
                 }
-                if (row.size == 1) Spacer(Modifier.weight(1f))
+                if (row.size < 3) repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }
             }
         }
         if (bestQuizScore > 0) {

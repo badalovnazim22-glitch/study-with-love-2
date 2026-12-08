@@ -470,6 +470,8 @@ private fun StudyWithLoveApp(settingsViewModel: SettingsViewModel) {
                                 onBack = { selectedModuleName = null },
                                 completedSessions = completedSessions,
                                 bestQuizScore = bestQuizScore,
+                                currentStreak = dashboardState.currentStreak,
+                                longestStreak = dashboardState.longestStreak,
                                 weeklyActivity = dashboardState.weeklyActivity,
                                 defaultSessionMinutes = defaultSessionMinutes,
                                 onSessionCompleted = {
@@ -614,7 +616,7 @@ private fun RowScope.CleanNavigationItem(
     val pressed by interaction.collectIsPressedAsState()
     val tint by animateColorAsState(
         targetValue = if (selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.90f)
-        else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.58f),
+        else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.78f),
         animationSpec = tween(220),
         label = "bottom-navigation-icon-tint"
     )

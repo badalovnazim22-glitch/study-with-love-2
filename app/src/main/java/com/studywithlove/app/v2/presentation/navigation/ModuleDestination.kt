@@ -41,6 +41,8 @@ fun ModuleDestination(
     onBack: () -> Unit,
     completedSessions: Int,
     bestQuizScore: Int,
+    currentStreak: Int,
+    longestStreak: Int,
     weeklyActivity: List<com.studywithlove.app.v2.data.study.WeeklyStudyDay>,
     defaultSessionMinutes: Int,
     onSessionCompleted: () -> Unit,
@@ -90,7 +92,7 @@ fun ModuleDestination(
             Spacer(Modifier.height(if (module == StudyModule.STUDY) 12.dp else 18.dp))
         }
         if (module == StudyModule.PROGRESS || module == StudyModule.ACHIEVEMENTS) {
-            ProgressScreen(completedSessions = completedSessions, bestQuizScore = bestQuizScore)
+            ProgressScreen(completedSessions = completedSessions, bestQuizScore = bestQuizScore, currentStreak = currentStreak, longestStreak = longestStreak)
         } else if (module == StudyModule.QUIZ) {
             QuizScreen(onResultScreenChange = onQuizResultScreenChange, onModePickerScreenChange = onQuizModePickerScreenChange, onExit = onBack, soundEffectsEnabled = soundEffectsEnabled)
         } else if (module == StudyModule.PLANNER) {
