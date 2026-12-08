@@ -47,6 +47,14 @@ internal fun calculateLongestStreak(activityDates: List<LocalDate>): Int {
 data class WeeklyStudyDay(val label: String, val sessions: Int)
 data class DailyStudyActivity(val label: String, val sessions: Int)
 
+data class StudyActivitySummary(
+    val studyDays: Int,
+    val currentStreak: Int,
+    val longestStreak: Int,
+    val weeklyActivity: List<WeeklyStudyDay>,
+    val heatmapActivity: List<DailyStudyActivity>
+)
+
 class StudyStatsStore(context: Context) {
     private val database = StudyDatabase.get(context)
     private val migrator = LegacyDataStoreMigrator(context.applicationContext, database)
@@ -93,6 +101,33 @@ class StudyStatsStore(context: Context) {
             val date = firstDay.plusDays(offset)
             DailyStudyActivity(date.dayOfMonth.toString(), if (date in active) 1 else 0)
         }
+    }
+
+
+    // One Room observation feeds the dashboard's streak, weekly and heatmap metrics.
+    // This avoids opening several identical database observers for the same activity dates.
+    val activitySummary: Flow<StudyActivitySummary> = activityDates.map { dates ->
+        val today = LocalDate.now()
+        val firstWeekDay = today.minusDays(6)
+        val firstHeatmapDay = today.minusDays(27)
+        val active = dates.toSet()
+        StudyActivitySummary(
+            studyDays = dates.size,
+            currentStreak = calculateCurrentStreak(dates, today),
+            longestStreak = calculateLongestStreak(dates),
+            weeklyActivity = (0L..6L).map { offset ->
+                val date = firstWeekDay.plusDays(offset)
+                WeeklyStudyDay(
+                    date.dayOfWeek.getDisplayName(TextStyle.SHORT, Locale("ru"))
+                        .replaceFirstChar { it.uppercase(Locale("ru")) },
+                    if (date in active) 1 else 0
+                )
+            },
+            heatmapActivity = (0L..27L).map { offset ->
+                val date = firstHeatmapDay.plusDays(offset)
+                DailyStudyActivity(date.dayOfMonth.toString(), if (date in active) 1 else 0)
+            }
+        )
     }
 
     val longestStreak: Flow<Int> = activityDates.map(::calculateLongestStreak)
