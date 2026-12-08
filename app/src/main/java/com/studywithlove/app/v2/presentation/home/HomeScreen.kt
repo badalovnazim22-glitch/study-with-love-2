@@ -71,7 +71,7 @@ fun HomeScreen(
             .background(colors.background)
             .verticalScroll(rememberScrollState())
             .padding(horizontal = horizontalPadding)
-            .padding(top = 14.dp, bottom = 12.dp)
+            .padding(top = 14.dp, bottom = 24.dp)
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
