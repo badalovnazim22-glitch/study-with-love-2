@@ -140,10 +140,12 @@ object AppUpdateManager {
             val code = connection.responseCode
             if (code !in 200..299) throw IllegalStateException("Сервер APK вернул HTTP $code.")
             val total = connection.contentLengthLong
-            connection.inputStream.use { input ->
-                temporary.outputStream().buffered().use { output ->
-                    val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
+            connection.inputStream.buffered(64 * 1024).use { input ->
+                temporary.outputStream().buffered(64 * 1024).use { output ->
+                    // Larger buffers reduce per-read overhead during large APK downloads.
+                    val buffer = ByteArray(64 * 1024)
                     var downloaded = 0L
+                    var lastReportedProgress = -1
                     while (true) {
                         val count = input.read(buffer)
                         if (count < 0) break
@@ -152,7 +154,12 @@ object AppUpdateManager {
                         downloaded += count
                         if (total > 0L) {
                             val percent = ((downloaded * 100L) / total).toInt().coerceIn(0, 99)
-                            prefs.edit().putInt(KEY_PROGRESS, percent).apply()
+                            // Persist progress only when the displayed percentage changes,
+                            // rather than writing preferences for every small network read.
+                            if (percent != lastReportedProgress) {
+                                prefs.edit().putInt(KEY_PROGRESS, percent).apply()
+                                lastReportedProgress = percent
+                            }
                         }
                     }
                     output.flush()
