@@ -67,9 +67,6 @@ fun ModuleDestination(
             .then(
                 if (scrolls) {
                     Modifier.verticalScroll(rememberScrollState())
-                } else if (module != StudyModule.QUIZ) {
-                    // The planner is not scrollable, so keep its full content above the bar.
-                    Modifier.padding(bottom = LocalBottomBarPadding.current)
                 } else Modifier
             ),
         verticalArrangement = Arrangement.Top
