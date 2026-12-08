@@ -37,6 +37,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -51,6 +52,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import kotlinx.coroutines.delay
 
 private const val OnboardingPurple = 0xFF6841B8
 private const val OnboardingPurpleDeep = 0xFF4B2A91
@@ -75,6 +77,11 @@ fun FirstRunIntroDialog(
     ) -> Unit
 ) {
     var step by rememberSaveable { mutableStateOf(0) }
+    var welcomeVisible by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        delay(120)
+        welcomeVisible = true
+    }
     var name by rememberSaveable { mutableStateOf("") }
     var gender by rememberSaveable { mutableStateOf("") }
     var goal by rememberSaveable { mutableStateOf("habit") }
@@ -142,7 +149,7 @@ fun FirstRunIntroDialog(
                 ) { page ->
                     when (page) {
                         0 -> {
-                            val alpha by animateFloatAsState(1f, animationSpec = tween(1100), label = "welcome-fade")
+                            val alpha by animateFloatAsState(if (welcomeVisible) 1f else 0f, animationSpec = tween(1100), label = "welcome-fade")
                             Box(
                                 Modifier.fillMaxSize().clickable { step = 1 }.padding(12.dp),
                                 contentAlignment = Alignment.Center
