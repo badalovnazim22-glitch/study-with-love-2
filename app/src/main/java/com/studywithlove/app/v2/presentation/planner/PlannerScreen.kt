@@ -33,7 +33,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -58,11 +58,12 @@ import java.util.Locale
 @Composable
 fun PlannerScreen() {
     val plannerViewModel: PlannerViewModel = viewModel()
-    val tasks by plannerViewModel.tasks.collectAsState()
+    val tasks by plannerViewModel.tasks.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val database = remember(context) { StudyDatabase.get(context) }
     val migrator = remember(context) { LegacyDataStoreMigrator(context.applicationContext, database) }
-    val lessons by database.studyLessonDao().observeAll().collectAsState(initial = emptyList())
+    val lessonsFlow = remember(database) { database.studyLessonDao().observeAll() }
+    val lessons by lessonsFlow.collectAsStateWithLifecycle(initialValue = emptyList())
     LaunchedEffect(migrator) { migrator.migrateIfNeeded() }
     var selectedLessonId by rememberSaveable { mutableStateOf<Long?>(null) }
     var lessonMenuExpanded by remember { mutableStateOf(false) }
