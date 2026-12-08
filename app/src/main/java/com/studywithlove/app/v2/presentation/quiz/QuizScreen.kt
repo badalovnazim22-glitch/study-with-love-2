@@ -711,38 +711,67 @@ private fun QuizResultScreen(
                     borderColor = cardBorder
                 )
             }
-            Surface(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(20.dp),
-                color = cardColor,
-                border = androidx.compose.foundation.BorderStroke(1.dp, cardBorder)
-            ) {
-                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("Награда", color = secondary, style = MaterialTheme.typography.labelLarge)
-                    Text("+$score XP", color = accent, style = MaterialTheme.typography.headlineSmall,
-                        fontWeight = FontWeight.Bold)
-                    Text("Уровень ${1 + (totalExperience + score) / 250} · ${(totalExperience + score) % 250} / 250 XP",
-                        color = Color(0xFFE5E1EF), style = MaterialTheme.typography.bodyMedium)
-                    LinearProgressIndicator(
-                        progress = { levelProgress },
-                        modifier = Modifier.fillMaxWidth().height(6.dp),
-                        color = accent,
-                        trackColor = Color(0xFF494257)
-                    )
+            if (mode == QuizMode.MARATHON) {
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(20.dp),
+                    color = cardColor,
+                    border = androidx.compose.foundation.BorderStroke(1.dp, cardBorder)
+                ) {
+                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text("Награды за марафон", color = secondary, style = MaterialTheme.typography.labelLarge)
+                        Text("+$score XP", color = accent, style = MaterialTheme.typography.headlineSmall,
+                            fontWeight = FontWeight.Bold)
+                        Text(
+                            when {
+                                totalQuestions > 0 && correctAnswers == totalQuestions -> "Без ошибок — отличный результат!"
+                                correctAnswers * 2 >= totalQuestions -> "Хорошая работа! Каждый раунд помогает стать увереннее."
+                                else -> "Каждая завершённая викторина помогает закрепить знания."
+                            },
+                            color = Color(0xFFE5E1EF), style = MaterialTheme.typography.bodyMedium
+                        )
+                        Text("Уровень ${1 + (totalExperience + score) / 250} · ${(totalExperience + score) % 250} / 250 XP",
+                            color = Color(0xFFE5E1EF), style = MaterialTheme.typography.bodySmall)
+                        LinearProgressIndicator(
+                            progress = { levelProgress },
+                            modifier = Modifier.fillMaxWidth().height(6.dp),
+                            color = accent,
+                            trackColor = Color(0xFF494257)
+                        )
+                    }
                 }
-            }
-            Surface(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(18.dp),
-                color = cardColor
-            ) {
-                Text(
-                    achievement,
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 16.dp),
-                    color = Color(0xFFE5E1EF),
-                    style = MaterialTheme.typography.bodyLarge,
-                    fontWeight = FontWeight.Medium
-                )
+            } else {
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(20.dp),
+                    color = cardColor,
+                    border = androidx.compose.foundation.BorderStroke(1.dp, cardBorder)
+                ) {
+                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text("Награда", color = secondary, style = MaterialTheme.typography.labelLarge)
+                        Text("+$score XP", color = accent, style = MaterialTheme.typography.headlineSmall,
+                            fontWeight = FontWeight.Bold)
+                        Text("Уровень ${1 + (totalExperience + score) / 250} · ${(totalExperience + score) % 250} / 250 XP",
+                            color = Color(0xFFE5E1EF), style = MaterialTheme.typography.bodyMedium)
+                        LinearProgressIndicator(
+                            progress = { levelProgress },
+                            modifier = Modifier.fillMaxWidth().height(6.dp),
+                            color = accent,
+                            trackColor = Color(0xFF494257)
+                        )
+                    }
+                }
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(18.dp),
+                    color = cardColor
+                ) {
+                    Text(achievement,
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 16.dp),
+                        color = Color(0xFFE5E1EF),
+                        style = MaterialTheme.typography.bodyLarge,
+                        fontWeight = FontWeight.Medium)
+                }
             }
             Surface(
                 modifier = Modifier.fillMaxWidth(),
