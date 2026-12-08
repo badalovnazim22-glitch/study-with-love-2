@@ -25,6 +25,8 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.layout.consumeWindowInsets
@@ -230,6 +232,7 @@ private fun StudyWithLoveApp(settingsViewModel: SettingsViewModel) {
     val imeVisible = WindowInsets.isImeVisible
     val bottomBarVisible = !imeVisible && (selectedModuleName != "QUIZ" ||
         (!quizResultFullScreen && !quizModePickerFullScreen))
+    val systemNavInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     BackHandler(enabled = settingsOpen || selectedModuleName != null) {
         if (settingsOpen) settingsOpen = false else selectedModuleName = null
     }
@@ -396,16 +399,19 @@ private fun StudyWithLoveApp(settingsViewModel: SettingsViewModel) {
                         onTimerClick = { selectedModuleName = "TIMER" }
                     )
                     "EXAM" -> Column(
-                        modifier = Modifier.fillMaxSize().padding(horizontal = 22.dp, vertical = 18.dp)
+                        modifier = Modifier.fillMaxSize()
+                            .verticalScroll(rememberScrollState())
+                            .padding(horizontal = 22.dp, vertical = 18.dp)
                     ) {
                         Text("Мой экзамен", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
                         Spacer(Modifier.height(18.dp))
                         ExamScreen()
+                        Spacer(Modifier.height(LocalBottomBarPadding.current))
                     }
                     "TIMER" -> Column(
                         modifier = Modifier.fillMaxSize()
+                            .verticalScroll(rememberScrollState())
                             .padding(horizontal = 22.dp, vertical = 18.dp)
-                            .padding(bottom = LocalBottomBarPadding.current)
                     ) {
                         Text("Таймер", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
                         Spacer(Modifier.height(18.dp))
@@ -413,6 +419,7 @@ private fun StudyWithLoveApp(settingsViewModel: SettingsViewModel) {
                             completedSessions = completedSessions,
                             defaultMinutes = defaultSessionMinutes
                         )
+                        Spacer(Modifier.height(LocalBottomBarPadding.current))
                     }
                     else -> {
                         val destinationModule = StudyModule.entries.firstOrNull { it.name == destination }
@@ -446,6 +453,20 @@ private fun StudyWithLoveApp(settingsViewModel: SettingsViewModel) {
                 modifier = Modifier.fillMaxSize(),
                 contentAlignment = Alignment.BottomCenter
             ) {
+                // Fade the content into the floating bar instead of cutting cards off.
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(barHeight + 28.dp)
+                        .background(
+                            androidx.compose.ui.graphics.Brush.verticalGradient(
+                                listOf(
+                                    androidx.compose.ui.graphics.Color.Transparent,
+                                    MaterialTheme.colorScheme.background.copy(alpha = 0.88f)
+                                )
+                            )
+                        )
+                )
                 Box(modifier = Modifier.onSizeChanged { barHeight = with(density) { it.height.toDp() } }) {
                     CleanBottomNavigation(
                         selectedDestination = selectedModuleName ?: "home",
@@ -468,7 +489,7 @@ private fun StudyWithLoveApp(settingsViewModel: SettingsViewModel) {
             modifier = Modifier.align(Alignment.BottomCenter)
                 .navigationBarsPadding()
                 .padding(horizontal = 16.dp)
-                .padding(bottom = if (!settingsOpen && bottomBarVisible) barHeight + 8.dp else 18.dp)
+                .padding(bottom = if (!settingsOpen && bottomBarVisible) (barHeight - systemNavInset + 4.dp).coerceAtLeast(18.dp) else 18.dp)
         ) { data ->
             Snackbar(
                 modifier = Modifier.fillMaxWidth(),
