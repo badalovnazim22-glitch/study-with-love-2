@@ -446,20 +446,6 @@ private fun StudyWithLoveApp(settingsViewModel: SettingsViewModel) {
                 modifier = Modifier.fillMaxSize(),
                 contentAlignment = Alignment.BottomCenter
             ) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(barHeight + 24.dp)
-                        .align(Alignment.BottomCenter)
-                        .background(
-                            androidx.compose.ui.graphics.Brush.verticalGradient(
-                                listOf(
-                                    androidx.compose.ui.graphics.Color.Transparent,
-                                    MaterialTheme.colorScheme.background.copy(alpha = 0.85f)
-                                )
-                            )
-                        )
-                )
                 Box(modifier = Modifier.onSizeChanged { barHeight = with(density) { it.height.toDp() } }) {
                     CleanBottomNavigation(
                         selectedDestination = selectedModuleName ?: "home",
