@@ -52,6 +52,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -91,6 +92,10 @@ fun SettingsScreen(
     entryKey: Int = 0
 ) {
     var selectedCategory by rememberSaveable(entryKey) { mutableStateOf<String?>(null) }
+    var settingsEntered by rememberSaveable(entryKey) { mutableStateOf(false) }
+    LaunchedEffect(entryKey) { settingsEntered = true }
+    val entryScale by animateFloatAsState(if (settingsEntered) 1f else 0.965f, tween(260), label = "settings-entry-scale")
+    val entryAlpha by animateFloatAsState(if (settingsEntered) 1f else 0f, tween(260), label = "settings-entry-alpha")
     BackHandler(enabled = selectedCategory != null) { selectedCategory = null }
     val categories = listOf(
         Triple("appearance", "Внешний вид", "Тема и оформление"),
@@ -100,7 +105,7 @@ fun SettingsScreen(
         Triple("about", "О приложении", "Версия и обновления")
     )
     Column(
-        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
+        modifier = Modifier.fillMaxSize().graphicsLayer(scaleX = entryScale, scaleY = entryScale, alpha = entryAlpha).verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
