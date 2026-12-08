@@ -50,9 +50,8 @@ fun ModuleDestination(
 ) {
     val screenWidthDp = LocalConfiguration.current.screenWidthDp
     val contentHorizontalPadding = when {
-        screenWidthDp < 360 -> 14.dp
         screenWidthDp >= 600 -> 32.dp
-        else -> 22.dp
+        else -> 8.dp
     }
     val scrolls = module == StudyModule.PROGRESS || module == StudyModule.ACHIEVEMENTS ||
         module == StudyModule.ATMOSPHERE || module == StudyModule.EXAM || module == StudyModule.STUDY
