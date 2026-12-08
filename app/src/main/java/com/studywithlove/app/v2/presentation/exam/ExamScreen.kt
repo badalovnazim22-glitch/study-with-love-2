@@ -149,15 +149,18 @@ fun ExamScreen() {
                                 style = MaterialTheme.typography.bodyMedium)
                         }
                         val indicatorStrokeWidth = with(LocalDensity.current) { 8.dp.toPx() }
-                        val indicatorTotalDays = maxOf(1L, ChronoUnit.DAYS.between(today, LocalDate.ofEpochDay(mainGoal.examDay)) + 1L)
-                        val indicatorFraction = (daysLeft.toFloat() / indicatorTotalDays.toFloat()).coerceIn(0f, 1f)
+                        val createdDate = LocalDate.ofEpochDay(mainGoal.createdDay)
+                        val examDate = LocalDate.ofEpochDay(mainGoal.examDay)
+                        val indicatorTotalDays = maxOf(1L, ChronoUnit.DAYS.between(createdDate, examDate) + 1L)
+                        val elapsedSinceAdded = ChronoUnit.DAYS.between(createdDate, today).coerceAtLeast(0L)
+                        val indicatorFraction = (elapsedSinceAdded.toFloat() / indicatorTotalDays.toFloat()).coerceIn(0f, 1f)
                         val animatedIndicator by animateFloatAsState(
                             targetValue = indicatorFraction,
                             animationSpec = tween(650),
                             label = "exam-countdown-progress"
                         )
                         val displayedCount = if (showWeeks) daysLeft.coerceAtLeast(0) / 7 else daysLeft.coerceAtLeast(0)
-                        Box(Modifier.size(88.dp), contentAlignment = Alignment.Center) {
+                        Box(Modifier.size(width = 104.dp, height = 76.dp), contentAlignment = Alignment.Center) {
                             Canvas(Modifier.fillMaxSize()) {
                                 val inset = indicatorStrokeWidth / 2f + 2.dp.toPx()
                                 val arcSize = androidx.compose.ui.geometry.Size(size.width - inset * 2, size.height - inset * 2)
@@ -184,7 +187,7 @@ fun ExamScreen() {
                             }
                             Column(
                                 horizontalAlignment = Alignment.CenterHorizontally,
-                                modifier = Modifier.align(Alignment.Center).padding(top = 17.dp)
+                                modifier = Modifier.align(Alignment.Center).padding(top = 9.dp)
                             ) {
                                 Text(displayedCount.toString(), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.ExtraBold)
                                 Text(if (showWeeks) "недель" else "дней", style = MaterialTheme.typography.labelSmall)
@@ -192,16 +195,16 @@ fun ExamScreen() {
                         }
                     }
                     val segmentOffset by animateDpAsState(
-                        targetValue = if (showWeeks) 82.dp else 0.dp,
+                        targetValue = if (showWeeks) 71.dp else 0.dp,
                         label = "exam-countdown-segment"
                     )
                     Box(
-                        modifier = Modifier.width(164.dp).height(30.dp)
+                        modifier = Modifier.width(142.dp).height(26.dp)
                             .clip(RoundedCornerShape(20.dp))
                             .background(MaterialTheme.colorScheme.surfaceVariant)
                     ) {
                         Surface(
-                            modifier = Modifier.width(82.dp).fillMaxHeight().offset(x = segmentOffset),
+                            modifier = Modifier.width(71.dp).fillMaxHeight().offset(x = segmentOffset),
                             shape = RoundedCornerShape(20.dp),
                             color = MaterialTheme.colorScheme.primaryContainer
                         ) {}
@@ -217,15 +220,15 @@ fun ExamScreen() {
                             Text(
                                 "Дни",
                                 modifier = Modifier.weight(1f).clip(RoundedCornerShape(20.dp))
-                                    .clickable { showWeeks = false }.padding(vertical = 8.dp),
-                                color = daysTint, fontSize = 11.sp, fontWeight = FontWeight.SemiBold,
+                                     .clickable { showWeeks = false }.padding(vertical = 5.dp),
+                                color = daysTint, fontSize = 10.sp, fontWeight = FontWeight.SemiBold,
                                 textAlign = androidx.compose.ui.text.style.TextAlign.Center
                             )
                             Text(
                                 "Недели",
                                 modifier = Modifier.weight(1f).clip(RoundedCornerShape(20.dp))
-                                    .clickable { showWeeks = true }.padding(vertical = 8.dp),
-                                color = weeksTint, fontSize = 12.sp, fontWeight = FontWeight.SemiBold,
+                                     .clickable { showWeeks = true }.padding(vertical = 5.dp),
+                                color = weeksTint, fontSize = 10.sp, fontWeight = FontWeight.SemiBold,
                                 textAlign = androidx.compose.ui.text.style.TextAlign.Center
                             )
                         }
@@ -262,7 +265,7 @@ fun ExamScreen() {
 
         Card(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp),
             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
-            Column(Modifier.padding(horizontal = 9.dp, vertical = 7.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            Column(Modifier.padding(horizontal = 12.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text("📚  Темы для экзамена", modifier = Modifier.weight(1f),
                         style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
@@ -276,12 +279,16 @@ fun ExamScreen() {
                     Text("Изучено " + completed + " из " + topics.size + " · " + (completed * 100 / topics.size) + "%",
                         color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelMedium)
                     topics.forEachIndexed { index, topic ->
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Checkbox(modifier = Modifier.size(34.dp), checked = topic.completed, onCheckedChange = { checked ->
+                        Row(
+                            modifier = Modifier.fillMaxWidth().padding(vertical = 3.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Checkbox(modifier = Modifier.size(40.dp), checked = topic.completed, onCheckedChange = { checked ->
                                 topics[index] = topics[index].copy(completed = checked)
                                 persistTopics()
                             })
-                            Text(topic.title, modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodySmall)
+                            Text(topic.title, modifier = Modifier.weight(1f).padding(start = 4.dp, end = 6.dp),
+                                style = MaterialTheme.typography.bodyMedium, lineHeight = 19.sp)
                             TextButton(onClick = { topics.removeAt(index); persistTopics() }, contentPadding = PaddingValues(horizontal = 5.dp, vertical = 0.dp)) { Text("Убрать", fontSize = 11.sp) }
                         }
                     }
@@ -329,8 +336,14 @@ fun ExamScreen() {
                                 )
                                 Text(goal.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                                 Text(
-                                    LocalDate.ofEpochDay(goal.examDay).format(examDateFormatter),
+                                    "Экзамен: " + LocalDate.ofEpochDay(goal.examDay).format(examDateFormatter),
                                     style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                                Text(
+                                    "Добавлено: " + LocalDate.ofEpochDay(goal.createdDay).format(examDateFormatter) +
+                                        " · подготовка " + ChronoUnit.DAYS.between(LocalDate.ofEpochDay(goal.createdDay), today).coerceAtLeast(0L) + " дн.",
+                                    style = MaterialTheme.typography.labelSmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             }

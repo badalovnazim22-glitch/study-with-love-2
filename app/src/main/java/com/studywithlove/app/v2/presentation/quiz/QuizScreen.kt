@@ -416,7 +416,7 @@ fun QuizScreen(onResultScreenChange: (Boolean) -> Unit = {}, onModePickerScreenC
                 .background(Brush.verticalGradient(listOf(Color(0xFF101326), quizModeAccent(mode).copy(alpha = 0.18f), Color(0xFF19152E))))
                 .padding(start = 18.dp, end = 18.dp, top = 14.dp, bottom = LocalBottomBarPadding.current + 16.dp)
                 .verticalScroll(rememberScrollState()),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
+            verticalArrangement = Arrangement.Center
         ) {
             Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Surface(onClick = {
@@ -500,7 +500,6 @@ fun QuizScreen(onResultScreenChange: (Boolean) -> Unit = {}, onModePickerScreenC
                 }
             }
 
-                Text("ВЫБЕРИ ОТВЕТ", color = Color(0xFFB9B3D2), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, letterSpacing = 1.1.sp)
                 question.options.withIndex().toList().chunked(2).forEach { answerPair ->
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -620,7 +619,7 @@ private fun QuizResultScreen(
         QuizMode.DAILY -> "Дневная цель: 10 вопросов"
         QuizMode.SPEED -> "Цель: набрать максимум очков за 60 секунд"
         QuizMode.SURVIVAL -> "Испытание заканчивается после трёх ошибок"
-        QuizMode.MARATHON -> "Дистанция: 20 вопросов"
+        QuizMode.MARATHON -> ""
         QuizMode.CLASSIC -> "Свободная тренировка"
         QuizMode.REVIEW -> "Работа над сохранёнными ошибками"
     }
@@ -628,7 +627,7 @@ private fun QuizResultScreen(
         QuizMode.DAILY -> "Прогресс дня: ${totalQuestions.coerceAtMost(10)} / 10 вопросов"
         QuizMode.SPEED -> "Отвечено за 60 секунд: $totalQuestions вопросов"
         QuizMode.SURVIVAL -> "Пройдено вопросов: $totalQuestions · Ошибки: ${mistakes.coerceAtMost(3)} / 3"
-        QuizMode.MARATHON -> if (totalQuestions >= 20) "Дистанция пройдена: 20 / 20" else "Пройдено: $totalQuestions / 20 вопросов"
+        QuizMode.MARATHON -> ""
         QuizMode.CLASSIC -> "Пройдено вопросов: $totalQuestions"
         QuizMode.REVIEW -> "Разобрано ошибок: $totalQuestions"
     }
@@ -642,13 +641,22 @@ private fun QuizResultScreen(
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Spacer(Modifier.height(8.dp))
-            Text("🏆", fontSize = 58.sp)
-            Text(
-                title,
-                color = Color(0xFFF5F3FA),
-                style = MaterialTheme.typography.headlineSmall,
-                fontWeight = FontWeight.Bold
-            )
+            if (mode == QuizMode.MARATHON) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.Center,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text("🏆", fontSize = 30.sp)
+                    Spacer(Modifier.width(9.dp))
+                    Text(title, color = Color(0xFFF5F3FA),
+                        style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                }
+            } else {
+                Text("🏆", fontSize = 58.sp)
+                Text(title, color = Color(0xFFF5F3FA),
+                    style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+            }
             Surface(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(22.dp),
@@ -665,9 +673,11 @@ private fun QuizResultScreen(
                     Text("правильных ответов", color = secondary, style = MaterialTheme.typography.bodyLarge)
                 }
             }
-            Text(description, color = secondary, style = MaterialTheme.typography.bodyMedium)
-            Text(progressDescription, color = Color(0xFFE5E1EF),
-                style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+            if (mode != QuizMode.MARATHON) {
+                Text(description, color = secondary, style = MaterialTheme.typography.bodyMedium)
+                Text(progressDescription, color = Color(0xFFE5E1EF),
+                    style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+            }
 
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 ResultStatCard(
@@ -701,38 +711,67 @@ private fun QuizResultScreen(
                     borderColor = cardBorder
                 )
             }
-            Surface(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(20.dp),
-                color = cardColor,
-                border = androidx.compose.foundation.BorderStroke(1.dp, cardBorder)
-            ) {
-                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("Награда", color = secondary, style = MaterialTheme.typography.labelLarge)
-                    Text("+$score XP", color = accent, style = MaterialTheme.typography.headlineSmall,
-                        fontWeight = FontWeight.Bold)
-                    Text("Уровень ${1 + (totalExperience + score) / 250} · ${(totalExperience + score) % 250} / 250 XP",
-                        color = Color(0xFFE5E1EF), style = MaterialTheme.typography.bodyMedium)
-                    LinearProgressIndicator(
-                        progress = { levelProgress },
-                        modifier = Modifier.fillMaxWidth().height(6.dp),
-                        color = accent,
-                        trackColor = Color(0xFF494257)
-                    )
+            if (mode == QuizMode.MARATHON) {
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(20.dp),
+                    color = cardColor,
+                    border = androidx.compose.foundation.BorderStroke(1.dp, cardBorder)
+                ) {
+                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text("Награды за марафон", color = secondary, style = MaterialTheme.typography.labelLarge)
+                        Text("+$score XP", color = accent, style = MaterialTheme.typography.headlineSmall,
+                            fontWeight = FontWeight.Bold)
+                        Text(
+                            when {
+                                totalQuestions > 0 && correctAnswers == totalQuestions -> "Без ошибок — отличный результат!"
+                                correctAnswers * 2 >= totalQuestions -> "Хорошая работа! Каждый раунд помогает стать увереннее."
+                                else -> "Каждая завершённая викторина помогает закрепить знания."
+                            },
+                            color = Color(0xFFE5E1EF), style = MaterialTheme.typography.bodyMedium
+                        )
+                        Text("Уровень ${1 + (totalExperience + score) / 250} · ${(totalExperience + score) % 250} / 250 XP",
+                            color = Color(0xFFE5E1EF), style = MaterialTheme.typography.bodySmall)
+                        LinearProgressIndicator(
+                            progress = { levelProgress },
+                            modifier = Modifier.fillMaxWidth().height(6.dp),
+                            color = accent,
+                            trackColor = Color(0xFF494257)
+                        )
+                    }
                 }
-            }
-            Surface(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(18.dp),
-                color = cardColor
-            ) {
-                Text(
-                    achievement,
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 16.dp),
-                    color = Color(0xFFE5E1EF),
-                    style = MaterialTheme.typography.bodyLarge,
-                    fontWeight = FontWeight.Medium
-                )
+            } else {
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(20.dp),
+                    color = cardColor,
+                    border = androidx.compose.foundation.BorderStroke(1.dp, cardBorder)
+                ) {
+                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text("Награда", color = secondary, style = MaterialTheme.typography.labelLarge)
+                        Text("+$score XP", color = accent, style = MaterialTheme.typography.headlineSmall,
+                            fontWeight = FontWeight.Bold)
+                        Text("Уровень ${1 + (totalExperience + score) / 250} · ${(totalExperience + score) % 250} / 250 XP",
+                            color = Color(0xFFE5E1EF), style = MaterialTheme.typography.bodyMedium)
+                        LinearProgressIndicator(
+                            progress = { levelProgress },
+                            modifier = Modifier.fillMaxWidth().height(6.dp),
+                            color = accent,
+                            trackColor = Color(0xFF494257)
+                        )
+                    }
+                }
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(18.dp),
+                    color = cardColor
+                ) {
+                    Text(achievement,
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 16.dp),
+                        color = Color(0xFFE5E1EF),
+                        style = MaterialTheme.typography.bodyLarge,
+                        fontWeight = FontWeight.Medium)
+                }
             }
             Surface(
                 modifier = Modifier.fillMaxWidth(),
@@ -751,17 +790,17 @@ private fun QuizResultScreen(
                         fontWeight = FontWeight.Bold)
                 }
             }
-            Text(
-                when {
-                    totalQuestions > 0 && correctAnswers == totalQuestions ->
-                        "Отличный результат! Продолжай в том же духе."
-                    correctAnswers * 2 >= totalQuestions ->
-                        "Хорошая работа! Каждый раунд помогает стать увереннее."
-                    else -> "Не останавливайся: практика шаг за шагом приближает тебя к цели."
-                },
-                color = secondary,
-                style = MaterialTheme.typography.bodyLarge
-            )
+            if (mode != QuizMode.MARATHON) {
+                Text(
+                    when {
+                        totalQuestions > 0 && correctAnswers == totalQuestions -> "Отличный результат! Продолжай в том же духе."
+                        correctAnswers * 2 >= totalQuestions -> "Хорошая работа! Каждый раунд помогает стать увереннее."
+                        else -> "Не останавливайся: практика шаг за шагом приближает тебя к цели."
+                    },
+                    color = secondary,
+                    style = MaterialTheme.typography.bodyLarge
+                )
+            }
             Button(onClick = onReplay, modifier = Modifier.fillMaxWidth().heightIn(min = 54.dp)) {
                 Text("Повторить викторину")
             }
@@ -836,20 +875,23 @@ private fun QuizLandingScreen(
                 )
                 Column(
                     Modifier.fillMaxSize().padding(horizontal = 18.dp, vertical = 14.dp).padding(end = 38.dp),
-                    verticalArrangement = Arrangement.spacedBy(7.dp),
-                    horizontalAlignment = Alignment.Start
+                    verticalArrangement = Arrangement.Center,
+                    horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     Text("ТВОЙ УЧЕБНЫЙ ВЫЗОВ",
                         color = MaterialTheme.colorScheme.primary,
                         style = MaterialTheme.typography.labelMedium,
-                        fontWeight = FontWeight.Bold)
+                        fontWeight = FontWeight.Bold,
+                        textAlign = androidx.compose.ui.text.style.TextAlign.Center)
                     Text("Проверь свои знания",
                         color = MaterialTheme.colorScheme.onPrimaryContainer,
                         style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.Bold)
+                        fontWeight = FontWeight.Bold,
+                        textAlign = androidx.compose.ui.text.style.TextAlign.Center)
                     Text("Выбирай предмет, проходи уровни и улучшай личный рекорд",
                         color = MaterialTheme.colorScheme.onPrimaryContainer,
-                        style = MaterialTheme.typography.bodySmall)
+                        style = MaterialTheme.typography.bodySmall,
+                        textAlign = androidx.compose.ui.text.style.TextAlign.Center)
                 }
             }
         }
