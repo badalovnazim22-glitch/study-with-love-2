@@ -584,29 +584,51 @@ private fun RowScope.CleanNavigationItem(
     onDestinationSelected: (String) -> Unit
 ) {
     val selected = selectedDestination == destination
-    val tint = if (selected) MaterialTheme.colorScheme.primary
-        else MaterialTheme.colorScheme.onSurfaceVariant
+    val interaction = remember(destination) { androidx.compose.foundation.interaction.MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    val tint by animateColorAsState(
+        targetValue = if (selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.90f)
+        else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.58f),
+        animationSpec = tween(220),
+        label = "bottom-navigation-icon-tint"
+    )
+    val iconScale by animateFloatAsState(
+        targetValue = when {
+            pressed -> 0.88f
+            selected -> 1.06f
+            else -> 0.96f
+        },
+        animationSpec = tween(180),
+        label = "bottom-navigation-icon-scale"
+    )
+    val indicatorAlpha by animateFloatAsState(
+        targetValue = if (selected) 1f else 0f,
+        animationSpec = tween(220),
+        label = "bottom-navigation-indicator-alpha"
+    )
 
     Box(
         modifier = Modifier
             .weight(1f)
             .fillMaxHeight()
-            .clickable(role = Role.Tab) { onDestinationSelected(destination) },
+            .clickable(
+                interactionSource = interaction,
+                indication = null,
+                role = Role.Tab
+            ) { onDestinationSelected(destination) },
         contentAlignment = Alignment.Center
     ) {
-        if (selected) {
-            Surface(
-                modifier = Modifier.size(width = 48.dp, height = 42.dp),
-                shape = RoundedCornerShape(16.dp),
-                color = MaterialTheme.colorScheme.primaryContainer,
-                content = {}
-            )
-        }
+        Surface(
+            modifier = Modifier.size(width = 48.dp, height = 42.dp),
+            shape = RoundedCornerShape(16.dp),
+            color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = indicatorAlpha),
+            content = {}
+        )
         Icon(
             imageVector = icon,
             contentDescription = label,
             tint = tint,
-            modifier = Modifier.size(24.dp)
+            modifier = Modifier.size(24.dp).scale(iconScale)
         )
     }
 }
