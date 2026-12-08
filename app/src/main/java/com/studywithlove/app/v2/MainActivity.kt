@@ -470,6 +470,8 @@ private fun StudyWithLoveApp(settingsViewModel: SettingsViewModel) {
                                 onBack = { selectedModuleName = null },
                                 completedSessions = completedSessions,
                                 bestQuizScore = bestQuizScore,
+                                currentStreak = dashboardState.currentStreak,
+                                longestStreak = dashboardState.longestStreak,
                                 weeklyActivity = dashboardState.weeklyActivity,
                                 defaultSessionMinutes = defaultSessionMinutes,
                                 onSessionCompleted = {
