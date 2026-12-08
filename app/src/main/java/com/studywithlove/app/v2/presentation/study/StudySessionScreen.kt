@@ -24,6 +24,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -144,20 +147,53 @@ fun StudySessionScreen(
     val seconds = remainingSeconds % 60
     val timeText = "%02d:%02d".format(minutes, seconds)
 
-    Column(modifier = Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-        Text("ВРЕМЯ ДЛЯ СЕБЯ И УЧЁБЫ", style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.primary, letterSpacing = 1.7.sp, fontWeight = FontWeight.Bold)
-        Spacer(Modifier.height(10.dp))
+    var showTimeDialog by rememberSaveable { mutableStateOf(false) }
+    var editedMinutes by rememberSaveable { mutableStateOf(selectedMinutes.toString()) }
+    val minutesBySubjectFlow = remember(database) { database.studySessionDao().observeMinutesBySubject() }
+    val minutesBySubject by minutesBySubjectFlow.collectAsStateWithLifecycle(initialValue = emptyList())
+    val totalSubjectMinutes = minutesBySubject.sumOf { it.totalMinutes }
 
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
         WaterTimerOrb(
             timeText = timeText,
             progress = elapsedProgress,
             isRunning = isRunning,
             isBreak = isBreak,
-            modifier = Modifier.fillMaxWidth(0.88f)
+            onTimeClick = {
+                editedMinutes = (remainingSeconds / 60).coerceAtLeast(1).toString()
+                showTimeDialog = true
+            },
+            onStart = {
+                if (!isRunning) {
+                    if (remainingSeconds == 0) remainingSeconds = (if (isBreak) focusBreakMinutes(completedPomodoros) else selectedMinutes) * 60
+                    endTimeMillis = System.currentTimeMillis() + remainingSeconds * 1_000L
+                    isRunning = true
+                    FocusTimerService.start(context, remainingSeconds, isBreak, completedPomodoros, selectedMinutes,
+                        selectedSubject, selectedTaskId, selectedLessonId)
+                }
+            },
+            onPause = {
+                if (isRunning) {
+                    remainingSeconds = remainingStudySeconds(endTimeMillis, System.currentTimeMillis())
+                    endTimeMillis = 0L
+                    isRunning = false
+                    FocusTimerService.pause(context)
+                }
+            },
+            onReset = {
+                isRunning = false
+                endTimeMillis = 0L
+                isBreak = false
+                remainingSeconds = selectedMinutes * 60
+                FocusTimerService.reset(context, selectedMinutes)
+            },
+            modifier = Modifier.fillMaxWidth(0.96f)
         )
 
-        Spacer(Modifier.height(8.dp))
         Text(
             when {
                 isRunning && isBreak -> "Время восстановить силы"
@@ -165,174 +201,64 @@ fun StudySessionScreen(
                 isBreak -> "Перерыв завершён — можно продолжать"
                 else -> "Каждая минута приближает к цели"
             },
-            style = MaterialTheme.typography.bodyMedium,
+            style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
-        Spacer(Modifier.height(18.dp))
 
-        Card(
+        Row(
             modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(24.dp),
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Surface(shape = CircleShape, color = MaterialTheme.colorScheme.primaryContainer, modifier = Modifier.size(42.dp)) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Text("◷", color = MaterialTheme.colorScheme.primary, fontSize = 22.sp, fontWeight = FontWeight.Bold)
-                        }
-                    }
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(if (isBreak) "ПЕРЕРЫВ" else "ФОКУС-СЕССИЯ",
-                            color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelSmall,
-                            fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
-                        Text(if (selectedSubject == "Без предмета") "Время для важного" else selectedSubject,
-                            style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                        Text("Pomodoro · 25/5 · цикл ${(completedPomodoros % 4) + 1}/4",
-                            color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
-                    }
-                    Text("✦", color = MaterialTheme.colorScheme.primary, fontSize = 20.sp)
-                }
-
-                OutlinedButton(onClick = { lessonMenuExpanded = true }, modifier = Modifier.fillMaxWidth(), enabled = !isRunning) {
-                    Text(selectedLesson?.title ?: "Выбрать предмет или урок", maxLines = 1)
-                }
-                DropdownMenu(expanded = lessonMenuExpanded, onDismissRequest = { lessonMenuExpanded = false }) {
-                    DropdownMenuItem(text = { Text("Без привязки к уроку") }, onClick = { selectedLessonId = null; lessonMenuExpanded = false })
-                    lessons.forEach { lesson ->
-                        DropdownMenuItem(text = { Text(lesson.title) }, onClick = {
-                            selectedLessonId = lesson.id; selectedTaskId = null; lessonMenuExpanded = false
-                        })
-                    }
-                }
-                OutlinedButton(onClick = { taskMenuExpanded = true }, modifier = Modifier.fillMaxWidth(), enabled = !isRunning) {
-                    Text(selectedTask?.title ?: "Связать с учебной задачей", maxLines = 1)
-                }
-                DropdownMenu(expanded = taskMenuExpanded, onDismissRequest = { taskMenuExpanded = false }) {
-                    DropdownMenuItem(text = { Text("Без задачи") }, onClick = { selectedTaskId = null; taskMenuExpanded = false })
-                    tasks.filterNot { it.isCompleted }.forEach { task ->
-                        DropdownMenuItem(text = { Text("${task.title} · ${task.subject}") }, onClick = {
-                            selectedTaskId = task.id; selectedLessonId = task.lessonId; taskMenuExpanded = false
-                        })
-                    }
-                }
-                Text("Время будет записано в предмет «$selectedSubject»",
-                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
+            TimerSummaryCard(
+                modifier = Modifier.weight(1f),
+                label = "Фокус-сессии",
+                value = completedPomodoros.toString(),
+                accent = MaterialTheme.colorScheme.primary
+            )
+            TimerSummaryCard(
+                modifier = Modifier.weight(1f),
+                label = "По предметам",
+                value = if (totalSubjectMinutes >= 60) "${totalSubjectMinutes / 60} ч ${totalSubjectMinutes % 60} м" else "${totalSubjectMinutes} мин",
+                accent = MaterialTheme.colorScheme.secondary
+            )
+            TimerSummaryCard(
+                modifier = Modifier.weight(1f),
+                label = "Завершено",
+                value = completedSessions.toString(),
+                accent = MaterialTheme.colorScheme.tertiary
+            )
         }
+    }
 
-        Spacer(Modifier.height(14.dp))
-        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            listOf(15, 25, 45).forEach { duration ->
-                val selected = selectedMinutes == duration
-                Surface(
-                    modifier = Modifier.weight(1f).clip(RoundedCornerShape(16.dp))
-                        .clickable(enabled = !isRunning && !isBreak) {
-                            selectedMinutes = duration
-                            remainingSeconds = duration * 60
-                            endTimeMillis = 0L
-                            FocusTimerService.reset(context, duration)
-                        },
-                    shape = RoundedCornerShape(16.dp),
-                    color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant
-                ) {
-                    Column(Modifier.padding(vertical = 12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text("$duration", color = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
-                            fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
-                        Text("минут", color = if (selected) MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.82f) else MaterialTheme.colorScheme.onSurfaceVariant,
-                            style = MaterialTheme.typography.labelSmall)
-                    }
-                }
-            }
-        }
-
-        Spacer(Modifier.height(14.dp))
-        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Button(
-                onClick = {
-                    if (isRunning) {
-                        remainingSeconds = remainingStudySeconds(endTimeMillis, System.currentTimeMillis())
+    if (showTimeDialog) {
+        AlertDialog(
+            onDismissRequest = { showTimeDialog = false },
+            title = { Text("Время таймера") },
+            text = {
+                OutlinedTextField(
+                    value = editedMinutes,
+                    onValueChange = { editedMinutes = it.filter(Char::isDigit).take(3) },
+                    label = { Text("Минуты") },
+                    singleLine = true
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    val value = editedMinutes.toIntOrNull()?.coerceIn(1, 180)
+                    if (value != null && !isRunning) {
+                        selectedMinutes = value
+                        remainingSeconds = value * 60
+                        isBreak = false
                         endTimeMillis = 0L
-                        isRunning = false
-                        FocusTimerService.pause(context)
-                    } else {
-                        if (remainingSeconds == 0) remainingSeconds = (if (isBreak) focusBreakMinutes(completedPomodoros) else selectedMinutes) * 60
-                        endTimeMillis = System.currentTimeMillis() + remainingSeconds * 1_000L
-                        isRunning = true
-                        FocusTimerService.start(context, remainingSeconds, isBreak, completedPomodoros, selectedMinutes,
-                            selectedSubject, selectedTaskId, selectedLessonId)
+                        FocusTimerService.reset(context, value)
                     }
-                },
-                modifier = Modifier.weight(1f).height(54.dp),
-                shape = RoundedCornerShape(18.dp)
-            ) {
-                Text(if (isRunning) "Пауза" else "Начать фокус", fontWeight = FontWeight.Bold)
-            }
-            OutlinedButton(
-                onClick = {
-                    isRunning = false; endTimeMillis = 0L; isBreak = false
-                    remainingSeconds = selectedMinutes * 60
-                    FocusTimerService.reset(context, selectedMinutes)
-                },
-                modifier = Modifier.weight(1f).height(54.dp),
-                shape = RoundedCornerShape(18.dp)
-            ) { Text("Сбросить") }
-        }
-        if (isBreak && !isRunning) {
-            Spacer(Modifier.height(8.dp))
-            OutlinedButton(onClick = {
-                isBreak = false; remainingSeconds = selectedMinutes * 60
-                FocusTimerService.reset(context, selectedMinutes)
-            }, modifier = Modifier.fillMaxWidth()) { Text("Пропустить перерыв") }
-        }
-
-        Spacer(Modifier.height(16.dp))
-        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            TimerMetric("ЦИКЛЫ", completedPomodoros.toString())
-            TimerMetric("СЕССИИ", completedSessions.toString())
-            TimerMetric("РЕЖИМ", if (isBreak) "Отдых" else "Фокус")
-        }
-
-        Spacer(Modifier.height(18.dp))
-        val minutesBySubjectFlow = remember(database) { database.studySessionDao().observeMinutesBySubject() }
-        val minutesBySubject by minutesBySubjectFlow.collectAsStateWithLifecycle(initialValue = emptyList())
-        Card(
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(22.dp),
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
-        ) {
-            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text("Время по предметам", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                if (minutesBySubject.isEmpty()) {
-                    Text("После первой фокус-сессии здесь появится статистика.",
-                        color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
-                } else minutesBySubject.forEach { item ->
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text(item.subject, style = MaterialTheme.typography.bodyMedium)
-                        Text("${item.totalMinutes / 60} ч ${item.totalMinutes % 60} мин",
-                            color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.SemiBold)
-                    }
+                    showTimeDialog = false
+                }, enabled = !isRunning && editedMinutes.toIntOrNull() in 1..180) {
+                    Text("Сохранить")
                 }
-            }
-        }
-        Spacer(Modifier.height(12.dp))
-        Card(
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(20.dp),
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
-        ) {
-            Row(Modifier.fillMaxWidth().padding(18.dp), verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween) {
-                Column {
-                    Text("Завершённые сессии", style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Text(completedSessions.toString(), style = MaterialTheme.typography.headlineMedium,
-                        fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
-                }
-                Text("Учись в своём темпе", style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.primary)
-            }
-        }
+            },
+            dismissButton = { TextButton(onClick = { showTimeDialog = false }) { Text("Отмена") } }
+        )
     }
 }
 
@@ -342,6 +268,10 @@ private fun WaterTimerOrb(
     progress: Float,
     isRunning: Boolean,
     isBreak: Boolean,
+    onTimeClick: () -> Unit,
+    onStart: () -> Unit,
+    onPause: () -> Unit,
+    onReset: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val animatedProgress by animateFloatAsState(
@@ -357,8 +287,9 @@ private fun WaterTimerOrb(
         label = "water-wave-phase"
     )
     val primary = MaterialTheme.colorScheme.primary
-    val waterTop = if (isBreak) Color(0xFF8C83D8) else Color(0xFF56C7D5)
-    val waterBottom = if (isBreak) Color(0xFF6255A6) else Color(0xFF269EBC)
+    val waterBase = primary.copy(alpha = 0.82f)
+    val waterTop = waterBase.copy(alpha = 0.92f)
+    val waterBottom = waterBase.copy(alpha = 0.70f)
     val track = MaterialTheme.colorScheme.surfaceVariant
 
     Box(modifier = modifier.aspectRatio(1f), contentAlignment = Alignment.Center) {
@@ -392,29 +323,67 @@ private fun WaterTimerOrb(
             drawCircle(Color.White.copy(alpha = 0.42f), radius = radius - 7.dp.toPx(), center = center,
                 style = Stroke(width = 1.dp.toPx()))
         }
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(if (isBreak) "BREAK TIME" else "FOCUS TIME",
-                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.78f),
-                style = MaterialTheme.typography.labelMedium, letterSpacing = 2.2.sp, fontWeight = FontWeight.Bold)
-            Spacer(Modifier.height(4.dp))
-            Text(timeText, color = Color(0xFF30265F), fontSize = 48.sp, lineHeight = 54.sp,
-                fontWeight = FontWeight.ExtraBold)
-            Text(if (isRunning) "ТАЙМЕР ИДЁТ" else "ВРЕМЯ ДЛЯ ФОКУСА",
-                color = Color(0xFF30265F).copy(alpha = 0.78f),
-                style = MaterialTheme.typography.labelSmall, letterSpacing = 1.5.sp)
+        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(if (isBreak) "ПЕРЕРЫВ" else "ФОКУС",
+                color = Color.White.copy(alpha = 0.88f),
+                style = MaterialTheme.typography.labelMedium, letterSpacing = 2.sp, fontWeight = FontWeight.Bold)
+            Text(
+                timeText,
+                modifier = Modifier.clip(RoundedCornerShape(12.dp)).clickable(onClick = onTimeClick).padding(horizontal = 8.dp, vertical = 1.dp),
+                color = Color.White,
+                fontSize = 54.sp,
+                lineHeight = 60.sp,
+                fontWeight = FontWeight.ExtraBold
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                TimerOrbButton(symbol = "▶", description = "Старт", enabled = !isRunning, onClick = onStart)
+                TimerOrbButton(symbol = "Ⅱ", description = "Пауза", enabled = isRunning, onClick = onPause)
+                TimerOrbButton(symbol = "↺", description = "Сбросить", enabled = true, onClick = onReset)
+            }
         }
     }
 }
 
 @Composable
-private fun TimerMetric(label: String, value: String) {
-    Surface(shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.surfaceVariant,
-        modifier = Modifier.padding(0.dp)) {
-        Column(Modifier.padding(horizontal = 16.dp, vertical = 10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(value, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.primary)
-            Text(label, style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant, letterSpacing = 0.8.sp)
+private fun TimerOrbButton(
+    symbol: String,
+    description: String,
+    enabled: Boolean,
+    onClick: () -> Unit
+) {
+    Surface(
+        modifier = Modifier.size(38.dp).clip(CircleShape).clickable(enabled = enabled, onClick = onClick),
+        shape = CircleShape,
+        color = Color.White.copy(alpha = if (enabled) 0.22f else 0.10f),
+        contentColor = Color.White
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            Text(symbol, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+        }
+    }
+}
+
+@Composable
+private fun TimerSummaryCard(
+    modifier: Modifier = Modifier,
+    label: String,
+    value: String,
+    accent: Color
+) {
+    Surface(
+        modifier = modifier.height(76.dp),
+        shape = RoundedCornerShape(17.dp),
+        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.72f)
+    ) {
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 7.dp, vertical = 10.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center
+        ) {
+            Text(value, color = accent, style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold, maxLines = 1)
+            Text(label, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = MaterialTheme.typography.labelSmall, maxLines = 1)
         }
     }
 }
