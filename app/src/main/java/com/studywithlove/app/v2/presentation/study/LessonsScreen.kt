@@ -144,7 +144,7 @@ fun LessonsScreen() {
 
     Column(
         modifier = Modifier.fillMaxWidth().animateContentSize(),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+        verticalArrangement = Arrangement.spacedBy(9.dp)
     ) {
         when {
             isCreatingLesson -> {
@@ -331,19 +331,24 @@ private fun MathLessonCard(
     onClick: () -> Unit,
     onLongClick: () -> Unit
 ) {
+    val palette = MaterialTheme.colorScheme
     Box(
         modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp))
-            .background(Brush.linearGradient(listOf(Color(0xFF17163C), Color(0xFF29245C), Color(0xFF171A36))))
+            .background(Brush.linearGradient(listOf(
+                palette.primary.copy(alpha = 0.94f),
+                palette.primary.copy(alpha = 0.76f),
+                palette.secondary.copy(alpha = 0.88f)
+            )))
             .combinedClickable(onClick = onClick, onLongClick = onLongClick)
-            .padding(18.dp)
+            .padding(horizontal = 18.dp, vertical = 17.dp)
     ) {
-        Text("π      ∑          √", modifier = Modifier.align(Alignment.TopEnd), color = Color(0xFFB6A4FF).copy(alpha = 0.24f), fontSize = 30.sp, fontWeight = FontWeight.Bold)
-        Text("x² + y² = z²", modifier = Modifier.align(Alignment.BottomEnd), color = Color(0xFFB6A4FF).copy(alpha = 0.28f), fontSize = 20.sp)
-        Text("∫  a² − b²      3.14", modifier = Modifier.align(Alignment.CenterEnd), color = Color.White.copy(alpha = 0.13f), fontSize = 15.sp)
+        Text("π      ∑          √", modifier = Modifier.align(Alignment.TopEnd), color = Color.White.copy(alpha = 0.22f), fontSize = 30.sp, fontWeight = FontWeight.Bold)
+        Text("x² + y² = z²", modifier = Modifier.align(Alignment.BottomEnd), color = Color.White.copy(alpha = 0.25f), fontSize = 20.sp)
+        Text("∫  a² − b²      3.14", modifier = Modifier.align(Alignment.CenterEnd), color = Color.White.copy(alpha = 0.14f), fontSize = 15.sp)
         Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
-            Text("МАТЕМАТИКА", color = Color(0xFFD5CCFF), style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
+            Text("ТВОЙ ПРЕДМЕТ", color = Color.White.copy(alpha = 0.82f), style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
             Text("Математика", color = Color.White, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-            Text("Тем: $topicCount", color = Color.White.copy(alpha = 0.76f), style = MaterialTheme.typography.bodySmall)
+            Text("$topicCount тем · Нажми, чтобы открыть", color = Color.White.copy(alpha = 0.84f), style = MaterialTheme.typography.bodySmall)
         }
     }
 }
