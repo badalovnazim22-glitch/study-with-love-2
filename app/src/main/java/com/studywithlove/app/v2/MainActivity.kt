@@ -145,9 +145,9 @@ class MainActivity : ComponentActivity() {
             StudyWithLoveTheme(darkTheme = darkTheme, accentTheme = accentTheme) {
                 val systemBarColor = MaterialTheme.colorScheme.background
                 SideEffect {
-                    // Keep the status bar surface in sync with the app, including edge-to-edge devices.
-                    window.decorView.setBackgroundColor(systemBarColor.toArgb())
-                    window.statusBarColor = systemBarColor.toArgb()
+                    // Edge-to-edge: Compose draws the app background behind the system bars.
+                    window.decorView.setBackgroundColor(android.graphics.Color.TRANSPARENT)
+                    window.statusBarColor = android.graphics.Color.TRANSPARENT
                     window.navigationBarColor = android.graphics.Color.TRANSPARENT
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
                         window.navigationBarDividerColor = android.graphics.Color.TRANSPARENT
