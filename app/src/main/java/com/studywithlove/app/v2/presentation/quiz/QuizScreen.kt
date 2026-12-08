@@ -413,7 +413,7 @@ fun QuizScreen(onResultScreenChange: (Boolean) -> Unit = {}, onModePickerScreenC
         val timerFraction = (remainingSeconds / activeTimerLimitSeconds.toFloat()).coerceIn(0f, 1f)
         Column(
             modifier = Modifier.fillMaxSize()
-                .background(Brush.verticalGradient(listOf(Color(0xFF101326), quizModeAccent(mode).copy(alpha = 0.18f), Color(0xFF19152E))))
+                .background(Brush.verticalGradient(listOf(MaterialTheme.colorScheme.background, MaterialTheme.colorScheme.primary.copy(alpha = 0.10f), MaterialTheme.colorScheme.background)))
                 .padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = LocalBottomBarPadding.current + 24.dp)
                 .verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(14.dp, Alignment.Top)
@@ -423,22 +423,22 @@ fun QuizScreen(onResultScreenChange: (Boolean) -> Unit = {}, onModePickerScreenC
                     quizStarted = false
                     selectedAnswer = -1
                     onResultScreenChange(false)
-                }, shape = RoundedCornerShape(14.dp), color = Color.White.copy(alpha = 0.09f)) {
-                    Icon(Icons.Rounded.ArrowBack, contentDescription = "Назад", tint = Color.White, modifier = Modifier.padding(11.dp))
+                }, shape = RoundedCornerShape(14.dp), color = MaterialTheme.colorScheme.surfaceVariant) {
+                    Icon(Icons.Rounded.ArrowBack, contentDescription = "Назад", tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(11.dp))
                 }
                 Column(Modifier.weight(1f).padding(start = 12.dp)) {
                     Text(if (reviewMode) "ПОВТОР ОШИБОК" else mode.title.uppercase(), color = quizModeAccent(mode), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp)
-                    Text("Раунд · " + (answeredQuestions + 1), color = Color.White, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                    Text("Раунд · " + (answeredQuestions + 1), color = MaterialTheme.colorScheme.onBackground, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                 }
             }
             if (finished) {
-                Surface(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(28.dp), color = Color(0xFF27233D), border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFF9D83E8).copy(alpha = 0.35f))) {
+                Surface(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(28.dp), color = MaterialTheme.colorScheme.surface, border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFF9D83E8).copy(alpha = 0.35f))) {
                     Column(Modifier.padding(24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         Text("✨", fontSize = 34.sp)
-                        Text("Викторина завершена", color = Color.White, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.ExtraBold)
-                        Text("$correctAnswers из $answeredQuestions", color = Color(0xFFBCA8FF), fontSize = 32.sp, fontWeight = FontWeight.ExtraBold)
-                        Text("Личный рекорд: " + maxOf(bestScore, score) + " очков", color = Color.White)
-                        Text(if (answeredQuestions > 0 && mistakes == 0) "Прекрасно! Все ответы правильные." else "Хорошая работа. Попробуй улучшить результат.", color = Color(0xFFC9C5D8))
+                        Text("Викторина завершена", color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.ExtraBold)
+                        Text("$correctAnswers из $answeredQuestions", color = MaterialTheme.colorScheme.primary, fontSize = 32.sp, fontWeight = FontWeight.ExtraBold)
+                        Text("Личный рекорд: " + maxOf(bestScore, score) + " очков", color = MaterialTheme.colorScheme.onSurface)
+                        Text(if (answeredQuestions > 0 && mistakes == 0) "Прекрасно! Все ответы правильные." else "Хорошая работа. Попробуй улучшить результат.", color = MaterialTheme.colorScheme.onSurfaceVariant)
                         Button(onClick = { restart() }, modifier = Modifier.fillMaxWidth()) { Text("Повторить викторину") }
                     }
                 }
@@ -466,15 +466,15 @@ fun QuizScreen(onResultScreenChange: (Boolean) -> Unit = {}, onModePickerScreenC
                         }
                     }
                 }
-                Surface(modifier = Modifier.fillMaxWidth().animateContentSize(), shape = RoundedCornerShape(28.dp), color = Color(0xFF25233A), border = androidx.compose.foundation.BorderStroke(1.dp, quizModeAccent(mode).copy(alpha = 0.42f))) {
+                Surface(modifier = Modifier.fillMaxWidth().animateContentSize(), shape = RoundedCornerShape(28.dp), color = MaterialTheme.colorScheme.surface, border = androidx.compose.foundation.BorderStroke(1.dp, quizModeAccent(mode).copy(alpha = 0.42f))) {
                     Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(13.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text("ВОПРОС ${answeredQuestions + 1} · ${questions.size}", modifier = Modifier.weight(1f), color = quizModeAccent(mode), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
                             Text("🔥 $correctStreak", color = Color(0xFFFFC77D), fontWeight = FontWeight.Bold)
                         }
-                        Text(question.prompt, color = Color.White, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.ExtraBold)
+                        Text(question.prompt, color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.ExtraBold)
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text("ТВОИ ОЧКИ", color = Color(0xFFC7B7FF), style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
+                            Text("ТВОИ ОЧКИ", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
                             Spacer(Modifier.weight(1f))
                             Text("$score XP", color = Color.White, fontWeight = FontWeight.ExtraBold, fontSize = 21.sp)
                         }
@@ -507,9 +507,9 @@ fun QuizScreen(onResultScreenChange: (Boolean) -> Unit = {}, onModePickerScreenC
                     val accentColor = quizModeAccent(mode)
                     val answerColor = when {
                         answered && isCorrect -> accentColor.copy(alpha = 0.34f)
-                        wasSelected && !isCorrect -> Color(0xFF642D3B)
+                        wasSelected && !isCorrect -> MaterialTheme.colorScheme.errorContainer
                         answered -> Color(0xFF242437).copy(alpha = 0.72f)
-                        else -> Color(0xFF28283F)
+                        else -> MaterialTheme.colorScheme.surfaceVariant
                     }
                     val borderColor = when {
                         answered && isCorrect -> accentColor
@@ -561,7 +561,7 @@ fun QuizScreen(onResultScreenChange: (Boolean) -> Unit = {}, onModePickerScreenC
                             Text(
                                 option,
                                 modifier = Modifier.weight(1f),
-                                color = Color.White,
+                                color = MaterialTheme.colorScheme.onSurface,
                                 fontSize = 16.sp,
                                 fontWeight = if (answered && isCorrect || wasSelected) FontWeight.Bold else FontWeight.Medium
                             )
@@ -580,16 +580,16 @@ fun QuizScreen(onResultScreenChange: (Boolean) -> Unit = {}, onModePickerScreenC
                 }
                 AnimatedVisibility(visible = selectedAnswer >= 0, enter = fadeIn(tween(180)) + expandVertically(animationSpec = tween(220)), exit = fadeOut(tween(120)) + shrinkVertically(animationSpec = tween(160))) {
                     Column(verticalArrangement = Arrangement.spacedBy(11.dp)) {
-                        Surface(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(18.dp), color = if (selectedAnswer == question.answerIndex) Color(0xFF174C43) else Color(0xFF492B39), border = androidx.compose.foundation.BorderStroke(1.dp, if (selectedAnswer == question.answerIndex) Color(0xFF5CE0B4) else Color(0xFFFF778A))) {
+                        Surface(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(18.dp), color = if (selectedAnswer == question.answerIndex) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.errorContainer, border = androidx.compose.foundation.BorderStroke(1.dp, if (selectedAnswer == question.answerIndex) Color(0xFF5CE0B4) else Color(0xFFFF778A))) {
                             Column(Modifier.padding(15.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
-                                Text(if (selectedAnswer == question.answerIndex) "✓  Отлично! Верный ответ." else "Правильный ответ: " + question.options[question.answerIndex], color = Color.White, fontWeight = FontWeight.Bold)
+                                Text(if (selectedAnswer == question.answerIndex) "✓  Отлично! Верный ответ." else "Правильный ответ: " + question.options[question.answerIndex], color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
                                 if (selectedAnswer != question.answerIndex) {
-                                    Text("ПОЧЕМУ ЭТО ПРАВИЛЬНО", color = Color(0xFFC6B5FF), style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
-                                    Text(questionExplanation(subject, question.prompt, question.options[question.answerIndex]), color = Color(0xFFE0DCEC), style = MaterialTheme.typography.bodyMedium)
+                                    Text("ПОЧЕМУ ЭТО ПРАВИЛЬНО", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
+                                    Text(questionExplanation(subject, question.prompt, question.options[question.answerIndex]), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
                                 }
                             }
                         }
-                        Text("Следующий вопрос появится автоматически", color = Color(0xFFAAA4BE), style = MaterialTheme.typography.bodySmall)
+                        Text("Следующий вопрос появится автоматически", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
                     }
                 }
             }
@@ -1242,19 +1242,18 @@ private fun QuizSetupScreen(
     Column(
         modifier = Modifier.fillMaxSize()
             .background(Brush.verticalGradient(listOf(
-                Color(0xFF101326),
-                Color(0xFF19152E).copy(alpha = 0.96f),
-                modeAccent.copy(alpha = glow).compositeOver(Color(0xFF19152E)),
-                Color(0xFF101326)
+                MaterialTheme.colorScheme.background,
+                MaterialTheme.colorScheme.primary.copy(alpha = glow),
+                MaterialTheme.colorScheme.background
             )))
             .padding(horizontal = 8.dp, vertical = 10.dp),
         verticalArrangement = Arrangement.spacedBy(11.dp)
     ) {
         Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onBack) {
-                Icon(Icons.Rounded.ArrowBack, contentDescription = "Назад", tint = Color.White)
+                Icon(Icons.Rounded.ArrowBack, contentDescription = "Назад", tint = MaterialTheme.colorScheme.onBackground)
             }
-            Text("Выберите сложность", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, color = Color.White)
+            Text("Выберите сложность", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onBackground)
         }
         Column(
             modifier = Modifier.weight(1f).fillMaxWidth()
@@ -1277,7 +1276,7 @@ private fun QuizSetupScreen(
                     shape = RoundedCornerShape(23.dp),
                     color = when {
                         selected -> difficultyAccent(option.level).copy(alpha = 0.30f)
-                        else -> Color(0xFF242438)
+                        else -> MaterialTheme.colorScheme.surfaceVariant
                     },
                     border = androidx.compose.foundation.BorderStroke(
                         if (selected) 2.dp else 1.dp,
@@ -1288,7 +1287,7 @@ private fun QuizSetupScreen(
                     Row(Modifier.fillMaxSize().padding(horizontal = 19.dp), verticalAlignment = Alignment.CenterVertically) {
                         Text(option.icon, fontSize = if (selected) 31.sp else 25.sp)
                         Column(Modifier.weight(1f).padding(start = 16.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                            Text(option.title, color = Color.White, fontSize = if (selected) 21.sp else 18.sp, fontWeight = FontWeight.Bold)
+                            Text(option.title, color = MaterialTheme.colorScheme.onSurface, fontSize = if (selected) 21.sp else 18.sp, fontWeight = FontWeight.Bold)
                             Text(
                                 when (option.level) {
                                     QuizDifficulty.EASY -> "+5 очков за ответ"
