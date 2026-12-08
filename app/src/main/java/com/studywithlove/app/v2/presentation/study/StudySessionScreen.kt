@@ -103,7 +103,7 @@ fun StudySessionScreen(
     val selectedSubject = selectedLesson?.title ?: selectedTask?.subject ?: "Без предмета"
 
     val timerSnapshot = remember(context) { FocusTimerService.readSnapshot(context) }
-    var selectedMinutes by remember(context) { mutableIntStateOf(timerSnapshot.defaultMinutes.coerceIn(15, 45)) }
+    var selectedMinutes by remember(context) { mutableIntStateOf(timerSnapshot.defaultMinutes.coerceIn(1, 180)) }
     var remainingSeconds by remember(context) { mutableIntStateOf(timerSnapshot.remainingSeconds) }
     var endTimeMillis by remember(context) { mutableLongStateOf(timerSnapshot.deadlineMillis) }
     var isRunning by remember(context) { mutableStateOf(timerSnapshot.isRunning) }
