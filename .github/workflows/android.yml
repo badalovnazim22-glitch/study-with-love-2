@@ -16,7 +16,7 @@ permissions:
 
 # Prevent two commits from publishing over each other's "latest" APK.
 concurrency:
-  group: study-with-love-2-android-release
+  group: ${{ github.ref == 'refs/heads/main' && 'study-with-love-2-android-release' || format('study-with-love-2-android-release-{0}', github.ref) }}
   cancel-in-progress: false
 
 jobs:
