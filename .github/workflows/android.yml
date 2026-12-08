@@ -136,7 +136,7 @@ jobs:
           gradle :app:clean :app:testDebugUnitTest :app:lintDebug :app:assembleDebug --configuration-cache --configuration-cache-problems=warn --no-build-cache
           # Keep pull-request feedback fast: only debug is validated on PRs.
           # Build release in a second Gradle invocation on pushes/manual runs, after debug KSP is finished.
-          if [[ "$GITHUB_EVENT_NAME" != "pull_request" && -n "$ANDROID_KEYSTORE_BASE64" && -n "$ANDROID_KEYSTORE_PASSWORD" && -n "$ANDROID_KEY_ALIAS" && -n "$ANDROID_KEY_PASSWORD" ]]; then
+          if [[ -n "$ANDROID_KEYSTORE_BASE64" && -n "$ANDROID_KEYSTORE_PASSWORD" && -n "$ANDROID_KEY_ALIAS" && -n "$ANDROID_KEY_PASSWORD" ]]; then
             gradle :app:assembleRelease --configuration-cache --configuration-cache-problems=warn --no-build-cache
           fi
 
@@ -148,7 +148,7 @@ jobs:
           if-no-files-found: error
 
       - name: Upload signed release APK
-        if: ${{ github.event_name != 'pull_request' && env.ANDROID_KEYSTORE_BASE64 != '' && env.ANDROID_KEYSTORE_PASSWORD != '' && env.ANDROID_KEY_ALIAS != '' && env.ANDROID_KEY_PASSWORD != '' }}
+        if: ${{ env.ANDROID_KEYSTORE_BASE64 != '' && env.ANDROID_KEYSTORE_PASSWORD != '' && env.ANDROID_KEY_ALIAS != '' && env.ANDROID_KEY_PASSWORD != '' }}
         uses: actions/upload-artifact@v5
         with:
           name: Study-with-Love-2-release
