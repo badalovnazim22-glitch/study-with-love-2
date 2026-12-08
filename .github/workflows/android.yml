@@ -122,6 +122,13 @@ jobs:
           sed -i -E "s/versionCode = [0-9]+/versionCode = $NEXT_CODE/" app/build.gradle.kts
           sed -i -E "s/versionName = \"[^\"]+\"/versionName = \"$NEXT_NAME\"/" app/build.gradle.kts
           echo "Building in-app update version $NEXT_NAME (versionCode $NEXT_CODE)."
+      - name: Clear stale KSP and Room generated state
+        shell: bash
+        run: |
+          # KSP/Room may leave a truncated incremental database after an interrupted runner.
+          # Remove generated state before compilation; source files and Room schemas are untouched.
+          gradle :app:clean --no-configuration-cache --no-build-cache
+
       - name: Run checks and build APKs in one Gradle invocation
         shell: bash
         run: |
@@ -131,7 +138,7 @@ jobs:
           if [[ "$GITHUB_EVENT_NAME" != "pull_request" && -n "$ANDROID_KEYSTORE_BASE64" && -n "$ANDROID_KEYSTORE_PASSWORD" && -n "$ANDROID_KEY_ALIAS" && -n "$ANDROID_KEY_PASSWORD" ]]; then
             TASKS="$TASKS :app:assembleRelease"
           fi
-          gradle $TASKS --configuration-cache --configuration-cache-problems=warn --build-cache
+          gradle $TASKS --configuration-cache --configuration-cache-problems=warn --no-build-cache
 
       - name: Upload debug APK for UI verification
         uses: actions/upload-artifact@v5
