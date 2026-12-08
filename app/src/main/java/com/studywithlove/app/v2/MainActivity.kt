@@ -93,6 +93,7 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableStateOf
@@ -106,6 +107,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.studywithlove.app.v2.domain.study.StudyModule
 import com.studywithlove.app.v2.presentation.navigation.ModuleDestination
+import com.studywithlove.app.v2.presentation.navigation.LocalBottomBarPadding
 import com.studywithlove.app.v2.presentation.home.HomeScreen
 import com.studywithlove.app.v2.presentation.study.StudySessionScreen
 import com.studywithlove.app.v2.presentation.study.LessonsScreen
@@ -245,8 +247,6 @@ private fun StudyWithLoveApp(settingsViewModel: SettingsViewModel) {
             targetState = destinationKey,
             modifier = Modifier.fillMaxSize().statusBarsPadding().imePadding()
                 .padding(innerPadding)
-                // Keep the scroll viewport above the floating navigation on every screen.
-                .padding(bottom = if (!settingsOpen && bottomBarVisible) barHeight else 0.dp)
                 .consumeWindowInsets(innerPadding),
             transitionSpec = {
                 (fadeIn(animationSpec = tween(190)) +
@@ -263,6 +263,9 @@ private fun StudyWithLoveApp(settingsViewModel: SettingsViewModel) {
             contentAlignment = Alignment.TopStart,
             label = "screen-transition"
         ) { destination ->
+            CompositionLocalProvider(
+                LocalBottomBarPadding provides (if (!settingsOpen && bottomBarVisible) barHeight else 0.dp)
+            ) {
             saveableStateHolder.SaveableStateProvider(
                 key = if (destination == "QUIZ") "QUIZ-$quizEntryVersion" else destination
             ) {
@@ -400,7 +403,9 @@ private fun StudyWithLoveApp(settingsViewModel: SettingsViewModel) {
                         ExamScreen()
                     }
                     "TIMER" -> Column(
-                        modifier = Modifier.fillMaxSize().padding(horizontal = 22.dp, vertical = 18.dp)
+                        modifier = Modifier.fillMaxSize()
+                            .padding(horizontal = 22.dp, vertical = 18.dp)
+                            .padding(bottom = LocalBottomBarPadding.current)
                     ) {
                         Text("Таймер", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
                         Spacer(Modifier.height(18.dp))
@@ -430,6 +435,7 @@ private fun StudyWithLoveApp(settingsViewModel: SettingsViewModel) {
                     }
                 }
             }
+            }
         }
 
         }
@@ -440,19 +446,33 @@ private fun StudyWithLoveApp(settingsViewModel: SettingsViewModel) {
                 modifier = Modifier.fillMaxSize(),
                 contentAlignment = Alignment.BottomCenter
             ) {
-                Box(modifier = Modifier.onSizeChanged { barHeight = with(density) { it.height.toDp() } }) {
-                CleanBottomNavigation(
-                    selectedDestination = selectedModuleName ?: "home",
-                    onDestinationSelected = { destination ->
-                        settingsOpen = false
-                        if (destination == "QUIZ" && selectedModuleName != "QUIZ") {
-                            quizEntryVersion += 1
-                            quizResultFullScreen = false
-                            quizModePickerFullScreen = false
-                        }
-                        selectedModuleName = if (destination == "home") null else destination
-                    }
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(barHeight + 24.dp)
+                        .align(Alignment.BottomCenter)
+                        .background(
+                            androidx.compose.ui.graphics.Brush.verticalGradient(
+                                listOf(
+                                    androidx.compose.ui.graphics.Color.Transparent,
+                                    MaterialTheme.colorScheme.background.copy(alpha = 0.85f)
+                                )
+                            )
+                        )
                 )
+                Box(modifier = Modifier.onSizeChanged { barHeight = with(density) { it.height.toDp() } }) {
+                    CleanBottomNavigation(
+                        selectedDestination = selectedModuleName ?: "home",
+                        onDestinationSelected = { destination ->
+                            settingsOpen = false
+                            if (destination == "QUIZ" && selectedModuleName != "QUIZ") {
+                                quizEntryVersion += 1
+                                quizResultFullScreen = false
+                                quizModePickerFullScreen = false
+                            }
+                            selectedModuleName = if (destination == "home") null else destination
+                        }
+                    )
                 }
             }
         }
@@ -510,9 +530,12 @@ private fun CleanBottomNavigation(
                 .fillMaxWidth()
                 .height(62.dp),
             shape = RoundedCornerShape(26.dp),
-            color = MaterialTheme.colorScheme.surface,
-            shadowElevation = 8.dp,
-            tonalElevation = 2.dp
+            color = MaterialTheme.colorScheme.surface.copy(alpha = 0.96f),
+            shadowElevation = 16.dp,
+            tonalElevation = 3.dp,
+            border = androidx.compose.foundation.BorderStroke(
+                1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.18f)
+            )
         ) {
             Row(
                 modifier = Modifier
