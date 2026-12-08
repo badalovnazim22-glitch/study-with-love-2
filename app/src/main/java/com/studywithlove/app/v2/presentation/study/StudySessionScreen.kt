@@ -148,6 +148,7 @@ fun StudySessionScreen(
     val timeText = "%02d:%02d".format(minutes, seconds)
 
     var showTimeDialog by rememberSaveable { mutableStateOf(false) }
+    var selectedSummaryInfo by rememberSaveable { mutableStateOf<String?>(null) }
     var editedMinutes by rememberSaveable { mutableStateOf(selectedMinutes.toString()) }
     val minutesBySubjectFlow = remember(database) { database.studySessionDao().observeMinutesBySubject() }
     val minutesBySubject by minutesBySubjectFlow.collectAsStateWithLifecycle(initialValue = emptyList())
@@ -191,7 +192,7 @@ fun StudySessionScreen(
                 remainingSeconds = selectedMinutes * 60
                 FocusTimerService.reset(context, selectedMinutes)
             },
-            modifier = Modifier.fillMaxWidth(0.96f)
+            modifier = Modifier.fillMaxWidth()
         )
 
         Text(
@@ -213,21 +214,38 @@ fun StudySessionScreen(
                 modifier = Modifier.weight(1f),
                 label = "Фокус-сессии",
                 value = completedPomodoros.toString(),
-                accent = MaterialTheme.colorScheme.primary
+                accent = MaterialTheme.colorScheme.primary,
+                onClick = { selectedSummaryInfo = "Фокус-сессии" }
             )
             TimerSummaryCard(
                 modifier = Modifier.weight(1f),
                 label = "По предметам",
                 value = if (totalSubjectMinutes >= 60) "${totalSubjectMinutes / 60} ч ${totalSubjectMinutes % 60} м" else "${totalSubjectMinutes} мин",
-                accent = MaterialTheme.colorScheme.secondary
+                accent = MaterialTheme.colorScheme.secondary,
+                onClick = { selectedSummaryInfo = "По предметам" }
             )
             TimerSummaryCard(
                 modifier = Modifier.weight(1f),
                 label = "Завершено",
                 value = completedSessions.toString(),
-                accent = MaterialTheme.colorScheme.tertiary
+                accent = MaterialTheme.colorScheme.tertiary,
+                onClick = { selectedSummaryInfo = "Завершено" }
             )
         }
+    }
+
+    selectedSummaryInfo?.let { info ->
+        val details = when (info) {
+            "Фокус-сессии" -> "Завершено циклов фокусировки: $completedPomodoros. Здесь отображается число законченных циклов."
+            "По предметам" -> "Всего учебного времени: $totalSubjectMinutes минут. Учитывается время завершённых учебных сессий."
+            else -> "Всего завершено учебных сессий: $completedSessions."
+        }
+        AlertDialog(
+            onDismissRequest = { selectedSummaryInfo = null },
+            title = { Text(info) },
+            text = { Text(details) },
+            confirmButton = { TextButton(onClick = { selectedSummaryInfo = null }) { Text("Понятно") } }
+        )
     }
 
     if (showTimeDialog) {
@@ -287,9 +305,9 @@ private fun WaterTimerOrb(
         label = "water-wave-phase"
     )
     val primary = MaterialTheme.colorScheme.primary
-    val waterBase = primary.copy(alpha = 0.82f)
-    val waterTop = waterBase.copy(alpha = 0.92f)
-    val waterBottom = waterBase.copy(alpha = 0.70f)
+    val waterBase = primary.copy(alpha = 1f)
+    val waterTop = waterBase
+    val waterBottom = primary.copy(alpha = 0.94f)
     val track = MaterialTheme.colorScheme.surfaceVariant
 
     Box(modifier = modifier.aspectRatio(1f), contentAlignment = Alignment.Center) {
@@ -315,8 +333,6 @@ private fun WaterTimerOrb(
                     close()
                 }
                 drawPath(path, Brush.verticalGradient(listOf(waterTop, waterBottom), startY = waterY, endY = size.height))
-                drawLine(Color.White.copy(alpha = 0.30f), Offset(0f, waterY), Offset(size.width, waterY),
-                    strokeWidth = 2.dp.toPx(), cap = StrokeCap.Round)
             }
             drawCircle(primary.copy(alpha = 0.20f), radius = radius - 1.dp.toPx(), center = center,
                 style = Stroke(width = 1.5.dp.toPx()))
@@ -368,10 +384,11 @@ private fun TimerSummaryCard(
     modifier: Modifier = Modifier,
     label: String,
     value: String,
-    accent: Color
+    accent: Color,
+    onClick: () -> Unit
 ) {
     Surface(
-        modifier = modifier.height(76.dp),
+        modifier = modifier.height(76.dp).clickable(onClick = onClick),
         shape = RoundedCornerShape(17.dp),
         color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.72f)
     ) {
