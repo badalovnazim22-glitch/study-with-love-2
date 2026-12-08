@@ -48,8 +48,7 @@ fun ModuleDestination(
     onQuizModePickerScreenChange: (Boolean) -> Unit,
     soundEffectsEnabled: Boolean
 ) {
-    val screenWidthDp = LocalConfiguration.current.screenWidthDp
-    val contentHorizontalPadding = (screenWidthDp * 0.05f).coerceIn(12f, 48f).dp
+    val contentHorizontalPadding = 8.dp
     val scrolls = module == StudyModule.PROGRESS || module == StudyModule.ACHIEVEMENTS ||
         module == StudyModule.ATMOSPHERE || module == StudyModule.EXAM || module == StudyModule.STUDY
     Column(
