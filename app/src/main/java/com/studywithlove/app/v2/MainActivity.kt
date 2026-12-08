@@ -142,9 +142,9 @@ class MainActivity : ComponentActivity() {
             val darkTheme by settingsViewModel.darkTheme.collectAsStateWithLifecycle()
             val accentTheme by settingsViewModel.accentTheme.collectAsStateWithLifecycle()
             StudyWithLoveTheme(darkTheme = darkTheme, accentTheme = accentTheme) {
+                val systemBarColor = MaterialTheme.colorScheme.background
                 SideEffect {
                     // Keep the Android status bar in the current app surface color on every destination.
-                    val systemBarColor = MaterialTheme.colorScheme.background
                     window.statusBarColor = systemBarColor.toArgb()
                     window.navigationBarColor = android.graphics.Color.TRANSPARENT
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
