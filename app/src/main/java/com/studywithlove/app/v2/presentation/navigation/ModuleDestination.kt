@@ -54,6 +54,8 @@ fun ModuleDestination(
         screenWidthDp >= 600 -> 32.dp
         else -> 22.dp
     }
+    val scrolls = module == StudyModule.PROGRESS || module == StudyModule.ACHIEVEMENTS ||
+        module == StudyModule.ATMOSPHERE || module == StudyModule.EXAM || module == StudyModule.STUDY
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -63,8 +65,11 @@ fun ModuleDestination(
                 vertical = if (module == StudyModule.QUIZ) 0.dp else 18.dp
             )
             .then(
-                if (module == StudyModule.PROGRESS || module == StudyModule.ACHIEVEMENTS || module == StudyModule.ATMOSPHERE || module == StudyModule.EXAM || module == StudyModule.STUDY) {
+                if (scrolls) {
                     Modifier.verticalScroll(rememberScrollState())
+                } else if (module != StudyModule.QUIZ) {
+                    // The planner is not scrollable, so keep its full content above the bar.
+                    Modifier.padding(bottom = LocalBottomBarPadding.current)
                 } else Modifier
             ),
         verticalArrangement = Arrangement.Top
@@ -135,11 +140,7 @@ fun ModuleDestination(
                 Text("На главную")
             }
         }
-        if (module == StudyModule.PROGRESS || module == StudyModule.ACHIEVEMENTS ||
-            module == StudyModule.ATMOSPHERE || module == StudyModule.EXAM || module == StudyModule.STUDY
-        ) {
-            Spacer(Modifier.height(LocalBottomBarPadding.current + 16.dp))
-        }
+        if (scrolls) Spacer(Modifier.height(LocalBottomBarPadding.current))
     }
 }
 
