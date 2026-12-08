@@ -31,6 +31,7 @@ import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Storage
 import androidx.compose.material.icons.rounded.ArrowForwardIos
 import androidx.compose.material.icons.rounded.ArrowBack
+import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -113,8 +114,12 @@ fun SettingsScreen(
                 color = MaterialTheme.colorScheme.onBackground
             )
         }
-        if (selectedCategory == null) {
-            Text("ПЕРСОНАЛИЗАЦИЯ", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp)
+        Crossfade(
+            targetState = selectedCategory,
+            animationSpec = tween(220),
+            label = "settings-category-transition"
+        ) { category ->
+            if (category == null) {
             categories.forEach { (key, title, subtitle) ->
                 val icon: @Composable () -> Unit = {
                     when (key) {
@@ -127,8 +132,8 @@ fun SettingsScreen(
                 }
                 SettingsCategoryEntry(icon, title, subtitle) { selectedCategory = key }
             }
-        } else {
-            when (selectedCategory) {
+            } else {
+            when (category) {
                 "appearance" -> SettingsGroup {
                     SettingSwitch("Тёмная тема", "Комфортное оформление при слабом освещении", darkTheme, onDarkThemeChange)
                     SettingsDivider()
@@ -236,6 +241,7 @@ fun SettingsScreen(
                 }
                 "about" -> UpdateSettingsCard(info = updateDownloadInfo, onCheckUpdates = onCheckUpdates, onInstall = onInstallUpdate)
                 "data" -> BackupSettingsCard(onExport = onExportBackup, onImport = onImportBackup)
+            }
             }
         }
         Spacer(Modifier.height(8.dp))
