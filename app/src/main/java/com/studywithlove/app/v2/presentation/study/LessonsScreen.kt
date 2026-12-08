@@ -266,7 +266,11 @@ fun LessonsScreen() {
                         )
                     }
                 }
-                lessons.filterNot { it.title.equals("Математика", ignoreCase = true) }.forEach { lesson ->
+                val customLessons = lessons.filterNot { it.title.equals("Математика", ignoreCase = true) }
+                customLessons.forEachIndexed { index, lesson ->
+                    if (index == customLessons.lastIndex) {
+                        AddLessonButton { newLessonTitle = ""; isCreatingLesson = true }
+                    }
                     AnimatedVisibility(
                         visible = lesson.id !in deletingIds,
                         exit = fadeOut(tween(220)) + shrinkVertically(tween(220))
@@ -291,7 +295,9 @@ fun LessonsScreen() {
                         }
                     }
                 }
-                AddLessonButton { newLessonTitle = ""; isCreatingLesson = true }
+                if (customLessons.isEmpty()) {
+                    AddLessonButton { newLessonTitle = ""; isCreatingLesson = true }
+                }
             }
         }
     }
