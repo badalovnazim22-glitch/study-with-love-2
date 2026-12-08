@@ -50,10 +50,15 @@ import android.view.HapticFeedbackConstants
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalView
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.launch
 import com.studywithlove.app.v2.presentation.settings.SettingsScreen
 import com.studywithlove.app.v2.presentation.settings.SettingsViewModel
@@ -212,10 +217,20 @@ private fun StudyWithLoveApp(settingsViewModel: SettingsViewModel) {
                 }
         }
     }
-    LaunchedEffect(settingsOpen) {
-        while (settingsOpen) {
-            updateDownloadInfo = AppUpdateManager.getDownloadInfo(context)
-            delay(500)
+    val lifecycleOwner = LocalLifecycleOwner.current
+    LaunchedEffect(settingsOpen, lifecycleOwner) {
+        if (settingsOpen) {
+            lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                while (true) {
+                    val latestInfo = withContext(Dispatchers.IO) {
+                        AppUpdateManager.getDownloadInfo(context)
+                    }
+                    if (latestInfo != updateDownloadInfo) {
+                        updateDownloadInfo = latestInfo
+                    }
+                    delay(1_000)
+                }
+            }
         }
     }
     val darkTheme by settingsViewModel.darkTheme.collectAsStateWithLifecycle()
