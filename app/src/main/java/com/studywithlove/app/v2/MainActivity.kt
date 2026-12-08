@@ -89,6 +89,7 @@ import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Article
 import androidx.compose.material.icons.rounded.Timer
 import androidx.compose.material.icons.rounded.School
+import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -670,6 +671,7 @@ private fun CleanBottomNavigation(
                 CleanNavigationItem("QUIZ", Icons.Rounded.Quiz, "Викторина", selectedDestination, onDestinationSelected)
                 CleanNavigationItem("EXAM", Icons.Rounded.School, "Экзамен", selectedDestination, onDestinationSelected)
                 CleanNavigationItem("TIMER", Icons.Rounded.Timer, "Таймер", selectedDestination, onDestinationSelected)
+                CleanNavigationItem("SETTINGS", Icons.Rounded.Settings, "Настройки", selectedDestination, onDestinationSelected)
             }
         }
     }
