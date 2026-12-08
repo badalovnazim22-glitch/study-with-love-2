@@ -51,6 +51,7 @@ import androidx.compose.ui.graphics.Color
 import com.studywithlove.app.v2.domain.study.StudyModule
 import com.studywithlove.app.v2.domain.study.StudyModuleCatalog
 import com.studywithlove.app.v2.presentation.home.AiAssistantHomeCard
+import com.studywithlove.app.v2.presentation.navigation.LocalBottomBarPadding
 
 @Composable
 fun HomeScreen(
@@ -69,9 +70,9 @@ fun HomeScreen(
         modifier = Modifier
             .fillMaxSize()
             .background(colors.background)
-            .verticalScroll(rememberScrollState())
             .padding(horizontal = horizontalPadding)
-            .padding(top = 14.dp, bottom = 24.dp)
+            .padding(top = 14.dp, bottom = LocalBottomBarPadding.current + 16.dp)
+            .verticalScroll(rememberScrollState())
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
