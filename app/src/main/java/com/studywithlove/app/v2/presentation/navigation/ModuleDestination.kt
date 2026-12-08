@@ -87,7 +87,7 @@ fun ModuleDestination(
                     color = MaterialTheme.colorScheme.onBackground
                 )
             }
-            Spacer(Modifier.height(24.dp))
+            Spacer(Modifier.height(if (module == StudyModule.STUDY) 12.dp else 18.dp))
         }
         if (module == StudyModule.PROGRESS || module == StudyModule.ACHIEVEMENTS) {
             ProgressScreen(completedSessions = completedSessions, bestQuizScore = bestQuizScore)
