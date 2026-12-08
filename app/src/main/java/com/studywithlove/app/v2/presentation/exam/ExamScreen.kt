@@ -354,15 +354,15 @@ fun ExamScreen() {
                                 goalTitle = goal.title
                                 goalDate = goal.examDay
                                 showGoalDialog = true
-                            }, modifier = Modifier.size(38.dp)) {
-                                Icon(Icons.Rounded.Edit, contentDescription = "Изменить экзамен", tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }, modifier = Modifier.size(30.dp)) {
+                                Icon(Icons.Rounded.Edit, contentDescription = "Изменить экзамен", tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(17.dp))
                             }
-                            IconButton(onClick = { mainGoalId = goal.id; persistGoals() }, modifier = Modifier.size(38.dp)) {
+                            IconButton(onClick = { mainGoalId = goal.id; persistGoals() }, modifier = Modifier.size(30.dp)) {
                                 Icon(Icons.Rounded.Star, contentDescription = if (isMain) "Главный экзамен" else "Сделать главным",
-                                    tint = if (isMain) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.65f))
+                                    tint = if (isMain) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.65f), modifier = Modifier.size(17.dp))
                             }
-                            IconButton(onClick = { pendingDeleteGoalId = goal.id }, modifier = Modifier.size(38.dp)) {
-                                Icon(Icons.Rounded.Delete, contentDescription = "Удалить экзамен", tint = MaterialTheme.colorScheme.error.copy(alpha = 0.85f))
+                            IconButton(onClick = { pendingDeleteGoalId = goal.id }, modifier = Modifier.size(30.dp)) {
+                                Icon(Icons.Rounded.Delete, contentDescription = "Удалить экзамен", tint = MaterialTheme.colorScheme.error.copy(alpha = 0.85f), modifier = Modifier.size(17.dp))
                             }
                         }
                     }
