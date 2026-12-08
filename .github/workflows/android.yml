@@ -2,13 +2,11 @@ name: Android CI
 
 on:
   push:
-    branches: [ '**' ]
+    branches: [ main ]
     paths-ignore:
       - '**/*.md'
       - 'docs/**'
       - 'LICENSE*'
-  pull_request:
-    branches: [ main ]
   workflow_dispatch:
 
 permissions:
@@ -92,7 +90,7 @@ jobs:
           keytool -list -v -keystore "$ANDROID_KEYSTORE_PATH" -storepass "$ANDROID_KEYSTORE_PASSWORD" -alias "$ANDROID_KEY_ALIAS" | grep -m1 'SHA1:'
 
       - name: Assign a new version for every published build
-        if: ${{ github.event_name != 'pull_request' && env.ANDROID_KEYSTORE_BASE64 != '' && env.ANDROID_KEYSTORE_PASSWORD != '' && env.ANDROID_KEY_ALIAS != '' && env.ANDROID_KEY_PASSWORD != '' }}
+        if: ${{ env.ANDROID_KEYSTORE_BASE64 != '' && env.ANDROID_KEYSTORE_PASSWORD != '' && env.ANDROID_KEY_ALIAS != '' && env.ANDROID_KEY_PASSWORD != '' }}
         env:
           GH_TOKEN: ${{ github.token }}
         shell: bash
