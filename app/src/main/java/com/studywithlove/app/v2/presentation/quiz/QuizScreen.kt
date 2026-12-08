@@ -413,7 +413,7 @@ fun QuizScreen(onResultScreenChange: (Boolean) -> Unit = {}, onModePickerScreenC
         Column(
             modifier = Modifier.fillMaxSize()
                 .background(Brush.verticalGradient(listOf(Color(0xFF101326), quizModeAccent(mode).copy(alpha = 0.18f), Color(0xFF19152E))))
-                .padding(horizontal = 18.dp, top = 14.dp, bottom = LocalBottomBarPadding.current + 16.dp)
+                .padding(start = 18.dp, end = 18.dp, top = 14.dp, bottom = LocalBottomBarPadding.current + 16.dp)
                 .verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
@@ -635,7 +635,7 @@ private fun QuizResultScreen(
     Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Column(
             modifier = Modifier.fillMaxSize()
-                .padding(horizontal = 20.dp, top = 22.dp, bottom = LocalBottomBarPadding.current + 16.dp)
+                .padding(start = 20.dp, end = 20.dp, top = 22.dp, bottom = LocalBottomBarPadding.current + 16.dp)
                 .verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(14.dp),
             horizontalAlignment = Alignment.CenterHorizontally
