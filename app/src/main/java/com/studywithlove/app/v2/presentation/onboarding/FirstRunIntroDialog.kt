@@ -90,7 +90,7 @@ fun FirstRunIntroDialog(
     }
     var name by rememberSaveable { mutableStateOf("") }
     var gender by rememberSaveable { mutableStateOf("") }
-    var goal by rememberSaveable { mutableStateOf("habit") }
+    var goalsSelected by rememberSaveable { mutableStateOf(setOf("habit")) }
     var subjects by rememberSaveable { mutableStateOf(setOf("math", "english")) }
     var dailyMinutes by rememberSaveable { mutableStateOf(25) }
     var remindersEnabled by rememberSaveable { mutableStateOf(false) }
@@ -119,7 +119,7 @@ fun FirstRunIntroDialog(
         "rose" to "Розовый", "gold" to "Золотой"
     )
     val finish = {
-        onFinish(name.trim(), gender, goal, subjects, dailyMinutes, remindersEnabled,
+        onFinish(name.trim(), gender, goalsSelected.joinToString(","), subjects, dailyMinutes, remindersEnabled,
             reminderTime, accentTheme, darkTheme)
     }
 
@@ -141,7 +141,7 @@ fun FirstRunIntroDialog(
                 }
             }
         }
-        Surface(modifier = Modifier.fillMaxSize(), color = Color(OnboardingPurple), shape = RoundedCornerShape(0.dp)) {
+        Surface(modifier = Modifier.fillMaxSize(), color = if (step == 5) when (accentTheme) { "blue" -> Color(0xFF397FC5); "violet" -> Color(0xFF6841B8); "mint" -> Color(0xFF258E7A); "rose" -> Color(0xFFB94F78); "gold" -> Color(0xFF9A742B); else -> Color(OnboardingPurple) } else Color(OnboardingPurple), shape = RoundedCornerShape(0.dp)) {
             Column(
                 modifier = Modifier.fillMaxSize().navigationBarsPadding().padding(horizontal = 22.dp, vertical = 18.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
@@ -151,7 +151,7 @@ fun FirstRunIntroDialog(
                         Text("Study with Love", color = Color.White, fontWeight = FontWeight.Bold,
                             style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
                         Text("Пропустить", color = Color.White.copy(alpha = .8f),
-                            modifier = Modifier.clickable { finish() }.padding(8.dp))
+                            modifier = Modifier.clickable { step = (step + 1).coerceAtMost(5) }.padding(8.dp))
                     }
                     Spacer(Modifier.height(14.dp))
                     LinearProgressIndicator(
@@ -178,6 +178,8 @@ fun FirstRunIntroDialog(
                                 contentAlignment = Alignment.Center
                             ) {
                                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                    Text("✨  📚  🌸", color = Color.White.copy(alpha = alpha), fontSize = 34.sp)
+                                    Spacer(Modifier.height(14.dp))
                                     Text("Добро пожаловать", color = Color.White.copy(alpha = alpha),
                                         fontSize = 38.sp, lineHeight = 44.sp, fontWeight = FontWeight.ExtraBold,
                                         textAlign = TextAlign.Center)
@@ -206,7 +208,7 @@ fun FirstRunIntroDialog(
                         }
                         2 -> OnboardingPage(title = "Чего ты хочешь достичь?", subtitle = "Выбери главную цель. Её всегда можно изменить позже.") {
                             goals.forEach { option ->
-                                ChoiceCard(option.title, option.description, goal == option.id) { goal = option.id }
+                                ChoiceCard(option.title, option.description, option.id in goalsSelected) { goalsSelected = if (option.id in goalsSelected) goalsSelected - option.id else goalsSelected + option.id }
                             }
                         }
                         3 -> OnboardingPage(title = "Что будем изучать?", subtitle = "Отметь интересующие тебя направления.") {
@@ -290,7 +292,7 @@ fun FirstRunIntroDialog(
                             modifier = Modifier.weight(1f),
                             enabled = when (step) { 1 -> name.isNotBlank() && gender.isNotBlank(); 3 -> subjects.isNotEmpty(); else -> true },
                             colors = ButtonDefaults.buttonColors(containerColor = Color.White, contentColor = Color(OnboardingPurpleDeep))
-                        ) { Text(if (step == 5) "Завершить настройку" else "Продолжить") }
+                        ) { Text(if (step == 5) "Завершить настройку" else "Продолжить", maxLines = 1, softWrap = false, fontSize = if (step == 5) 12.sp else 14.sp) }
                     }
                 }
             }
