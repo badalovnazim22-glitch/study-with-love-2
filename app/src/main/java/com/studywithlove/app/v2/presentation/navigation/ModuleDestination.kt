@@ -31,6 +31,7 @@ import com.studywithlove.app.v2.presentation.atmosphere.AtmosphereScreen
 import com.studywithlove.app.v2.presentation.exam.ExamScreen
 import com.studywithlove.app.v2.presentation.planner.PlannerScreen
 import com.studywithlove.app.v2.presentation.progress.ProgressScreen
+import com.studywithlove.app.v2.presentation.progress.UsageStatsScreen
 import com.studywithlove.app.v2.presentation.quiz.QuizScreen
 import com.studywithlove.app.v2.presentation.study.LessonsScreen
 import com.studywithlove.app.v2.presentation.navigation.LocalBottomBarPadding
@@ -91,8 +92,16 @@ fun ModuleDestination(
             }
             Spacer(Modifier.height(if (module == StudyModule.STUDY) 12.dp else 18.dp))
         }
-        if (module == StudyModule.PROGRESS || module == StudyModule.ACHIEVEMENTS) {
-            ProgressScreen(completedSessions = completedSessions, bestQuizScore = bestQuizScore, currentStreak = currentStreak, longestStreak = longestStreak)
+        if (module == StudyModule.PROGRESS) {
+            UsageStatsScreen(
+                completedSessions = completedSessions,
+                currentStreak = currentStreak,
+                longestStreak = longestStreak,
+                weeklyActivity = weeklyActivity
+            )
+        } else if (module == StudyModule.ACHIEVEMENTS) {
+            ProgressScreen(completedSessions = completedSessions, bestQuizScore = bestQuizScore,
+                currentStreak = currentStreak, longestStreak = longestStreak)
         } else if (module == StudyModule.QUIZ) {
             QuizScreen(onResultScreenChange = onQuizResultScreenChange, onModePickerScreenChange = onQuizModePickerScreenChange, onExit = onBack, soundEffectsEnabled = soundEffectsEnabled)
         } else if (module == StudyModule.PLANNER) {
