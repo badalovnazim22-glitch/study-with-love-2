@@ -49,10 +49,7 @@ fun ModuleDestination(
     soundEffectsEnabled: Boolean
 ) {
     val screenWidthDp = LocalConfiguration.current.screenWidthDp
-    val contentHorizontalPadding = when {
-        screenWidthDp >= 600 -> 32.dp
-        else -> 8.dp
-    }
+    val contentHorizontalPadding = (screenWidthDp * 0.05f).coerceIn(12f, 48f).dp
     val scrolls = module == StudyModule.PROGRESS || module == StudyModule.ACHIEVEMENTS ||
         module == StudyModule.ATMOSPHERE || module == StudyModule.EXAM || module == StudyModule.STUDY
     Column(
