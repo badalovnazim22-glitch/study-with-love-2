@@ -19,6 +19,13 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material.icons.rounded.Star
+import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -138,32 +145,60 @@ fun ExamScreen() {
                             Text("Дата экзамена: " + LocalDate.ofEpochDay(mainGoal.examDay).format(examDateFormatter),
                                 style = MaterialTheme.typography.bodyMedium)
                         }
-                        val indicatorStrokeWidth = with(LocalDensity.current) { 10.dp.toPx() }
+                        val indicatorStrokeWidth = with(LocalDensity.current) { 8.dp.toPx() }
                         val indicatorTotalDays = maxOf(1L, ChronoUnit.DAYS.between(today, LocalDate.ofEpochDay(mainGoal.examDay)) + 1L)
                         val indicatorFraction = (daysLeft.toFloat() / indicatorTotalDays.toFloat()).coerceIn(0f, 1f)
-                        Box(Modifier.size(84.dp), contentAlignment = Alignment.Center) {
-                            Canvas(Modifier.fillMaxWidth().height(46.dp).align(Alignment.TopCenter)) {
+                        val animatedIndicator by animateFloatAsState(
+                            targetValue = indicatorFraction,
+                            animationSpec = tween(650),
+                            label = "exam-countdown-progress"
+                        )
+                        val displayedCount = if (showWeeks) daysLeft.coerceAtLeast(0) / 7 else daysLeft.coerceAtLeast(0)
+                        Box(Modifier.size(88.dp), contentAlignment = Alignment.Center) {
+                            Canvas(Modifier.fillMaxSize()) {
+                                val inset = indicatorStrokeWidth / 2f + 2.dp.toPx()
+                                val arcSize = androidx.compose.ui.geometry.Size(size.width - inset * 2, size.height - inset * 2)
+                                val topLeft = androidx.compose.ui.geometry.Offset(inset, inset)
                                 val stroke = Stroke(width = indicatorStrokeWidth, cap = StrokeCap.Round)
-                                drawArc(color = accentColor.copy(alpha = 0.16f), startAngle = 180f, sweepAngle = -180f, useCenter = false, style = stroke)
-                                drawArc(color = accentColor, startAngle = 180f, sweepAngle = -180f * indicatorFraction, useCenter = false, style = stroke)
+                                drawArc(
+                                    color = accentColor.copy(alpha = 0.16f),
+                                    startAngle = 180f,
+                                    sweepAngle = 180f,
+                                    useCenter = false,
+                                    topLeft = topLeft,
+                                    size = arcSize,
+                                    style = stroke
+                                )
+                                drawArc(
+                                    color = accentColor,
+                                    startAngle = 180f,
+                                    sweepAngle = 180f * animatedIndicator,
+                                    useCenter = false,
+                                    topLeft = topLeft,
+                                    size = arcSize,
+                                    style = stroke
+                                )
                             }
-                            Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.align(Alignment.Center).padding(top = 12.dp)) {
-                                Text(daysLeft.coerceAtLeast(0).toString(), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-                                Text(if (showWeeks) "до экзамена" else "дней осталось", style = MaterialTheme.typography.labelSmall)
+                            Column(
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                modifier = Modifier.align(Alignment.Center).padding(top = 17.dp)
+                            ) {
+                                Text(displayedCount.toString(), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.ExtraBold)
+                                Text(if (showWeeks) "недель" else "дней", style = MaterialTheme.typography.labelSmall)
                             }
                         }
                     }
                     val segmentOffset by animateDpAsState(
-                        targetValue = if (showWeeks) 116.dp else 0.dp,
+                        targetValue = if (showWeeks) 82.dp else 0.dp,
                         label = "exam-countdown-segment"
                     )
                     Box(
-                        modifier = Modifier.width(232.dp).height(36.dp)
+                        modifier = Modifier.width(164.dp).height(30.dp)
                             .clip(RoundedCornerShape(20.dp))
                             .background(MaterialTheme.colorScheme.surfaceVariant)
                     ) {
                         Surface(
-                            modifier = Modifier.width(116.dp).fillMaxHeight().offset(x = segmentOffset),
+                            modifier = Modifier.width(82.dp).fillMaxHeight().offset(x = segmentOffset),
                             shape = RoundedCornerShape(20.dp),
                             color = MaterialTheme.colorScheme.primaryContainer
                         ) {}
@@ -177,14 +212,14 @@ fun ExamScreen() {
                                 label = "weeks-segment-tint"
                             )
                             Text(
-                                "Только дни",
+                                "Дни",
                                 modifier = Modifier.weight(1f).clip(RoundedCornerShape(20.dp))
                                     .clickable { showWeeks = false }.padding(vertical = 8.dp),
-                                color = daysTint, fontSize = 12.sp, fontWeight = FontWeight.SemiBold,
+                                color = daysTint, fontSize = 11.sp, fontWeight = FontWeight.SemiBold,
                                 textAlign = androidx.compose.ui.text.style.TextAlign.Center
                             )
                             Text(
-                                "Недели + дни",
+                                "Недели",
                                 modifier = Modifier.weight(1f).clip(RoundedCornerShape(20.dp))
                                     .clickable { showWeeks = true }.padding(vertical = 8.dp),
                                 color = weeksTint, fontSize = 12.sp, fontWeight = FontWeight.SemiBold,
@@ -192,17 +227,27 @@ fun ExamScreen() {
                             )
                         }
                     }
-                    if (showWeeks) {
-                        val weeks = daysLeft.coerceAtLeast(0) / 7
-                        val remainingDays = daysLeft.coerceAtLeast(0) % 7
-                        Text(weeks.toString() + " нед. " + remainingDays + " дн. до экзамена",
-                            color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.SemiBold)
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            if (showWeeks) "${daysLeft.coerceAtLeast(0) % 7} дн. дополнительно" else "до даты экзамена",
+                            modifier = Modifier.weight(1f),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Surface(shape = RoundedCornerShape(12.dp), color = MaterialTheme.colorScheme.primary.copy(alpha = 0.10f)) {
+                            Text(
+                                "Подготовка ${(mainGoal.progress * 100).toInt()}%",
+                                modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp),
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.primary,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
                     }
-                    Text(
-                        "Подготовка · " + (mainGoal.progress * 100).toInt() + "%",
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
                 }
             }
         }
@@ -212,12 +257,12 @@ fun ExamScreen() {
             Text("＋  Новая цель", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(vertical = 5.dp))
         }
 
-        Card(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(18.dp),
+        Card(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp),
             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
-            Column(Modifier.padding(11.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+            Column(Modifier.padding(horizontal = 9.dp, vertical = 7.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text("📚  Темы для экзамена", modifier = Modifier.weight(1f),
-                        style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                        style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
                     TextButton(onClick = { topicTitle = ""; showTopicDialog = true }) { Text("＋ Добавить", fontSize = 12.sp) }
                 }
                 if (topics.isEmpty()) {
@@ -229,14 +274,12 @@ fun ExamScreen() {
                         color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelMedium)
                     topics.forEachIndexed { index, topic ->
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Checkbox(checked = topic.completed, onCheckedChange = { checked ->
+                            Checkbox(modifier = Modifier.size(34.dp), checked = topic.completed, onCheckedChange = { checked ->
                                 topics[index] = topics[index].copy(completed = checked)
                                 persistTopics()
                             })
-                            Text(topic.title, modifier = Modifier.weight(1f))
-                            TextButton(onClick = { topics.removeAt(index); persistTopics() }) {
-                                Text("Убрать")
-                            }
+                            Text(topic.title, modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodySmall)
+                            TextButton(onClick = { topics.removeAt(index); persistTopics() }, contentPadding = PaddingValues(horizontal = 5.dp, vertical = 0.dp)) { Text("Убрать", fontSize = 11.sp) }
                         }
                     }
                 }
@@ -246,18 +289,12 @@ fun ExamScreen() {
         if (goals.isNotEmpty()) {
             Text("ТВОИ ЦЕЛИ", color = MaterialTheme.colorScheme.primary,
                 style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
-            goals.sortedByDescending { it.id == mainGoalId }.forEach { goal ->
+            goals.forEach { goal ->
                 val remaining = ChronoUnit.DAYS.between(today, LocalDate.ofEpochDay(goal.examDay))
                 val isMain = goal.id == mainGoalId
                 Card(
-                    modifier = Modifier.fillMaxWidth().combinedClickable(
-                        onClick = {},
-                        onDoubleClick = {
-                            mainGoalId = goal.id
-                            persistGoals()
-                        },
-                        onLongClick = { pendingDeleteGoalId = goal.id }
-                    ),
+                    modifier = Modifier.fillMaxWidth().animateContentSize()
+                        .combinedClickable(onClick = {}, onLongClick = { pendingDeleteGoalId = goal.id }),
                     shape = RoundedCornerShape(18.dp),
                     border = if (isMain) BorderStroke(1.8.dp, MaterialTheme.colorScheme.primary) else
                         BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)),
@@ -294,30 +331,24 @@ fun ExamScreen() {
                         }
                         Row(
                             modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(2.dp),
+                            horizontalArrangement = Arrangement.Start,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            TextButton(
-                                onClick = {
-                                    editingGoalId = goal.id
-                                    goalTitle = goal.title
-                                    goalDate = goal.examDay
-                                    showGoalDialog = true
-                                },
-                                modifier = Modifier.weight(1f),
-                                contentPadding = PaddingValues(horizontal = 4.dp, vertical = 2.dp)
-                            ) { Text("Изменить", fontSize = 11.sp, maxLines = 1) }
-                            TextButton(
-                                onClick = { mainGoalId = goal.id; persistGoals() },
-                                modifier = Modifier.weight(1.2f),
-                                enabled = !isMain,
-                                contentPadding = PaddingValues(horizontal = 3.dp, vertical = 2.dp)
-                            ) { Text(if (isMain) "★ Главная" else "Сделать главной", fontSize = 11.sp, maxLines = 1) }
-                            TextButton(
-                                onClick = { pendingDeleteGoalId = goal.id },
-                                modifier = Modifier.weight(0.8f),
-                                contentPadding = PaddingValues(horizontal = 4.dp, vertical = 2.dp)
-                            ) { Text("Удалить", fontSize = 11.sp, maxLines = 1) }
+                            IconButton(onClick = {
+                                editingGoalId = goal.id
+                                goalTitle = goal.title
+                                goalDate = goal.examDay
+                                showGoalDialog = true
+                            }, modifier = Modifier.size(38.dp)) {
+                                Icon(Icons.Rounded.Edit, contentDescription = "Изменить экзамен", tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                            IconButton(onClick = { mainGoalId = goal.id; persistGoals() }, modifier = Modifier.size(38.dp)) {
+                                Icon(Icons.Rounded.Star, contentDescription = if (isMain) "Главный экзамен" else "Сделать главным",
+                                    tint = if (isMain) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.65f))
+                            }
+                            IconButton(onClick = { pendingDeleteGoalId = goal.id }, modifier = Modifier.size(38.dp)) {
+                                Icon(Icons.Rounded.Delete, contentDescription = "Удалить экзамен", tint = MaterialTheme.colorScheme.error.copy(alpha = 0.85f))
+                            }
                         }
                     }
                 }
@@ -327,7 +358,12 @@ fun ExamScreen() {
     }
 
     if (showGoalDialog) {
-        AlertDialog(onDismissRequest = { showGoalDialog = false; editingGoalId = null }, title = { Text(if (editingGoalId == null) "Новая цель" else "Редактировать цель") },
+        AlertDialog(
+            onDismissRequest = { showGoalDialog = false; editingGoalId = null },
+            shape = RoundedCornerShape(28.dp),
+            containerColor = MaterialTheme.colorScheme.surface,
+            tonalElevation = 10.dp,
+            title = { Text(if (editingGoalId == null) "Новая цель" else "Редактировать цель", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     OutlinedTextField(value = goalTitle, onValueChange = { goalTitle = it },
