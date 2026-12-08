@@ -808,9 +808,11 @@ private fun QuizLandingScreen(
     Column(
         modifier = Modifier.fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
+            // Let the page draw beneath the floating navigation, like the Exam tab.
+            // The trailing spacer keeps the final card fully reachable by scrolling.
+            .verticalScroll(rememberScrollState())
             .padding(horizontal = 8.dp)
-            .padding(top = 12.dp, bottom = LocalBottomBarPadding.current + 16.dp)
-            .verticalScroll(rememberScrollState()),
+            .padding(top = 12.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -908,6 +910,7 @@ private fun QuizLandingScreen(
                 }
             }
         }
+        Spacer(Modifier.height(LocalBottomBarPadding.current + 16.dp))
     }
 }
 
