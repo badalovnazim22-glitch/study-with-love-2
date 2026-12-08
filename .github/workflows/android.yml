@@ -7,12 +7,6 @@ on:
       - '**/*.md'
       - 'docs/**'
       - 'LICENSE*'
-  pull_request:
-    branches: [ main ]
-    paths-ignore:
-      - '**/*.md'
-      - 'docs/**'
-      - 'LICENSE*'
   workflow_dispatch:
 
 permissions:
@@ -24,7 +18,7 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  verify:
+  release:
     runs-on: ubuntu-latest
     env:
       ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
@@ -134,8 +128,7 @@ jobs:
           test ! -e app/build/generated/ksp
           # Avoid restoring partially-written KSP/Room outputs from the Gradle build cache.
           gradle :app:clean :app:testDebugUnitTest :app:lintDebug :app:assembleDebug --configuration-cache --configuration-cache-problems=warn --no-build-cache
-          # Keep pull-request feedback fast: only debug is validated on PRs.
-          # Build release in a second Gradle invocation on pushes/manual runs, after debug KSP is finished.
+          # Build the installable signed release after debug KSP has finished.
           if [[ -n "$ANDROID_KEYSTORE_BASE64" && -n "$ANDROID_KEYSTORE_PASSWORD" && -n "$ANDROID_KEY_ALIAS" && -n "$ANDROID_KEY_PASSWORD" ]]; then
             gradle :app:assembleRelease --configuration-cache --configuration-cache-problems=warn --no-build-cache
           fi
