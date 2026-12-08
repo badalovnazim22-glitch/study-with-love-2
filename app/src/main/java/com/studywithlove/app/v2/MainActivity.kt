@@ -289,7 +289,7 @@ private fun StudyWithLoveApp(settingsViewModel: SettingsViewModel) {
             ) {
                 when (destination) {
                     "settings" -> {
-                Column(modifier = Modifier.fillMaxSize().padding(horizontal = 22.dp, vertical = 18.dp)) {
+                Column(modifier = Modifier.fillMaxSize().padding(horizontal = 8.dp, vertical = 18.dp)) {
                     val view = LocalView.current
                     val audioManager = context.getSystemService(android.content.Context.AUDIO_SERVICE) as AudioManager
                     val remindersEnabled by settingsViewModel.studyReminders.collectAsStateWithLifecycle()
@@ -304,6 +304,16 @@ private fun StudyWithLoveApp(settingsViewModel: SettingsViewModel) {
                         } else {
                             settingsViewModel.setStudyReminders(false)
                             StudyReminderScheduler.cancel(context)
+                        }
+                    }
+                    val exactAlarmSettings = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
+                            (context.getSystemService(android.content.Context.ALARM_SERVICE) as android.app.AlarmManager).canScheduleExactAlarms()
+                        ) {
+                            if (remindersEnabled) StudyReminderScheduler.schedule(context, reminderHour, reminderMinute, reminderDays)
+                            kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO).launch {
+                                com.studywithlove.app.v2.data.planner.PlannerReminderScheduler.restoreAll(context.applicationContext)
+                            }
                         }
                     }
                     val hapticsEnabled by settingsViewModel.hapticsEnabled.collectAsStateWithLifecycle()
@@ -334,8 +344,17 @@ private fun StudyWithLoveApp(settingsViewModel: SettingsViewModel) {
                         deadlineRemindersEnabled = deadlineRemindersEnabled,
                         onDeadlineRemindersEnabledChange = { enabled ->
                             settingsViewModel.setDeadlineRemindersEnabled(enabled)
-                            kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO).launch {
-                                com.studywithlove.app.v2.data.planner.PlannerReminderScheduler.restoreAll(context.applicationContext)
+                            if (enabled && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
+                                !(context.getSystemService(android.content.Context.ALARM_SERVICE) as android.app.AlarmManager).canScheduleExactAlarms()
+                            ) {
+                                exactAlarmSettings.launch(
+                                    android.content.Intent(android.provider.Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM)
+                                        .setData(android.net.Uri.parse("package:${context.packageName}"))
+                                )
+                            } else {
+                                kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO).launch {
+                                    com.studywithlove.app.v2.data.planner.PlannerReminderScheduler.restoreAll(context.applicationContext)
+                                }
                             }
                         },
                         deadlineReminderTime = "%02d:%02d".format(deadlineReminderHour, deadlineReminderMinute),
@@ -354,6 +373,13 @@ private fun StudyWithLoveApp(settingsViewModel: SettingsViewModel) {
                             if (enabled) {
                                 if (Build.VERSION.SDK_INT >= 33 && ContextCompat.checkSelfPermission(context, android.Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
                                     notificationPermission.launch(android.Manifest.permission.POST_NOTIFICATIONS)
+                                } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
+                                    !(context.getSystemService(android.content.Context.ALARM_SERVICE) as android.app.AlarmManager).canScheduleExactAlarms()
+                                ) {
+                                    exactAlarmSettings.launch(
+                                        android.content.Intent(android.provider.Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM)
+                                            .setData(android.net.Uri.parse("package:${context.packageName}"))
+                                    )
                                 } else StudyReminderScheduler.schedule(context, reminderHour, reminderMinute, reminderDays)
                             } else StudyReminderScheduler.cancel(context)
                         },
@@ -545,7 +571,7 @@ private fun CleanBottomNavigation(
         modifier = Modifier
             .fillMaxWidth()
             .navigationBarsPadding()
-            .padding(horizontal = 16.dp, vertical = 8.dp)
+            .padding(horizontal = 16.dp, vertical = 14.dp)
     ) {
         Surface(
             modifier = Modifier

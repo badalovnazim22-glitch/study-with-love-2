@@ -18,6 +18,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -122,16 +123,23 @@ fun ProgressScreen(completedSessions: Int, bestQuizScore: Int = 0) {
             Text("${rewards.count { completed >= it.target }}/25",
                 color = colors.onSurfaceVariant, style = MaterialTheme.typography.labelMedium)
         }
-        rewards.chunked(3).forEach { row ->
+        val achievementColors = listOf(
+            Color(0xFFFFB74D), Color(0xFFFF7043), Color(0xFFFFCA28),
+            Color(0xFF64B5F6), Color(0xFF4DB6AC), Color(0xFF9575CD),
+            Color(0xFF7986CB), Color(0xFF4FC3F7), Color(0xFF81C784),
+            Color(0xFFF06292), Color(0xFFBA68C8), Color(0xFFFF8A65)
+        )
+        rewards.chunked(3).forEachIndexed { rowIndex, row ->
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                row.forEach { reward ->
+                row.forEachIndexed { columnIndex, reward ->
+                    val accent = achievementColors[(rowIndex * 3 + columnIndex) % achievementColors.size]
                     val unlocked = completed >= reward.target
                     val progress = (completed.toFloat() / reward.target).coerceIn(0f, 1f)
                     Card(
                         modifier = Modifier.weight(1f),
                         shape = RoundedCornerShape(18.dp),
                         colors = CardDefaults.cardColors(containerColor =
-                            if (unlocked) colors.primary.copy(alpha = 0.12f) else colors.surface)
+                            accent.copy(alpha = if (unlocked) 0.27f else 0.13f))
                     ) {
                         Box(Modifier.fillMaxWidth()) {
                             Text(
@@ -148,11 +156,11 @@ fun ProgressScreen(completedSessions: Int, bestQuizScore: Int = 0) {
                                 CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
                                     LinearProgressIndicator(progress = { progress },
                                         modifier = Modifier.fillMaxWidth().height(5.dp),
-                                        color = if (unlocked) colors.primary else colors.secondary,
+                                        color = accent,
                                         trackColor = colors.surfaceVariant)
                                 }
                                 Text(if (unlocked) "Открыто" else "$completed/${reward.target}",
-                                    color = if (unlocked) colors.primary else colors.onSurfaceVariant,
+                                    color = if (unlocked) accent else colors.onSurfaceVariant,
                                     style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.SemiBold)
                             }
                         }
