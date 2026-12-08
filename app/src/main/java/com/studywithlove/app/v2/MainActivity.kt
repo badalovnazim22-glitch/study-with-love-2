@@ -185,8 +185,7 @@ private fun StudyWithLoveApp(settingsViewModel: SettingsViewModel) {
     val backupScope = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }
     val density = LocalDensity.current
-    var bottomBarHeightPx by remember { mutableStateOf(0) }
-    val bottomBarHeight = with(density) { bottomBarHeightPx.toDp() }
+    var barHeight by remember { mutableStateOf(0.dp) }
     val exportBackupLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.CreateDocument("application/json")
     ) { uri ->
@@ -247,7 +246,7 @@ private fun StudyWithLoveApp(settingsViewModel: SettingsViewModel) {
             modifier = Modifier.fillMaxSize().statusBarsPadding().imePadding()
                 .padding(innerPadding)
                 // Keep the scroll viewport above the floating navigation on every screen.
-                .padding(bottom = if (!settingsOpen && bottomBarVisible) bottomBarHeight else 0.dp)
+                .padding(bottom = if (!settingsOpen && bottomBarVisible) barHeight else 0.dp)
                 .consumeWindowInsets(innerPadding),
             transitionSpec = {
                 (fadeIn(animationSpec = tween(190)) +
@@ -441,7 +440,7 @@ private fun StudyWithLoveApp(settingsViewModel: SettingsViewModel) {
                 modifier = Modifier.fillMaxSize(),
                 contentAlignment = Alignment.BottomCenter
             ) {
-                Box(modifier = Modifier.onSizeChanged { bottomBarHeightPx = it.height }) {
+                Box(modifier = Modifier.onSizeChanged { barHeight = with(density) { it.height.toDp() } }) {
                 CleanBottomNavigation(
                     selectedDestination = selectedModuleName ?: "home",
                     onDestinationSelected = { destination ->
@@ -463,7 +462,7 @@ private fun StudyWithLoveApp(settingsViewModel: SettingsViewModel) {
             modifier = Modifier.align(Alignment.BottomCenter)
                 .navigationBarsPadding()
                 .padding(horizontal = 16.dp)
-                .padding(bottom = if (!settingsOpen && bottomBarVisible) bottomBarHeight + 8.dp else 18.dp)
+                .padding(bottom = if (!settingsOpen && bottomBarVisible) barHeight + 8.dp else 18.dp)
         ) { data ->
             Snackbar(
                 modifier = Modifier.fillMaxWidth(),
