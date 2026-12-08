@@ -947,7 +947,7 @@ private fun QuizModeSelectionScreen(
                     )
                 )
             )
-            .padding(horizontal = 18.dp, vertical = 14.dp),
+            .padding(horizontal = 8.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         Row(
@@ -1187,8 +1187,8 @@ private fun QuizSetupScreen(
                 modeAccent.copy(alpha = glow).compositeOver(Color(0xFF19152E)),
                 Color(0xFF101326)
             )))
-            .padding(horizontal = 18.dp, vertical = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+            .padding(horizontal = 8.dp, vertical = 10.dp),
+        verticalArrangement = Arrangement.spacedBy(11.dp)
     ) {
         Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onBack) {
