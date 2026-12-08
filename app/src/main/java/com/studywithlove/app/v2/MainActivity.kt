@@ -304,7 +304,7 @@ private fun StudyWithLoveApp(settingsViewModel: SettingsViewModel) {
             label = "screen-transition"
         ) { destination ->
             CompositionLocalProvider(
-                LocalBottomBarPadding provides (if (!settingsOpen && bottomBarVisible) barHeight else 0.dp)
+                LocalBottomBarPadding provides (if (bottomBarVisible) barHeight else 0.dp)
             ) {
             saveableStateHolder.SaveableStateProvider(
                 key = if (destination == "QUIZ") "QUIZ-$quizEntryVersion" else destination
@@ -523,7 +523,7 @@ private fun StudyWithLoveApp(settingsViewModel: SettingsViewModel) {
         }
 
         // Draw navigation as a floating overlay; it must not reserve a Scaffold bottom-bar slot.
-        if (!settingsOpen && bottomBarVisible) {
+        if (bottomBarVisible) {
             Box(
                 modifier = Modifier.fillMaxSize(),
                 contentAlignment = Alignment.BottomCenter
@@ -544,15 +544,15 @@ private fun StudyWithLoveApp(settingsViewModel: SettingsViewModel) {
                 )
                 Box(modifier = Modifier.onSizeChanged { barHeight = with(density) { it.height.toDp() } }) {
                     CleanBottomNavigation(
-                        selectedDestination = selectedModuleName ?: "home",
+                        selectedDestination = if (settingsOpen) "SETTINGS" else selectedModuleName ?: "home",
                         onDestinationSelected = { destination ->
-                            settingsOpen = false
+                            settingsOpen = destination == "SETTINGS"
                             if (destination == "QUIZ" && selectedModuleName != "QUIZ") {
                                 quizEntryVersion += 1
                                 quizResultFullScreen = false
                                 quizModePickerFullScreen = false
                             }
-                            selectedModuleName = if (destination == "home") null else destination
+                            selectedModuleName = if (destination == "home" || destination == "SETTINGS") null else destination
                         }
                     )
                 }
@@ -564,7 +564,7 @@ private fun StudyWithLoveApp(settingsViewModel: SettingsViewModel) {
             modifier = Modifier.align(Alignment.BottomCenter)
                 .navigationBarsPadding()
                 .padding(horizontal = 16.dp)
-                .padding(bottom = if (!settingsOpen && bottomBarVisible) (barHeight - systemNavInset + 4.dp).coerceAtLeast(18.dp) else 18.dp)
+                .padding(bottom = if (bottomBarVisible) (barHeight - systemNavInset + 4.dp).coerceAtLeast(18.dp) else 18.dp)
         ) { data ->
             Snackbar(
                 modifier = Modifier.fillMaxWidth(),
