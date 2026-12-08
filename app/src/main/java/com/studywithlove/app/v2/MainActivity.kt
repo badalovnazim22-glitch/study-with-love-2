@@ -308,7 +308,7 @@ private fun StudyWithLoveApp(settingsViewModel: SettingsViewModel) {
                     }
                     val exactAlarmSettings = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
                         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
-                            (context.getSystemService(android.content.Context.ALARM_SERVICE) as android.app.AlarmManager).canScheduleExactAlarms() &&
+                            (context.getSystemService(android.content.Context.ALARM_SERVICE) as android.app.AlarmManager).canScheduleExactAlarms()
                         ) StudyReminderScheduler.schedule(context, reminderHour, reminderMinute, reminderDays)
                     }
                     val hapticsEnabled by settingsViewModel.hapticsEnabled.collectAsStateWithLifecycle()
