@@ -253,7 +253,7 @@ fun StudySessionScreen(
                         FocusTimerService.reset(context, value)
                     }
                     showTimeDialog = false
-                }, enabled = !isRunning && editedMinutes.toIntOrNull() in 1..180) {
+                }, enabled = !isRunning && (editedMinutes.toIntOrNull()?.let { it in 1..180 } == true)) {
                     Text("Сохранить")
                 }
             },
