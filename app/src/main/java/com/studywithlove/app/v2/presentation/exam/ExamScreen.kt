@@ -220,15 +220,15 @@ fun ExamScreen() {
                             Text(
                                 "Дни",
                                 modifier = Modifier.weight(1f).clip(RoundedCornerShape(20.dp))
-                                    .clickable { showWeeks = false }.padding(vertical = 8.dp),
-                                color = daysTint, fontSize = 11.sp, fontWeight = FontWeight.SemiBold,
+                                     .clickable { showWeeks = false }.padding(vertical = 5.dp),
+                                color = daysTint, fontSize = 10.sp, fontWeight = FontWeight.SemiBold,
                                 textAlign = androidx.compose.ui.text.style.TextAlign.Center
                             )
                             Text(
                                 "Недели",
                                 modifier = Modifier.weight(1f).clip(RoundedCornerShape(20.dp))
-                                    .clickable { showWeeks = true }.padding(vertical = 8.dp),
-                                color = weeksTint, fontSize = 12.sp, fontWeight = FontWeight.SemiBold,
+                                     .clickable { showWeeks = true }.padding(vertical = 5.dp),
+                                color = weeksTint, fontSize = 10.sp, fontWeight = FontWeight.SemiBold,
                                 textAlign = androidx.compose.ui.text.style.TextAlign.Center
                             )
                         }
