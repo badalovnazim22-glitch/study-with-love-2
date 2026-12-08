@@ -432,7 +432,7 @@ fun QuizScreen(onResultScreenChange: (Boolean) -> Unit = {}, onModePickerScreenC
                 }
             }
             if (finished) {
-                Surface(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(28.dp), color = MaterialTheme.colorScheme.surface, border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFF9D83E8).copy(alpha = 0.35f))) {
+                Surface(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(28.dp), color = MaterialTheme.colorScheme.surface, border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.35f))) {
                     Column(Modifier.padding(24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         Text("✨", fontSize = 34.sp)
                         Text("Викторина завершена", color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.ExtraBold)
@@ -476,19 +476,19 @@ fun QuizScreen(onResultScreenChange: (Boolean) -> Unit = {}, onModePickerScreenC
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text("ТВОИ ОЧКИ", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
                             Spacer(Modifier.weight(1f))
-                            Text("$score XP", color = Color.White, fontWeight = FontWeight.ExtraBold, fontSize = 21.sp)
+                            Text("$score XP", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.ExtraBold, fontSize = 21.sp)
                         }
                     }
                 }
             }
             if (mode == QuizMode.SPEED) {
                 Surface(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(17.dp),
-                    color = Color.White.copy(alpha = 0.055f),
-                    border = androidx.compose.foundation.BorderStroke(1.dp, Color.White.copy(alpha = 0.07f))) {
+                    color = MaterialTheme.colorScheme.surfaceVariant,
+                    border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f))) {
                     Column(Modifier.padding(horizontal = 15.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text("◷", color = quizModeAccent(mode), fontSize = 18.sp, fontWeight = FontWeight.Bold)
-                            Text("  ВРЕМЯ РАУНДА", color = Color(0xFFB9B3D2), style = MaterialTheme.typography.labelSmall,
+                            Text("  ВРЕМЯ РАУНДА", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelSmall,
                                 fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
                             Text("$remainingSeconds сек.", color = if (remainingSeconds <= 10) Color(0xFFFF7888) else Color.White,
                                 fontWeight = FontWeight.ExtraBold, fontSize = 16.sp)
@@ -611,11 +611,11 @@ private fun QuizResultScreen(
     onReplay: () -> Unit,
     onBack: () -> Unit
 ) {
-    val background = Color(0xFF211D32)
-    val cardColor = Color(0xFF2D2840)
-    val cardBorder = Color(0xFF403952)
-    val accent = Color(0xFFB7A4F4)
-    val secondary = Color(0xFFBDB7CB)
+    val background = MaterialTheme.colorScheme.background
+    val cardColor = MaterialTheme.colorScheme.surface
+    val cardBorder = MaterialTheme.colorScheme.outlineVariant
+    val accent = MaterialTheme.colorScheme.primary
+    val secondary = MaterialTheme.colorScheme.onSurfaceVariant
     val accuracy = (correctAnswers * 100) / totalQuestions.coerceAtLeast(1)
     val levelProgress = ((totalExperience + score) % 250) / 250f
     val achievement = when {
@@ -667,7 +667,7 @@ private fun QuizResultScreen(
                 ) {
                     Text("🏆", fontSize = 30.sp)
                     Spacer(Modifier.width(9.dp))
-                    Text(title, color = Color(0xFFF5F3FA),
+                    Text(title, color = MaterialTheme.colorScheme.onBackground,
                         style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
                 }
             } else {
@@ -686,14 +686,14 @@ private fun QuizResultScreen(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(3.dp)
                 ) {
-                    Text("$correctAnswers из $totalQuestions", color = Color.White,
+                    Text("$correctAnswers из $totalQuestions", color = MaterialTheme.colorScheme.onSurface,
                         fontSize = 46.sp, fontWeight = FontWeight.ExtraBold)
                     Text("правильных ответов", color = secondary, style = MaterialTheme.typography.bodyLarge)
                 }
             }
             if (mode != QuizMode.MARATHON) {
                 Text(description, color = secondary, style = MaterialTheme.typography.bodyMedium)
-                Text(progressDescription, color = Color(0xFFE5E1EF),
+                Text(progressDescription, color = MaterialTheme.colorScheme.onSurfaceVariant,
                     style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
             }
 
@@ -754,7 +754,7 @@ private fun QuizResultScreen(
                             progress = { levelProgress },
                             modifier = Modifier.fillMaxWidth().height(6.dp),
                             color = accent,
-                            trackColor = Color(0xFF494257)
+                            trackColor = MaterialTheme.colorScheme.surfaceVariant
                         )
                     }
                 }
@@ -804,7 +804,7 @@ private fun QuizResultScreen(
                     Text("ЛИЧНЫЙ РЕКОРД", color = secondary,
                         style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
                     Text(maxOf(bestScore, score).toString() + " очков",
-                        color = Color.White, style = MaterialTheme.typography.headlineSmall,
+                        color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.headlineSmall,
                         fontWeight = FontWeight.Bold)
                 }
             }
@@ -848,8 +848,8 @@ private fun ResultStatCard(
             modifier = Modifier.padding(horizontal = 12.dp, vertical = 14.dp),
             verticalArrangement = Arrangement.spacedBy(5.dp)
         ) {
-            Text(label, color = Color(0xFFBDB7CB), style = MaterialTheme.typography.bodySmall)
-            Text(value, color = Color.White, style = MaterialTheme.typography.titleLarge,
+            Text(label, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+            Text(value, color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.Bold)
         }
     }
