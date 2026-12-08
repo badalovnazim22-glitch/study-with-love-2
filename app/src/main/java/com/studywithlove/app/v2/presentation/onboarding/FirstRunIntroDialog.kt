@@ -159,7 +159,7 @@ fun FirstRunIntroDialog(
                                         fontSize = 38.sp, lineHeight = 44.sp, fontWeight = FontWeight.ExtraBold,
                                         textAlign = TextAlign.Center)
                                     Spacer(Modifier.height(14.dp))
-                                    Text("Давай знакомиться", color = OnboardingLilac,
+                                    Text("Давай знакомиться", color = Color(OnboardingLilac),
                                         style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold)
                                     Spacer(Modifier.height(42.dp))
                                     Text("Нажмите, чтобы продолжить", color = Color.White.copy(alpha = .72f),
