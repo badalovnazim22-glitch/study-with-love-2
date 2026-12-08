@@ -416,7 +416,7 @@ private fun StudyWithLoveApp(settingsViewModel: SettingsViewModel) {
                     "EXAM" -> Column(
                         modifier = Modifier.fillMaxSize()
                             .verticalScroll(rememberScrollState())
-                            .padding(horizontal = 22.dp, vertical = 18.dp)
+                            .padding(horizontal = 8.dp, vertical = 18.dp)
                     ) {
                         Text("Мой экзамен", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
                         Spacer(Modifier.height(18.dp))
