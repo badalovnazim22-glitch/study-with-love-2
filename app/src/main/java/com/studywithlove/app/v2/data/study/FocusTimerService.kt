@@ -54,7 +54,7 @@ class FocusTimerService : Service() {
             .putBoolean(KEY_RUNNING, true)
             .putBoolean(KEY_BREAK, intent.getBooleanExtra(EXTRA_IS_BREAK, false))
             .putInt(KEY_CYCLES, intent.getIntExtra(EXTRA_CYCLES, readSnapshot(this).completedCycles))
-            .putInt(KEY_DEFAULT_MINUTES, intent.getIntExtra(EXTRA_MINUTES, 25).coerceIn(15, 45))
+            .putInt(KEY_DEFAULT_MINUTES, intent.getIntExtra(EXTRA_MINUTES, 25).coerceIn(1, 180))
             .putLong(KEY_DEADLINE, deadlineMillis)
             .putString(KEY_SUBJECT, intent.getStringExtra(EXTRA_SUBJECT) ?: "Без предмета")
             .putLong(KEY_TASK_ID, intent.getLongExtra(EXTRA_TASK_ID, NO_ID))
@@ -92,7 +92,7 @@ class FocusTimerService : Service() {
 
     private fun resetTimer(minutes: Int) {
         handler.removeCallbacks(tickRunnable)
-        val safeMinutes = minutes.coerceIn(15, 45)
+        val safeMinutes = minutes.coerceIn(1, 180)
         prefs.edit()
             .putBoolean(KEY_RUNNING, false)
             .putBoolean(KEY_BREAK, false)
@@ -129,7 +129,7 @@ class FocusTimerService : Service() {
         handler.removeCallbacks(tickRunnable)
         val wasBreak = prefs.getBoolean(KEY_BREAK, false)
         val cycles = prefs.getInt(KEY_CYCLES, 0)
-        val defaultMinutes = prefs.getInt(KEY_DEFAULT_MINUTES, 25).coerceIn(15, 45)
+        val defaultMinutes = prefs.getInt(KEY_DEFAULT_MINUTES, 25).coerceIn(1, 180)
         prefs.edit().putBoolean(KEY_RUNNING, false).putLong(KEY_DEADLINE, 0L).apply()
 
         if (!wasBreak) {
@@ -294,7 +294,7 @@ class FocusTimerService : Service() {
                 isRunning = running && remaining > 0,
                 isBreak = prefs.getBoolean(KEY_BREAK, false),
                 completedCycles = prefs.getInt(KEY_CYCLES, 0),
-                defaultMinutes = prefs.getInt(KEY_DEFAULT_MINUTES, 25).coerceIn(15, 45),
+                defaultMinutes = prefs.getInt(KEY_DEFAULT_MINUTES, 25).coerceIn(1, 180),
                 deadlineMillis = if (running && remaining > 0) deadline else 0L
             )
         }
