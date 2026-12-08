@@ -25,7 +25,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.collectAsState
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -59,10 +59,11 @@ fun StudySessionScreen(
     val view = LocalView.current
     val context = LocalContext.current
     val plannerViewModel: PlannerViewModel = viewModel()
-    val tasks by plannerViewModel.tasks.collectAsState()
+    val tasks by plannerViewModel.tasks.collectAsStateWithLifecycle()
     val database = remember(context) { StudyDatabase.get(context) }
     val migrator = remember(context) { LegacyDataStoreMigrator(context.applicationContext, database) }
-    val lessons by database.studyLessonDao().observeAll().collectAsState(initial = emptyList())
+    val lessonsFlow = remember(database) { database.studyLessonDao().observeAll() }
+    val lessons by lessonsFlow.collectAsStateWithLifecycle(initialValue = emptyList())
     LaunchedEffect(migrator) { migrator.migrateIfNeeded() }
     var selectedLessonId by rememberSaveable { mutableStateOf<Long?>(null) }
     var selectedTaskId by rememberSaveable { mutableStateOf<Long?>(null) }
@@ -256,7 +257,8 @@ fun StudySessionScreen(
             }
         }
         Spacer(Modifier.height(18.dp))
-        val minutesBySubject by database.studySessionDao().observeMinutesBySubject().collectAsState(initial = emptyList())
+        val minutesBySubjectFlow = remember(database) { database.studySessionDao().observeMinutesBySubject() }
+        val minutesBySubject by minutesBySubjectFlow.collectAsStateWithLifecycle(initialValue = emptyList())
         Card(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(20.dp),

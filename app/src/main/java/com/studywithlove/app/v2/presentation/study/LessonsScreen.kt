@@ -26,7 +26,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
@@ -101,7 +101,7 @@ fun LessonsScreen() {
     val lessonsFlow = remember(database) {
         database.studyLessonDao().observeAll().map { rows -> rows.map { it.toLessonItem() } }
     }
-    val lessons by lessonsFlow.collectAsState(initial = emptyList())
+    val lessons by lessonsFlow.collectAsStateWithLifecycle(initialValue = emptyList())
     LaunchedEffect(migrator) { migrator.migrateIfNeeded() }
     var newLessonTitle by rememberSaveable { mutableStateOf("") }
     var showAddLesson by rememberSaveable { mutableStateOf(false) }

@@ -1,14 +1,14 @@
 package com.studywithlove.app.v2.presentation.planner
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import com.studywithlove.app.v2.presentation.navigation.LocalBottomBarPadding
 import androidx.compose.material.icons.Icons
@@ -33,7 +33,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -58,11 +58,12 @@ import java.util.Locale
 @Composable
 fun PlannerScreen() {
     val plannerViewModel: PlannerViewModel = viewModel()
-    val tasks by plannerViewModel.tasks.collectAsState()
+    val tasks by plannerViewModel.tasks.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val database = remember(context) { StudyDatabase.get(context) }
     val migrator = remember(context) { LegacyDataStoreMigrator(context.applicationContext, database) }
-    val lessons by database.studyLessonDao().observeAll().collectAsState(initial = emptyList())
+    val lessonsFlow = remember(database) { database.studyLessonDao().observeAll() }
+    val lessons by lessonsFlow.collectAsStateWithLifecycle(initialValue = emptyList())
     LaunchedEffect(migrator) { migrator.migrateIfNeeded() }
     var selectedLessonId by rememberSaveable { mutableStateOf<Long?>(null) }
     var lessonMenuExpanded by remember { mutableStateOf(false) }
@@ -75,100 +76,102 @@ fun PlannerScreen() {
     val scope = rememberCoroutineScope()
     val dateFormatter = remember { SimpleDateFormat("d MMM yyyy", Locale("ru")) }
 
-    Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        Text(
-            "МОИ УРОКИ",
-            color = MaterialTheme.colorScheme.primary,
-            style = MaterialTheme.typography.labelLarge,
-            fontWeight = FontWeight.Bold
-        )
-        Card(
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(22.dp),
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
-        ) {
-            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text(
-                    if (editingTaskId == null) "Список уроков" else "Редактирование урока",
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Bold
-                )
-                Text("Изучено: $completedCount из ${tasks.size}",
-                    color = MaterialTheme.colorScheme.onSurfaceVariant)
-                OutlinedTextField(
-                    value = newTask,
-                    onValueChange = { newTask = it },
-                    modifier = Modifier.fillMaxWidth(),
-                    singleLine = true,
-                    label = { Text("Название урока") },
-                    placeholder = { Text("Например, основы английской грамматики") }
-                )
-                OutlinedButton(onClick = { lessonMenuExpanded = true }, modifier = Modifier.fillMaxWidth()) {
-                    Text(lessons.firstOrNull { it.id == selectedLessonId }?.title ?: "Выбрать предмет / урок")
-                }
-                DropdownMenu(expanded = lessonMenuExpanded, onDismissRequest = { lessonMenuExpanded = false }) {
-                    DropdownMenuItem(text = { Text("Без привязки к уроку") }, onClick = { selectedLessonId = null; lessonMenuExpanded = false })
-                    lessons.forEach { lesson -> DropdownMenuItem(text = { Text(lesson.title) }, onClick = { selectedLessonId = lesson.id; lessonMenuExpanded = false }) }
-                }
-                OutlinedButton(onClick = { showDatePicker = true }, modifier = Modifier.fillMaxWidth()) {
-                    Text(dueDateMillis?.let { "Срок: ${dateFormatter.format(Date(it))}" } ?: "Добавить дату урока")
-                }
-                if (dueDateMillis != null) {
-                    TextButton(onClick = { dueDateMillis = null }, modifier = Modifier.align(Alignment.End)) {
-                        Text("Убрать дату")
-                    }
-                }
-                Button(
-                    onClick = {
-                        val value = newTask.trim()
-                        if (value.isNotEmpty()) {
-                            val currentEditId = editingTaskId
-                            if (currentEditId == null) plannerViewModel.addTask(value, dueDateMillis, lessons.firstOrNull { it.id == selectedLessonId }?.title ?: "Без предмета", selectedLessonId)
-                            else plannerViewModel.updateTask(currentEditId, value, dueDateMillis, lessons.firstOrNull { it.id == selectedLessonId }?.title ?: "Без предмета", selectedLessonId)
-                            newTask = ""
-                            dueDateMillis = null
-                            selectedLessonId = null
-                            editingTaskId = null
+    LazyColumn(
+        modifier = Modifier.fillMaxWidth(),
+        contentPadding = PaddingValues(bottom = LocalBottomBarPadding.current + 16.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
+    ) {
+        item {
+                    Text(
+                        "МОИ УРОКИ",
+                        color = MaterialTheme.colorScheme.primary,
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Card(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(22.dp),
+                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+                    ) {
+                        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Text(
+                                if (editingTaskId == null) "Список уроков" else "Редактирование урока",
+                                style = MaterialTheme.typography.titleLarge,
+                                fontWeight = FontWeight.Bold
+                            )
+                            Text("Изучено: $completedCount из ${tasks.size}",
+                                color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            OutlinedTextField(
+                                value = newTask,
+                                onValueChange = { newTask = it },
+                                modifier = Modifier.fillMaxWidth(),
+                                singleLine = true,
+                                label = { Text("Название урока") },
+                                placeholder = { Text("Например, основы английской грамматики") }
+                            )
+                            OutlinedButton(onClick = { lessonMenuExpanded = true }, modifier = Modifier.fillMaxWidth()) {
+                                Text(lessons.firstOrNull { it.id == selectedLessonId }?.title ?: "Выбрать предмет / урок")
+                            }
+                            DropdownMenu(expanded = lessonMenuExpanded, onDismissRequest = { lessonMenuExpanded = false }) {
+                                DropdownMenuItem(text = { Text("Без привязки к уроку") }, onClick = { selectedLessonId = null; lessonMenuExpanded = false })
+                                lessons.forEach { lesson -> DropdownMenuItem(text = { Text(lesson.title) }, onClick = { selectedLessonId = lesson.id; lessonMenuExpanded = false }) }
+                            }
+                            OutlinedButton(onClick = { showDatePicker = true }, modifier = Modifier.fillMaxWidth()) {
+                                Text(dueDateMillis?.let { "Срок: ${dateFormatter.format(Date(it))}" } ?: "Добавить дату урока")
+                            }
+                            if (dueDateMillis != null) {
+                                TextButton(onClick = { dueDateMillis = null }, modifier = Modifier.align(Alignment.End)) {
+                                    Text("Убрать дату")
+                                }
+                            }
+                            Button(
+                                onClick = {
+                                    val value = newTask.trim()
+                                    if (value.isNotEmpty()) {
+                                        val currentEditId = editingTaskId
+                                        if (currentEditId == null) plannerViewModel.addTask(value, dueDateMillis, lessons.firstOrNull { it.id == selectedLessonId }?.title ?: "Без предмета", selectedLessonId)
+                                        else plannerViewModel.updateTask(currentEditId, value, dueDateMillis, lessons.firstOrNull { it.id == selectedLessonId }?.title ?: "Без предмета", selectedLessonId)
+                                        newTask = ""
+                                        dueDateMillis = null
+                                        selectedLessonId = null
+                                        editingTaskId = null
+                                    }
+                                },
+                                enabled = newTask.isNotBlank(),
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Text(if (editingTaskId == null) "Добавить урок" else "Сохранить изменения")
+                            }
+                            if (editingTaskId != null) {
+                                TextButton(onClick = {
+                                    newTask = ""
+                                    dueDateMillis = null
+                                    editingTaskId = null
+                                }, modifier = Modifier.align(Alignment.End)) {
+                                    Text("Отменить редактирование")
+                                }
+                            }
                         }
-                    },
-                    enabled = newTask.isNotBlank(),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Text(if (editingTaskId == null) "Добавить урок" else "Сохранить изменения")
-                }
-                if (editingTaskId != null) {
-                    TextButton(onClick = {
-                        newTask = ""
-                        dueDateMillis = null
-                        editingTaskId = null
-                    }, modifier = Modifier.align(Alignment.End)) {
-                        Text("Отменить редактирование")
                     }
-                }
-            }
         }
 
         if (tasks.isEmpty()) {
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(20.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
-            ) {
-                Text(
-                    "Пока уроков нет. Добавь первый урок, который хочешь изучить.",
-                    modifier = Modifier.padding(18.dp),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
+            item {             Card(
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(20.dp),
+                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+                        ) {
+                            Text(
+                                "Пока уроков нет. Добавь первый урок, который хочешь изучить.",
+                                modifier = Modifier.padding(18.dp),
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        } }
         } else {
-            Text("МОИ УРОКИ", style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant)
-            LazyColumn(
-                contentPadding = PaddingValues(bottom = LocalBottomBarPadding.current + 16.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                items(tasks, key = { it.id }) { task ->
-                    Card(
+            item {             Text("МОИ УРОКИ", style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant) }
+            items(items = tasks, key = { it.id }) { task ->
+            Card(
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(18.dp),
                         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
@@ -227,10 +230,9 @@ fun PlannerScreen() {
                             }
                         }
                     }
-                }
             }
         }
-        SnackbarHost(hostState = snackbarHostState)
+        item { SnackbarHost(hostState = snackbarHostState) }
     }
 
     if (showDatePicker) {

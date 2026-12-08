@@ -30,6 +30,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -130,21 +131,25 @@ fun AtmosphereScreen() {
     }
 
     val transition = rememberInfiniteTransition(label = "atmosphere-visuals")
-    val motion by transition.animateFloat(
+    // Keep the artwork still while sound is paused; resume motion only during playback.
+    val motionState = if (playing) transition.animateFloat(
         initialValue = 0f, targetValue = 1f,
         animationSpec = infiniteRepeatable(tween(5200, easing = LinearEasing), RepeatMode.Restart),
         label = "motion"
-    )
-    val wave by transition.animateFloat(
+    ) else remember { mutableFloatStateOf(0f) }
+    val waveState = if (playing) transition.animateFloat(
         initialValue = 0f, targetValue = 2f * PI.toFloat(),
         animationSpec = infiniteRepeatable(tween(6200, easing = LinearEasing), RepeatMode.Restart),
         label = "wave"
-    )
-    val pulse by transition.animateFloat(
+    ) else remember { mutableFloatStateOf(0f) }
+    val pulseState = if (playing) transition.animateFloat(
         initialValue = 0.72f, targetValue = 1.18f,
         animationSpec = infiniteRepeatable(tween(1700), RepeatMode.Reverse),
         label = "pulse"
-    )
+    ) else remember { mutableFloatStateOf(0.72f) }
+    val motion by motionState
+    val wave by waveState
+    val pulse by pulseState
 
     Column(verticalArrangement = Arrangement.spacedBy(14.dp), modifier = Modifier.fillMaxWidth()) {
         Card(

@@ -60,17 +60,16 @@ fun ModuleDestination(
         modifier = Modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
-            .padding(
-                horizontal = if (module == StudyModule.QUIZ) 0.dp else contentHorizontalPadding,
-                vertical = if (module == StudyModule.QUIZ) 0.dp else 18.dp
-            )
+            // Keep the scroll viewport behind the floating bottom navigation.
+            // A bottom spacer below the screen content provides the scrollable clearance.
             .then(
                 if (scrolls) {
                     Modifier.verticalScroll(rememberScrollState())
-                } else if (module != StudyModule.QUIZ) {
-                    // The planner is not scrollable, so keep its full content above the bar.
-                    Modifier.padding(bottom = LocalBottomBarPadding.current)
                 } else Modifier
+            )
+            .padding(
+                horizontal = if (module == StudyModule.QUIZ) 0.dp else contentHorizontalPadding,
+                vertical = if (module == StudyModule.QUIZ) 0.dp else 18.dp
             ),
         verticalArrangement = Arrangement.Top
     ) {
