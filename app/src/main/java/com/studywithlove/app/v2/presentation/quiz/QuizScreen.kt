@@ -16,6 +16,7 @@ import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.draw.scale
+import androidx.compose.ui.draw.alpha
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
@@ -823,29 +824,33 @@ private fun QuizLandingScreen(
                 fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onBackground)
         }
         Card(
-            modifier = Modifier.fillMaxWidth().height(188.dp),
+            modifier = Modifier.fillMaxWidth().height(154.dp),
             shape = RoundedCornerShape(26.dp),
             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)
         ) {
-            Row(
-                modifier = Modifier.fillMaxSize().padding(20.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(9.dp)) {
+            Box(Modifier.fillMaxSize()) {
+                Text(
+                    "🏆",
+                    modifier = Modifier.align(Alignment.CenterEnd).padding(end = 8.dp).alpha(0.13f),
+                    fontSize = 92.sp
+                )
+                Column(
+                    Modifier.fillMaxSize().padding(horizontal = 18.dp, vertical = 14.dp).padding(end = 38.dp),
+                    verticalArrangement = Arrangement.spacedBy(7.dp),
+                    horizontalAlignment = Alignment.Start
+                ) {
                     Text("ТВОЙ УЧЕБНЫЙ ВЫЗОВ",
                         color = MaterialTheme.colorScheme.primary,
                         style = MaterialTheme.typography.labelMedium,
                         fontWeight = FontWeight.Bold)
                     Text("Проверь свои знания",
                         color = MaterialTheme.colorScheme.onPrimaryContainer,
-                        style = MaterialTheme.typography.headlineSmall,
+                        style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.Bold)
                     Text("Выбирай предмет, проходи уровни и улучшай личный рекорд",
                         color = MaterialTheme.colorScheme.onPrimaryContainer,
                         style = MaterialTheme.typography.bodySmall)
                 }
-                Text("🏆", style = MaterialTheme.typography.displayLarge)
             }
         }
         Text("Выбери предмет", style = MaterialTheme.typography.titleLarge,

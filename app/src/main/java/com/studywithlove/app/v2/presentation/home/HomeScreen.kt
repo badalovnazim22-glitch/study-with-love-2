@@ -65,13 +65,13 @@ fun HomeScreen(
 ) {
     val colors = MaterialTheme.colorScheme
     val screenWidthDp = LocalConfiguration.current.screenWidthDp
-    val horizontalPadding = if (screenWidthDp < 360) 14.dp else 20.dp
+    val horizontalPadding = (screenWidthDp * 0.05f).coerceIn(12f, 48f).dp
     Column(
         modifier = Modifier
             .fillMaxSize()
             .background(colors.background)
             .padding(horizontal = horizontalPadding)
-            .padding(top = 14.dp, bottom = LocalBottomBarPadding.current + 16.dp)
+            .padding(top = 14.dp, bottom = LocalBottomBarPadding.current + 32.dp)
             .verticalScroll(rememberScrollState())
     ) {
         Row(

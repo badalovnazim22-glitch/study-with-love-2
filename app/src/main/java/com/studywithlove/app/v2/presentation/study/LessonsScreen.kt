@@ -2,6 +2,12 @@ package com.studywithlove.app.v2.presentation.study
 
 import android.content.Context
 import android.util.Base64
+import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
@@ -24,6 +30,12 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -52,6 +64,7 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.delay
 
 internal val Context.lessonsDataStore by preferencesDataStore(name = "study_lessons")
 private val lessonsKey = stringPreferencesKey("lessons_v1")
@@ -103,12 +116,21 @@ fun LessonsScreen() {
     }
     val lessons by lessonsFlow.collectAsStateWithLifecycle(initialValue = emptyList())
     LaunchedEffect(migrator) { migrator.migrateIfNeeded() }
+
     var newLessonTitle by rememberSaveable { mutableStateOf("") }
-    var showAddLesson by rememberSaveable { mutableStateOf(false) }
+    var isCreatingLesson by rememberSaveable { mutableStateOf(false) }
     var selectedLessonId by rememberSaveable { mutableStateOf<Long?>(null) }
     var newTopicTitle by rememberSaveable { mutableStateOf("") }
-    var showAddTopic by rememberSaveable { mutableStateOf(false) }
     var pendingDeleteId by rememberSaveable { mutableStateOf<Long?>(null) }
+    val deletingIds = remember { mutableStateListOf<Long>() }
+    val selectedLesson = lessons.firstOrNull { it.id == selectedLessonId }
+
+    BackHandler(enabled = isCreatingLesson || selectedLessonId != null) {
+        if (isCreatingLesson) isCreatingLesson = false else selectedLessonId = null
+    }
+    LaunchedEffect(lessons) {
+        deletingIds.removeAll { id -> lessons.none { it.id == id } }
+    }
 
     fun save(items: List<LessonItem>) {
         scope.launch {
@@ -120,130 +142,164 @@ fun LessonsScreen() {
         }
     }
 
-    val selectedLesson = lessons.firstOrNull { it.id == selectedLessonId }
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        val mathLesson = lessons.firstOrNull { it.title.equals("Математика", ignoreCase = true) }
-        if (mathLesson == null) {
-            MathLessonCard(onClick = {
-                save(listOf(LessonItem(System.currentTimeMillis(), "Математика", emptyList())) + lessons)
-            }, onLongClick = { })
-            AddLessonButton { showAddLesson = true }
-        } else {
-            MathLessonCard(
-                topicCount = mathLesson.topics.size,
-                onClick = { selectedLessonId = mathLesson.id },
-                onLongClick = { pendingDeleteId = mathLesson.id }
-            )
-            AddLessonButton { showAddLesson = true }
-        }
-        lessons.filterNot { it.title.equals("Математика", ignoreCase = true) }.forEach { lesson ->
-            Card(
-                modifier = Modifier.fillMaxWidth().combinedClickable(
-                    onClick = { selectedLessonId = lesson.id },
-                    onLongClick = { pendingDeleteId = lesson.id }
-                ),
-                shape = RoundedCornerShape(20.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
-            ) {
-                Column(Modifier.padding(horizontal = 17.dp, vertical = 15.dp)) {
-                    Text(lesson.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                    Spacer(Modifier.height(4.dp))
-                    Text(
-                        if (lesson.topics.isEmpty()) "Тем пока нет" else "Тем: ${lesson.topics.size}",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
+    Column(
+        modifier = Modifier.fillMaxWidth().animateContentSize(),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        when {
+            isCreatingLesson -> {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    IconButton(onClick = { isCreatingLesson = false }) {
+                        Icon(Icons.Rounded.ArrowBack, contentDescription = "Назад")
+                    }
+                    Text("Новый урок", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                }
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(22.dp),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+                ) {
+                    Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                        Text("Создай собственный урок", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                        OutlinedTextField(
+                            value = newLessonTitle,
+                            onValueChange = { newLessonTitle = it },
+                            label = { Text("Название урока") },
+                            singleLine = true,
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(16.dp)
+                        )
+                        Button(
+                            onClick = {
+                                val title = newLessonTitle.trim()
+                                if (title.isNotEmpty() && lessons.none { it.title.equals(title, ignoreCase = true) }) {
+                                    save(lessons + LessonItem(System.currentTimeMillis(), title, emptyList()))
+                                    newLessonTitle = ""
+                                    isCreatingLesson = false
+                                }
+                            },
+                            enabled = newLessonTitle.isNotBlank() && lessons.none { it.title.equals(newLessonTitle.trim(), ignoreCase = true) },
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(16.dp)
+                        ) { Text("Создать урок") }
+                    }
                 }
             }
-            AddLessonButton { showAddLesson = true }
-        }
-    }
 
-    if (showAddLesson) {
-        AlertDialog(
-            onDismissRequest = { showAddLesson = false },
-            title = { Text("Новый урок") },
-            text = {
-                OutlinedTextField(
-                    value = newLessonTitle,
-                    onValueChange = { newLessonTitle = it },
-                    label = { Text("Название урока") },
-                    singleLine = true
-                )
-            },
-            confirmButton = {
-                TextButton(onClick = {
-                    val title = newLessonTitle.trim()
-                    if (title.isNotEmpty()) {
-                        if (title.equals("Математика", ignoreCase = true) && lessons.any { it.title.equals("Математика", true) }) {
-                            newLessonTitle = ""
-                            showAddLesson = false
-                        } else {
-                            save(lessons + LessonItem(System.currentTimeMillis(), title, emptyList()))
-                            newLessonTitle = ""
-                            showAddLesson = false
-                        }
+            selectedLesson != null -> {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    IconButton(onClick = { selectedLessonId = null; newTopicTitle = "" }) {
+                        Icon(Icons.Rounded.ArrowBack, contentDescription = "Назад к урокам")
                     }
-                }) { Text("Добавить") }
-            },
-            dismissButton = { TextButton(onClick = { showAddLesson = false }) { Text("Отмена") } }
-        )
-    }
+                    Column(Modifier.weight(1f)) {
+                        Text(selectedLesson.title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                        Text("Материалы и темы урока", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(22.dp),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+                ) {
+                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Text("Мои темы", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                        if (selectedLesson.topics.isEmpty()) {
+                            Text("Пока нет тем. Добавь первую ниже.", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+                        } else {
+                            selectedLesson.topics.forEachIndexed { index, topic ->
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Text("${index + 1}.", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
+                                    Text(topic, modifier = Modifier.weight(1f).padding(start = 8.dp))
+                                    IconButton(onClick = {
+                                        save(lessons.map { item ->
+                                            if (item.id == selectedLesson.id) item.copy(topics = item.topics.filterIndexed { i, _ -> i != index }) else item
+                                        })
+                                    }) {
+                                        Icon(Icons.Rounded.Delete, contentDescription = "Удалить тему", tint = MaterialTheme.colorScheme.error)
+                                    }
+                                }
+                            }
+                        }
+                        Spacer(Modifier.fillMaxWidth().height(1.dp).background(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)))
+                        Text("Добавить свою тему", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                        OutlinedTextField(
+                            value = newTopicTitle,
+                            onValueChange = { newTopicTitle = it },
+                            label = { Text("Название темы") },
+                            singleLine = true,
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(16.dp)
+                        )
+                        Button(
+                            onClick = {
+                                val topic = newTopicTitle.trim()
+                                if (topic.isNotEmpty()) {
+                                    save(lessons.map { item ->
+                                        if (item.id == selectedLesson.id) item.copy(topics = item.topics + topic) else item
+                                    })
+                                    newTopicTitle = ""
+                                }
+                            },
+                            enabled = newTopicTitle.isNotBlank(),
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(16.dp)
+                        ) { Icon(Icons.Rounded.Add, contentDescription = null); Spacer(Modifier.size(6.dp)); Text("Добавить тему") }
+                    }
+                }
+            }
 
-    if (selectedLesson != null) {
-        AlertDialog(
-            onDismissRequest = { selectedLessonId = null },
-            title = { Text(selectedLesson.title) },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    if (selectedLesson.topics.isEmpty()) {
-                        Text("Темы ещё не добавлены", color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    } else {
-                        selectedLesson.topics.forEachIndexed { index, topic ->
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Text("${index + 1}.", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
-                                Text(topic, modifier = Modifier.weight(1f).padding(start = 8.dp))
-                                TextButton(onClick = {
-                                    save(lessons.map { if (it.id == selectedLesson.id) it.copy(topics = it.topics - topic) else it })
-                                }) { Text("Убрать") }
+            else -> {
+                val mathLesson = lessons.firstOrNull { it.title.equals("Математика", ignoreCase = true) }
+                if (mathLesson == null) {
+                    MathLessonCard(onClick = {
+                        save(listOf(LessonItem(System.currentTimeMillis(), "Математика", emptyList())) + lessons)
+                    }, onLongClick = { })
+                } else {
+                    AnimatedVisibility(
+                        visible = mathLesson.id !in deletingIds,
+                        exit = fadeOut(tween(220)) + shrinkVertically(tween(220))
+                    ) {
+                        MathLessonCard(
+                            topicCount = mathLesson.topics.size,
+                            onClick = { selectedLessonId = mathLesson.id },
+                            onLongClick = { pendingDeleteId = mathLesson.id }
+                        )
+                    }
+                }
+                val customLessons = lessons.filterNot { it.title.equals("Математика", ignoreCase = true) }
+                customLessons.forEachIndexed { index, lesson ->
+                    if (index == customLessons.lastIndex) {
+                        AddLessonButton { newLessonTitle = ""; isCreatingLesson = true }
+                    }
+                    AnimatedVisibility(
+                        visible = lesson.id !in deletingIds,
+                        exit = fadeOut(tween(220)) + shrinkVertically(tween(220))
+                    ) {
+                        Card(
+                            modifier = Modifier.fillMaxWidth().animateContentSize().combinedClickable(
+                                onClick = { selectedLessonId = lesson.id },
+                                onLongClick = { pendingDeleteId = lesson.id }
+                            ),
+                            shape = RoundedCornerShape(20.dp),
+                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+                        ) {
+                            Column(Modifier.padding(horizontal = 17.dp, vertical = 15.dp)) {
+                                Text(lesson.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                                Spacer(Modifier.height(4.dp))
+                                Text(
+                                    if (lesson.topics.isEmpty()) "Тем пока нет" else "Тем: ${lesson.topics.size}",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
                             }
                         }
                     }
                 }
-            },
-            confirmButton = {
-                TextButton(onClick = { selectedLessonId = null }) { Text("Готово") }
-            },
-            dismissButton = {
-                TextButton(onClick = { newTopicTitle = ""; showAddTopic = true }) { Text("＋ Добавить тему") }
+                if (customLessons.isEmpty()) {
+                    AddLessonButton { newLessonTitle = ""; isCreatingLesson = true }
+                }
             }
-        )
-    }
-
-    if (showAddTopic && selectedLesson != null) {
-        AlertDialog(
-            onDismissRequest = { showAddTopic = false },
-            title = { Text("Новая тема") },
-            text = {
-                OutlinedTextField(
-                    value = newTopicTitle,
-                    onValueChange = { newTopicTitle = it },
-                    label = { Text("Название темы") },
-                    singleLine = true
-                )
-            },
-            confirmButton = {
-                TextButton(onClick = {
-                    val topic = newTopicTitle.trim()
-                    if (topic.isNotEmpty()) {
-                        save(lessons.map { if (it.id == selectedLesson.id) it.copy(topics = it.topics + topic) else it })
-                        newTopicTitle = ""
-                        showAddTopic = false
-                    }
-                }) { Text("Добавить") }
-            },
-            dismissButton = { TextButton(onClick = { showAddTopic = false }) { Text("Отмена") } }
-        )
+        }
     }
 
     pendingDeleteId?.let { id ->
@@ -255,9 +311,12 @@ fun LessonsScreen() {
                 text = { Text("Урок «${target.title}» и его список тем будут удалены.") },
                 confirmButton = {
                     TextButton(onClick = {
-                        save(lessons.filterNot { it.id == id })
-                        if (selectedLessonId == id) selectedLessonId = null
                         pendingDeleteId = null
+                        deletingIds.add(id)
+                        scope.launch {
+                            delay(240)
+                            save(lessons.filterNot { it.id == id })
+                        }
                     }) { Text("Удалить") }
                 },
                 dismissButton = { TextButton(onClick = { pendingDeleteId = null }) { Text("Отмена") } }
