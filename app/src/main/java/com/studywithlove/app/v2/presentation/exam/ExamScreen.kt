@@ -160,7 +160,7 @@ fun ExamScreen() {
                             label = "exam-countdown-progress"
                         )
                         val displayedCount = if (showWeeks) daysLeft.coerceAtLeast(0) / 7 else daysLeft.coerceAtLeast(0)
-                        Box(Modifier.size(88.dp), contentAlignment = Alignment.Center) {
+                        Box(Modifier.size(width = 104.dp, height = 76.dp), contentAlignment = Alignment.Center) {
                             Canvas(Modifier.fillMaxSize()) {
                                 val inset = indicatorStrokeWidth / 2f + 2.dp.toPx()
                                 val arcSize = androidx.compose.ui.geometry.Size(size.width - inset * 2, size.height - inset * 2)
@@ -187,7 +187,7 @@ fun ExamScreen() {
                             }
                             Column(
                                 horizontalAlignment = Alignment.CenterHorizontally,
-                                modifier = Modifier.align(Alignment.Center).padding(top = 17.dp)
+                                modifier = Modifier.align(Alignment.Center).padding(top = 9.dp)
                             ) {
                                 Text(displayedCount.toString(), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.ExtraBold)
                                 Text(if (showWeeks) "недель" else "дней", style = MaterialTheme.typography.labelSmall)
