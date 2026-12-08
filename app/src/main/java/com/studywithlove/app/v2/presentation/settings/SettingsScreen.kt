@@ -31,6 +31,7 @@ import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Storage
 import androidx.compose.material.icons.rounded.ArrowForwardIos
 import androidx.compose.material.icons.rounded.ArrowBack
+import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -51,6 +52,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -90,6 +92,10 @@ fun SettingsScreen(
     entryKey: Int = 0
 ) {
     var selectedCategory by rememberSaveable(entryKey) { mutableStateOf<String?>(null) }
+    var settingsEntered by rememberSaveable(entryKey) { mutableStateOf(false) }
+    LaunchedEffect(entryKey) { settingsEntered = true }
+    val entryScale by animateFloatAsState(if (settingsEntered) 1f else 0.965f, tween(260), label = "settings-entry-scale")
+    val entryAlpha by animateFloatAsState(if (settingsEntered) 1f else 0f, tween(260), label = "settings-entry-alpha")
     BackHandler(enabled = selectedCategory != null) { selectedCategory = null }
     val categories = listOf(
         Triple("appearance", "Внешний вид", "Тема и оформление"),
@@ -99,7 +105,7 @@ fun SettingsScreen(
         Triple("about", "О приложении", "Версия и обновления")
     )
     Column(
-        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
+        modifier = Modifier.fillMaxSize().graphicsLayer(scaleX = entryScale, scaleY = entryScale, alpha = entryAlpha).verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -113,8 +119,12 @@ fun SettingsScreen(
                 color = MaterialTheme.colorScheme.onBackground
             )
         }
-        if (selectedCategory == null) {
-            Text("ПЕРСОНАЛИЗАЦИЯ", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp)
+        Crossfade(
+            targetState = selectedCategory,
+            animationSpec = tween(220),
+            label = "settings-category-transition"
+        ) { category ->
+            if (category == null) {
             categories.forEach { (key, title, subtitle) ->
                 val icon: @Composable () -> Unit = {
                     when (key) {
@@ -127,8 +137,8 @@ fun SettingsScreen(
                 }
                 SettingsCategoryEntry(icon, title, subtitle) { selectedCategory = key }
             }
-        } else {
-            when (selectedCategory) {
+            } else {
+            when (category) {
                 "appearance" -> SettingsGroup {
                     SettingSwitch("Тёмная тема", "Комфортное оформление при слабом освещении", darkTheme, onDarkThemeChange)
                     SettingsDivider()
@@ -236,6 +246,7 @@ fun SettingsScreen(
                 }
                 "about" -> UpdateSettingsCard(info = updateDownloadInfo, onCheckUpdates = onCheckUpdates, onInstall = onInstallUpdate)
                 "data" -> BackupSettingsCard(onExport = onExportBackup, onImport = onImportBackup)
+            }
             }
         }
         Spacer(Modifier.height(8.dp))

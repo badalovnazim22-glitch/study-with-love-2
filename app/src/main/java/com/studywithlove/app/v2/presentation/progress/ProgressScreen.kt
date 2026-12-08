@@ -1,6 +1,7 @@
 package com.studywithlove.app.v2.presentation.progress
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -17,6 +18,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.LayoutDirection
@@ -119,7 +122,7 @@ fun ProgressScreen(completedSessions: Int, bestQuizScore: Int = 0) {
             Text("${rewards.count { completed >= it.target }}/25",
                 color = colors.onSurfaceVariant, style = MaterialTheme.typography.labelMedium)
         }
-        rewards.chunked(2).forEach { row ->
+        rewards.chunked(3).forEach { row ->
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 row.forEach { reward ->
                     val unlocked = completed >= reward.target
@@ -130,21 +133,28 @@ fun ProgressScreen(completedSessions: Int, bestQuizScore: Int = 0) {
                         colors = CardDefaults.cardColors(containerColor =
                             if (unlocked) colors.primary.copy(alpha = 0.12f) else colors.surface)
                     ) {
-                        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                            Text(reward.icon, style = MaterialTheme.typography.headlineSmall)
-                            Text(reward.title, color = colors.onSurface, fontWeight = FontWeight.Bold,
-                                style = MaterialTheme.typography.titleSmall)
-                            Text(reward.description, color = colors.onSurfaceVariant,
-                                style = MaterialTheme.typography.labelSmall, minLines = 2)
-                            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-                                LinearProgressIndicator(progress = { progress },
-                                    modifier = Modifier.fillMaxWidth().height(5.dp),
-                                    color = if (unlocked) colors.primary else colors.secondary,
-                                    trackColor = colors.surfaceVariant)
+                        Box(Modifier.fillMaxWidth()) {
+                            Text(
+                                reward.icon,
+                                modifier = Modifier.align(Alignment.BottomEnd).graphicsLayer { alpha = 0.16f },
+                                fontSize = 58.sp
+                            )
+                            Column(Modifier.padding(11.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                Text(reward.title, color = colors.onSurface, fontWeight = FontWeight.Bold,
+                                    style = MaterialTheme.typography.titleSmall, maxLines = 1)
+                                Text(reward.description, color = colors.onSurfaceVariant,
+                                    style = MaterialTheme.typography.labelSmall, minLines = 2)
+                                Spacer(Modifier.height(2.dp))
+                                CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+                                    LinearProgressIndicator(progress = { progress },
+                                        modifier = Modifier.fillMaxWidth().height(5.dp),
+                                        color = if (unlocked) colors.primary else colors.secondary,
+                                        trackColor = colors.surfaceVariant)
+                                }
+                                Text(if (unlocked) "Открыто" else "$completed/${reward.target}",
+                                    color = if (unlocked) colors.primary else colors.onSurfaceVariant,
+                                    style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.SemiBold)
                             }
-                            Text(if (unlocked) "Открыто" else "$completed/${reward.target}",
-                                color = if (unlocked) colors.primary else colors.onSurfaceVariant,
-                                style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.SemiBold)
                         }
                     }
                 }
