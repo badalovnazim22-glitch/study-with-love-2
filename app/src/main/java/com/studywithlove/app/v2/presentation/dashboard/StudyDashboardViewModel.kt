@@ -30,30 +30,26 @@ class StudyDashboardViewModel(application: Application) : AndroidViewModel(appli
     private val quizRecordStore = QuizRecordStore(application)
 
     private val baseUiState = combine(
-        combine(
-            statsStore.completedSessions,
-            statsStore.currentStreak,
-            statsStore.longestStreak
-        ) { sessions, streak, longest -> Triple(sessions, streak, longest) },
-        combine(
-            quizRecordStore.bestOverallScore,
-            statsStore.weeklyActivity,
-            statsStore.studyDays
-        ) { quizBest, weekly, studyDays -> Triple(quizBest, weekly, studyDays) }
-    ) { activity, quiz ->
+        statsStore.completedSessions,
+        statsStore.activitySummary,
+        quizRecordStore.bestOverallScore
+    ) { sessions, activity, quizBest ->
         StudyDashboardUiState(
-            completedSessions = activity.first,
-            currentStreak = activity.second,
-            longestStreak = activity.third,
-            bestQuizScore = quiz.first,
-            weeklyActivity = quiz.second,
-            studyDays = quiz.third
+            completedSessions = sessions,
+            currentStreak = activity.currentStreak,
+            longestStreak = activity.longestStreak,
+            bestQuizScore = quizBest,
+            weeklyActivity = activity.weeklyActivity,
+            studyDays = activity.studyDays,
+            heatmapActivity = activity.heatmapActivity
         )
     }
 
-    val uiState: StateFlow<StudyDashboardUiState> = combine(baseUiState, statsStore.heatmapActivity) { state, heatmap ->
-        state.copy(heatmapActivity = heatmap)
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), StudyDashboardUiState())
+    val uiState: StateFlow<StudyDashboardUiState> = baseUiState.stateIn(
+        viewModelScope,
+        SharingStarted.WhileSubscribed(5_000),
+        StudyDashboardUiState()
+    )
 
     fun recordCompletedSession(durationMinutes: Int = 25, subject: String = "Без предмета", taskId: Long? = null, lessonId: Long? = null) {
         viewModelScope.launch { statsStore.recordCompletedSession(durationMinutes, subject, taskId, lessonId) }
