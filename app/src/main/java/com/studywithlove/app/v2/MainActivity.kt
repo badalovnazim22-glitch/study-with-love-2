@@ -25,6 +25,8 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.size
 import androidx.compose.ui.draw.scale
@@ -97,6 +99,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -152,6 +156,7 @@ class MainActivity : ComponentActivity() {
 
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun StudyWithLoveApp(settingsViewModel: SettingsViewModel) {
     val context = LocalContext.current
@@ -179,6 +184,9 @@ private fun StudyWithLoveApp(settingsViewModel: SettingsViewModel) {
     var updateDownloadInfo by remember(context) { mutableStateOf(AppUpdateManager.getDownloadInfo(context)) }
     val backupScope = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }
+    val density = LocalDensity.current
+    var bottomBarHeightPx by remember { mutableStateOf(0) }
+    val bottomBarHeight = with(density) { bottomBarHeightPx.toDp() }
     val exportBackupLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.CreateDocument("application/json")
     ) { uri ->
@@ -218,8 +226,9 @@ private fun StudyWithLoveApp(settingsViewModel: SettingsViewModel) {
         selectedModuleName != null -> selectedModuleName!!
         else -> "home"
     }
-    val bottomBarVisible = selectedModuleName != "QUIZ" ||
-        (!quizResultFullScreen && !quizModePickerFullScreen)
+    val imeVisible = WindowInsets.isImeVisible
+    val bottomBarVisible = !imeVisible && (selectedModuleName != "QUIZ" ||
+        (!quizResultFullScreen && !quizModePickerFullScreen))
     BackHandler(enabled = settingsOpen || selectedModuleName != null) {
         if (settingsOpen) settingsOpen = false else selectedModuleName = null
     }
@@ -238,7 +247,7 @@ private fun StudyWithLoveApp(settingsViewModel: SettingsViewModel) {
             modifier = Modifier.fillMaxSize().statusBarsPadding().imePadding()
                 .padding(innerPadding)
                 // Keep the scroll viewport above the floating navigation on every screen.
-                .padding(bottom = if (!settingsOpen && bottomBarVisible) 102.dp else 0.dp)
+                .padding(bottom = if (!settingsOpen && bottomBarVisible) bottomBarHeight else 0.dp)
                 .consumeWindowInsets(innerPadding),
             transitionSpec = {
                 (fadeIn(animationSpec = tween(190)) +
@@ -369,7 +378,14 @@ private fun StudyWithLoveApp(settingsViewModel: SettingsViewModel) {
                 }
                     }
                     "home" -> HomeScreen(
-                        onModuleClick = { selectedModuleName = it.name },
+                        onModuleClick = {
+                            if (it.name == "QUIZ" && selectedModuleName != "QUIZ") {
+                                quizEntryVersion += 1
+                                quizResultFullScreen = false
+                                quizModePickerFullScreen = false
+                            }
+                            selectedModuleName = it.name
+                        },
                         completedSessions = completedSessions,
                         currentStreak = currentStreak,
                         studyDays = studyDays,
@@ -425,11 +441,12 @@ private fun StudyWithLoveApp(settingsViewModel: SettingsViewModel) {
                 modifier = Modifier.fillMaxSize(),
                 contentAlignment = Alignment.BottomCenter
             ) {
+                Box(modifier = Modifier.onSizeChanged { bottomBarHeightPx = it.height }) {
                 CleanBottomNavigation(
                     selectedDestination = selectedModuleName ?: "home",
                     onDestinationSelected = { destination ->
                         settingsOpen = false
-                        if (destination == "QUIZ") {
+                        if (destination == "QUIZ" && selectedModuleName != "QUIZ") {
                             quizEntryVersion += 1
                             quizResultFullScreen = false
                             quizModePickerFullScreen = false
@@ -437,6 +454,7 @@ private fun StudyWithLoveApp(settingsViewModel: SettingsViewModel) {
                         selectedModuleName = if (destination == "home") null else destination
                     }
                 )
+                }
             }
         }
 
@@ -445,7 +463,7 @@ private fun StudyWithLoveApp(settingsViewModel: SettingsViewModel) {
             modifier = Modifier.align(Alignment.BottomCenter)
                 .navigationBarsPadding()
                 .padding(horizontal = 16.dp)
-                .padding(bottom = if (!settingsOpen && bottomBarVisible) 88.dp else 18.dp)
+                .padding(bottom = if (!settingsOpen && bottomBarVisible) bottomBarHeight + 8.dp else 18.dp)
         ) { data ->
             Snackbar(
                 modifier = Modifier.fillMaxWidth(),
@@ -486,7 +504,6 @@ private fun CleanBottomNavigation(
         modifier = Modifier
             .fillMaxWidth()
             .navigationBarsPadding()
-            .imePadding()
             .padding(horizontal = 16.dp, vertical = 8.dp)
     ) {
         Surface(
