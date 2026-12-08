@@ -309,7 +309,12 @@ private fun StudyWithLoveApp(settingsViewModel: SettingsViewModel) {
                     val exactAlarmSettings = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
                         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
                             (context.getSystemService(android.content.Context.ALARM_SERVICE) as android.app.AlarmManager).canScheduleExactAlarms()
-                        ) StudyReminderScheduler.schedule(context, reminderHour, reminderMinute, reminderDays)
+                        ) {
+                            if (remindersEnabled) StudyReminderScheduler.schedule(context, reminderHour, reminderMinute, reminderDays)
+                            kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO).launch {
+                                com.studywithlove.app.v2.data.planner.PlannerReminderScheduler.restoreAll(context.applicationContext)
+                            }
+                        }
                     }
                     val hapticsEnabled by settingsViewModel.hapticsEnabled.collectAsStateWithLifecycle()
                     SettingsScreen(
@@ -339,8 +344,17 @@ private fun StudyWithLoveApp(settingsViewModel: SettingsViewModel) {
                         deadlineRemindersEnabled = deadlineRemindersEnabled,
                         onDeadlineRemindersEnabledChange = { enabled ->
                             settingsViewModel.setDeadlineRemindersEnabled(enabled)
-                            kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO).launch {
-                                com.studywithlove.app.v2.data.planner.PlannerReminderScheduler.restoreAll(context.applicationContext)
+                            if (enabled && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
+                                !(context.getSystemService(android.content.Context.ALARM_SERVICE) as android.app.AlarmManager).canScheduleExactAlarms()
+                            ) {
+                                exactAlarmSettings.launch(
+                                    android.content.Intent(android.provider.Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM)
+                                        .setData(android.net.Uri.parse("package:${context.packageName}"))
+                                )
+                            } else {
+                                kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO).launch {
+                                    com.studywithlove.app.v2.data.planner.PlannerReminderScheduler.restoreAll(context.applicationContext)
+                                }
                             }
                         },
                         deadlineReminderTime = "%02d:%02d".format(deadlineReminderHour, deadlineReminderMinute),
