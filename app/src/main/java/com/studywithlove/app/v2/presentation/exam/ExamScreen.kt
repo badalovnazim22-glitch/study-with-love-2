@@ -12,6 +12,8 @@ import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -30,6 +32,7 @@ import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -292,9 +295,21 @@ fun ExamScreen() {
             goals.forEach { goal ->
                 val remaining = ChronoUnit.DAYS.between(today, LocalDate.ofEpochDay(goal.examDay))
                 val isMain = goal.id == mainGoalId
+                val goalInteraction = remember(goal.id) { MutableInteractionSource() }
+                val goalPressed by goalInteraction.collectIsPressedAsState()
+                val goalScale by animateFloatAsState(
+                    targetValue = if (goalPressed) 0.985f else 1f,
+                    animationSpec = tween(140),
+                    label = "exam-goal-press"
+                )
                 Card(
-                    modifier = Modifier.fillMaxWidth().animateContentSize()
-                        .combinedClickable(onClick = {}, onLongClick = { pendingDeleteGoalId = goal.id }),
+                    modifier = Modifier.fillMaxWidth().scale(goalScale).animateContentSize()
+                        .combinedClickable(
+                            interactionSource = goalInteraction,
+                            indication = null,
+                            onClick = {},
+                            onLongClick = { pendingDeleteGoalId = goal.id }
+                        ),
                     shape = RoundedCornerShape(18.dp),
                     border = if (isMain) BorderStroke(1.8.dp, MaterialTheme.colorScheme.primary) else
                         BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)),
