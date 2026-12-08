@@ -238,7 +238,7 @@ private fun StudyWithLoveApp(settingsViewModel: SettingsViewModel) {
             modifier = Modifier.fillMaxSize().statusBarsPadding().imePadding()
                 .padding(innerPadding)
                 // Keep the scroll viewport above the floating navigation on every screen.
-                .padding(bottom = if (!settingsOpen && bottomBarVisible) 112.dp else 0.dp)
+                .padding(bottom = if (!settingsOpen && bottomBarVisible) 102.dp else 0.dp)
                 .consumeWindowInsets(innerPadding),
             transitionSpec = {
                 (fadeIn(animationSpec = tween(190)) +
