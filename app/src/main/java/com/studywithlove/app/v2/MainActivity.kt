@@ -444,7 +444,12 @@ private fun StudyWithLoveApp(settingsViewModel: SettingsViewModel) {
                             .verticalScroll(rememberScrollState())
                             .padding(horizontal = 8.dp, vertical = 18.dp)
                     ) {
-                        Text("Мой экзамен", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                            IconButton(onClick = { selectedModuleName = null }) {
+                                Icon(Icons.Rounded.ArrowBack, contentDescription = "Назад")
+                            }
+                            Text("Мой экзамен", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                        }
                         Spacer(Modifier.height(18.dp))
                         ExamScreen()
                         Spacer(Modifier.height(LocalBottomBarPadding.current))
@@ -452,9 +457,14 @@ private fun StudyWithLoveApp(settingsViewModel: SettingsViewModel) {
                     "TIMER" -> Column(
                         modifier = Modifier.fillMaxSize()
                             .verticalScroll(rememberScrollState())
-                            .padding(horizontal = 22.dp, vertical = 18.dp)
+                             .padding(horizontal = 12.dp, vertical = 18.dp)
                     ) {
-                        Text("Таймер", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                            IconButton(onClick = { selectedModuleName = null }) {
+                                Icon(Icons.Rounded.ArrowBack, contentDescription = "Назад")
+                            }
+                            Text("Таймер", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                        }
                         Spacer(Modifier.height(18.dp))
                         StudySessionScreen(
                             completedSessions = completedSessions,
