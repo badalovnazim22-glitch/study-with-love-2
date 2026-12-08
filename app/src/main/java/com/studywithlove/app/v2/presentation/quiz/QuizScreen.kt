@@ -86,6 +86,7 @@ import com.studywithlove.app.v2.data.database.QuizHistoryEntity
 import com.studywithlove.app.v2.data.database.QuizMistakeEntity
 import org.json.JSONArray
 import com.studywithlove.app.v2.presentation.dashboard.StudyDashboardViewModel
+import com.studywithlove.app.v2.presentation.navigation.LocalBottomBarPadding
 import androidx.lifecycle.viewmodel.compose.viewModel
 import android.media.AudioManager
 import android.media.ToneGenerator
@@ -412,8 +413,8 @@ fun QuizScreen(onResultScreenChange: (Boolean) -> Unit = {}, onModePickerScreenC
         Column(
             modifier = Modifier.fillMaxSize()
                 .background(Brush.verticalGradient(listOf(Color(0xFF101326), quizModeAccent(mode).copy(alpha = 0.18f), Color(0xFF19152E))))
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 18.dp, vertical = 14.dp),
+                .padding(horizontal = 18.dp, top = 14.dp, bottom = LocalBottomBarPadding.current + 16.dp)
+                .verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -634,8 +635,8 @@ private fun QuizResultScreen(
     Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Column(
             modifier = Modifier.fillMaxSize()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp, vertical = 22.dp),
+                .padding(horizontal = 20.dp, top = 22.dp, bottom = LocalBottomBarPadding.current + 16.dp)
+                .verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(14.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
@@ -807,9 +808,9 @@ private fun QuizLandingScreen(
     Column(
         modifier = Modifier.fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
-            .verticalScroll(rememberScrollState())
             .padding(horizontal = 8.dp)
-            .padding(top = 12.dp, bottom = 20.dp),
+            .padding(top = 12.dp, bottom = LocalBottomBarPadding.current + 16.dp)
+            .verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -1020,8 +1021,8 @@ private fun QuizModeSelectionScreen(
         Column(
             modifier = Modifier.fillMaxWidth()
                 .weight(1f)
-                .verticalScroll(rememberScrollState())
-                .padding(top = 2.dp, bottom = 10.dp),
+                .padding(top = 2.dp, bottom = LocalBottomBarPadding.current + 16.dp)
+                .verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(11.dp)
         ) {
             Text(
@@ -1188,7 +1189,9 @@ private fun QuizSetupScreen(
             Text("Выберите сложность", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, color = Color.White)
         }
         Column(
-            modifier = Modifier.weight(1f).fillMaxWidth().verticalScroll(scrollState),
+            modifier = Modifier.weight(1f).fillMaxWidth()
+                .padding(bottom = LocalBottomBarPadding.current + 16.dp)
+                .verticalScroll(scrollState),
             verticalArrangement = Arrangement.Center
         ) {
             Spacer(Modifier.height(12.dp))
