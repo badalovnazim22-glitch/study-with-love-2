@@ -82,11 +82,11 @@ fun ProgressScreen(
         Achievement("🛡️", "Стальная воля", "Занимайся 14 дней подряд", 14, AchievementMetric.STREAK, 60),
         Achievement("🌞", "Три недели ритма", "Занимайся 21 день подряд", 21, AchievementMetric.STREAK, 75),
         Achievement("🏔️", "Несгибаемый", "Занимайся 30 дней подряд", 30, AchievementMetric.STREAK, 100),
-        Achievement("📝", "Первая проверка", "Набери 1 балл в викторине", 1, AchievementMetric.QUIZ),
-        Achievement("💡", "Хороший ответ", "Набери 5 баллов в викторине", 5, AchievementMetric.QUIZ),
-        Achievement("🎓", "Знаток", "Набери 10 баллов в викторине", 10, AchievementMetric.QUIZ),
-        Achievement("🧩", "Решатель", "Набери 15 баллов в викторине", 15, AchievementMetric.QUIZ),
-        Achievement("🏵️", "Викторина покорена", "Набери 20 баллов в викторине", 20, AchievementMetric.QUIZ)
+        Achievement("📝", "Первая проверка", "Набери 20 баллов в викторине", 20, AchievementMetric.QUIZ),
+        Achievement("💡", "Хороший ответ", "Набери 50 баллов в викторине", 50, AchievementMetric.QUIZ),
+        Achievement("🎓", "Знаток", "Набери 100 баллов в викторине", 100, AchievementMetric.QUIZ),
+        Achievement("🧩", "Решатель", "Набери 200 баллов в викторине", 200, AchievementMetric.QUIZ),
+        Achievement("🏵️", "Викторина покорена", "Набери 400 баллов в викторине", 400, AchievementMetric.QUIZ)
     )
     fun valueFor(reward: Achievement) = when (reward.metric) {
         AchievementMetric.SESSIONS -> completed
