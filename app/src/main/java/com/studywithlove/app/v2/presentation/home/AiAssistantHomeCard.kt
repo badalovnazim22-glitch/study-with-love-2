@@ -1,6 +1,5 @@
 package com.studywithlove.app.v2.presentation.home
 
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -9,22 +8,23 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.studywithlove.app.v2.R
 
 @Composable
 fun AiAssistantHomeCard() {
@@ -54,13 +54,27 @@ fun AiAssistantHomeCard() {
                     style = MaterialTheme.typography.bodySmall, maxLines = 3,
                     overflow = TextOverflow.Ellipsis)
             }
-            Image(
-                painter = painterResource(R.drawable.ai_assistant),
-                contentDescription = "Виртуальный ИИ-помощник",
-                contentScale = ContentScale.Crop,
-                modifier = Modifier.align(Alignment.BottomEnd).size(width = 100.dp, height = 104.dp)
+            Box(
+                modifier = Modifier.align(Alignment.BottomEnd)
+                    .size(width = 100.dp, height = 104.dp)
                     .clip(RoundedCornerShape(topStart = 28.dp, bottomEnd = 24.dp))
-            )
+                    .background(colors.primary.copy(alpha = 0.09f)),
+                contentAlignment = Alignment.Center
+            ) {
+                Box(
+                    modifier = Modifier.size(68.dp)
+                        .clip(CircleShape)
+                        .background(colors.primaryContainer),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.AutoAwesome,
+                        contentDescription = "ИИ-помощник",
+                        tint = colors.primary,
+                        modifier = Modifier.size(42.dp)
+                    )
+                }
+            }
         }
     }
 }
