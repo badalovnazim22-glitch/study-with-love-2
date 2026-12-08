@@ -414,9 +414,9 @@ fun QuizScreen(onResultScreenChange: (Boolean) -> Unit = {}, onModePickerScreenC
         Column(
             modifier = Modifier.fillMaxSize()
                 .background(Brush.verticalGradient(listOf(Color(0xFF101326), quizModeAccent(mode).copy(alpha = 0.18f), Color(0xFF19152E))))
-                .padding(start = 18.dp, end = 18.dp, top = 14.dp, bottom = LocalBottomBarPadding.current + 16.dp)
+                .padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = LocalBottomBarPadding.current + 24.dp)
                 .verticalScroll(rememberScrollState()),
-            verticalArrangement = Arrangement.Center
+            verticalArrangement = Arrangement.spacedBy(14.dp, Alignment.Top)
         ) {
             Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Surface(onClick = {
@@ -500,12 +500,7 @@ fun QuizScreen(onResultScreenChange: (Boolean) -> Unit = {}, onModePickerScreenC
                 }
             }
 
-                question.options.withIndex().toList().chunked(2).forEach { answerPair ->
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(11.dp)
-                    ) {
-                        answerPair.forEach { (index, option) ->
+                question.options.forEachIndexed { index, option ->
                     val isCorrect = index == question.answerIndex
                     val wasSelected = selectedAnswer == index
                     val answered = selectedAnswer >= 0
@@ -524,41 +519,64 @@ fun QuizScreen(onResultScreenChange: (Boolean) -> Unit = {}, onModePickerScreenC
                     val answerInteraction = remember(index, questionIndex) { MutableInteractionSource() }
                     val answerPressed by answerInteraction.collectIsPressedAsState()
                     val scale by animateFloatAsState(
-                        targetValue = if (answerPressed) 0.94f else if (wasSelected) 1.015f else 1f,
+                        targetValue = if (answerPressed) 0.975f else if (wasSelected) 1.01f else 1f,
                         animationSpec = tween(150, easing = FastOutSlowInEasing),
                         label = "answer-scale-$index"
                     )
-                    Surface(modifier = Modifier.weight(1f).heightIn(min = 76.dp).scale(scale).clickable(
-                        enabled = !answered,
-                        interactionSource = answerInteraction,
-                        indication = null
+                    Surface(
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 62.dp).scale(scale).clickable(
+                            enabled = !answered,
+                            interactionSource = answerInteraction,
+                            indication = null
+                        ) {
+                            selectedAnswer = index
+                            if (soundEffectsEnabled) {
+                                toneGenerator.startTone(
+                                    if (isCorrect) ToneGenerator.TONE_PROP_ACK else ToneGenerator.TONE_PROP_NACK,
+                                    135
+                                )
+                            }
+                            val activeDifficulty = question.difficulty ?: difficulty
+                            if (isCorrect) {
+                                score += when (activeDifficulty) { QuizDifficulty.EASY -> 5; QuizDifficulty.MEDIUM -> 10; QuizDifficulty.HARD -> 20 }
+                                correctAnswers += 1
+                                correctStreak += 1
+                                bestStreak = maxOf(bestStreak, correctStreak)
+                                if (reviewMode && question.mistakeId != null) dashboardViewModel.recordCorrectMistakeReview(question.mistakeId)
+                            } else {
+                                correctStreak = 0
+                                mistakes += 1
+                                dashboardViewModel.saveQuizMistake(QuizMistakeEntity(subject = subject.name, difficulty = activeDifficulty.name, prompt = question.prompt, optionsJson = JSONArray(question.options).toString(), correctAnswer = question.options[question.answerIndex], chosenAnswer = question.options[index], lastWrongAtEpochMillis = System.currentTimeMillis()))
+                            }
+                        },
+                        shape = RoundedCornerShape(17.dp),
+                        color = answerColor,
+                        border = androidx.compose.foundation.BorderStroke(if (answered && isCorrect) 2.dp else 1.dp, borderColor),
+                        shadowElevation = if (!answered) 4.dp else 1.dp
                     ) {
-                        selectedAnswer = index
-                        if (soundEffectsEnabled) {
-                            toneGenerator.startTone(
-                                if (isCorrect) ToneGenerator.TONE_PROP_ACK else ToneGenerator.TONE_PROP_NACK,
-                                135
+                        Row(
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 16.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                option,
+                                modifier = Modifier.weight(1f),
+                                color = Color.White,
+                                fontSize = 16.sp,
+                                fontWeight = if (answered && isCorrect || wasSelected) FontWeight.Bold else FontWeight.Medium
+                            )
+                            Text(
+                                when {
+                                    answered && isCorrect -> "✓"
+                                    wasSelected && !isCorrect -> "×"
+                                    else -> "›"
+                                },
+                                color = if (answered && isCorrect) accentColor else Color.White.copy(alpha = 0.52f),
+                                fontSize = 20.sp,
+                                fontWeight = FontWeight.Bold
                             )
                         }
-                        val activeDifficulty = question.difficulty ?: difficulty
-                        if (isCorrect) {
-                            score += when (activeDifficulty) { QuizDifficulty.EASY -> 5; QuizDifficulty.MEDIUM -> 10; QuizDifficulty.HARD -> 20 }
-                            correctAnswers += 1
-                            correctStreak += 1
-                            bestStreak = maxOf(bestStreak, correctStreak)
-                            if (reviewMode && question.mistakeId != null) dashboardViewModel.recordCorrectMistakeReview(question.mistakeId)
-                        } else {
-                            correctStreak = 0
-                            mistakes += 1
-                            dashboardViewModel.saveQuizMistake(QuizMistakeEntity(subject = subject.name, difficulty = activeDifficulty.name, prompt = question.prompt, optionsJson = JSONArray(question.options).toString(), correctAnswer = question.options[question.answerIndex], chosenAnswer = question.options[index], lastWrongAtEpochMillis = System.currentTimeMillis()))
-                        }
-                    }, shape = RoundedCornerShape(17.dp), color = answerColor, border = androidx.compose.foundation.BorderStroke(if (answered && isCorrect) 2.dp else 1.dp, borderColor), shadowElevation = if (!answered) 4.dp else 1.dp) {
-                        Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 17.dp, vertical = 11.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Text(option, modifier = Modifier.weight(1f), color = Color.White, fontSize = 16.sp, fontWeight = if (answered && isCorrect || wasSelected) FontWeight.Bold else FontWeight.Medium)
-                        }
                     }
-                    }
-                }
                 }
                 AnimatedVisibility(visible = selectedAnswer >= 0, enter = fadeIn(tween(180)) + expandVertically(animationSpec = tween(220)), exit = fadeOut(tween(120)) + shrinkVertically(animationSpec = tween(160))) {
                     Column(verticalArrangement = Arrangement.spacedBy(11.dp)) {

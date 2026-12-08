@@ -145,7 +145,8 @@ class MainActivity : ComponentActivity() {
             StudyWithLoveTheme(darkTheme = darkTheme, accentTheme = accentTheme) {
                 val systemBarColor = MaterialTheme.colorScheme.background
                 SideEffect {
-                    // Keep the Android status bar in the current app surface color on every destination.
+                    // Keep the status bar surface in sync with the app, including edge-to-edge devices.
+                    window.decorView.setBackgroundColor(systemBarColor.toArgb())
                     window.statusBarColor = systemBarColor.toArgb()
                     window.navigationBarColor = android.graphics.Color.TRANSPARENT
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
@@ -545,15 +546,15 @@ private fun StudyWithLoveApp(settingsViewModel: SettingsViewModel) {
                 )
                 Box(modifier = Modifier.onSizeChanged { barHeight = with(density) { it.height.toDp() } }) {
                     CleanBottomNavigation(
-                        selectedDestination = if (settingsOpen) "SETTINGS" else selectedModuleName ?: "home",
+                        selectedDestination = if (settingsOpen) null else selectedModuleName ?: "home",
                         onDestinationSelected = { destination ->
-                            settingsOpen = destination == "SETTINGS"
+                            settingsOpen = false
                             if (destination == "QUIZ" && selectedModuleName != "QUIZ") {
                                 quizEntryVersion += 1
                                 quizResultFullScreen = false
                                 quizModePickerFullScreen = false
                             }
-                            selectedModuleName = if (destination == "home" || destination == "SETTINGS") null else destination
+                            selectedModuleName = if (destination == "home") null else destination
                         }
                     )
                 }
@@ -671,7 +672,6 @@ private fun CleanBottomNavigation(
                 CleanNavigationItem("QUIZ", Icons.Rounded.Quiz, "Викторина", selectedDestination, onDestinationSelected)
                 CleanNavigationItem("EXAM", Icons.Rounded.School, "Экзамен", selectedDestination, onDestinationSelected)
                 CleanNavigationItem("TIMER", Icons.Rounded.Timer, "Таймер", selectedDestination, onDestinationSelected)
-                CleanNavigationItem("SETTINGS", Icons.Rounded.Settings, "Настройки", selectedDestination, onDestinationSelected)
             }
         }
     }
