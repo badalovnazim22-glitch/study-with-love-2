@@ -110,6 +110,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.studywithlove.app.v2.domain.study.StudyModule
@@ -141,18 +143,20 @@ class MainActivity : ComponentActivity() {
             val accentTheme by settingsViewModel.accentTheme.collectAsStateWithLifecycle()
             StudyWithLoveTheme(darkTheme = darkTheme, accentTheme = accentTheme) {
                 SideEffect {
-                    // Compose draws the full edge-to-edge app surface behind transparent system bars.
-                    window.statusBarColor = android.graphics.Color.TRANSPARENT
+                    // Keep the Android status bar in the current app surface color on every destination.
+                    val systemBarColor = MaterialTheme.colorScheme.background
+                    window.statusBarColor = systemBarColor.toArgb()
                     window.navigationBarColor = android.graphics.Color.TRANSPARENT
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
                         window.navigationBarDividerColor = android.graphics.Color.TRANSPARENT
                     }
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                        window.navigationBarColor = android.graphics.Color.TRANSPARENT
                         window.isNavigationBarContrastEnforced = false
                         window.isStatusBarContrastEnforced = false
                     }
                     WindowCompat.getInsetsController(window, window.decorView).apply {
-                        isAppearanceLightStatusBars = !darkTheme
+                        isAppearanceLightStatusBars = systemBarColor.luminance() > 0.5f
                         isAppearanceLightNavigationBars = !darkTheme
                     }
                 }
