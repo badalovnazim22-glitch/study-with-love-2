@@ -125,20 +125,20 @@ jobs:
       - name: Run clean, checks and APK builds in one Gradle invocation
         shell: bash
         run: |
-          TASKS=":app:clean :app:testDebugUnitTest :app:lintDebug :app:assembleDebug"
-          # Keep pull-request feedback fast: validate debug on PRs.
-          # The signed release variant is built on pushes and manual runs.
-          if [[ "$GITHUB_EVENT_NAME" != "pull_request" && -n "$ANDROID_KEYSTORE_BASE64" && -n "$ANDROID_KEYSTORE_PASSWORD" && -n "$ANDROID_KEY_ALIAS" && -n "$ANDROID_KEY_PASSWORD" ]]; then
-            TASKS="$TASKS :app:assembleRelease"
-          fi
-          # Room schema JSON and KSP outputs are generated side effects. Remove them explicitly:
-          # Gradle may report :app:clean UP-TO-DATE while a stale partial schema remains.
-          rm -rf app/build/roomSchemasV2 app/build/kspCaches app/build/generated/ksp
+          # Room schema JSON is shared by Android variants. Run KSP-backed variants
+          # sequentially so debug/release processors cannot race while writing the same schema.
+          rm -rf app/build/roomSchemasV2 app/build/kspCaches app/build/ksp app/build/generated/ksp app/build/tmp/ksp*
           test ! -e app/build/roomSchemasV2
           test ! -e app/build/kspCaches
+          test ! -e app/build/ksp
           test ! -e app/build/generated/ksp
           # Avoid restoring partially-written KSP/Room outputs from the Gradle build cache.
-          gradle $TASKS --configuration-cache --configuration-cache-problems=warn --no-build-cache
+          gradle :app:clean :app:testDebugUnitTest :app:lintDebug :app:assembleDebug --configuration-cache --configuration-cache-problems=warn --no-build-cache
+          # Keep pull-request feedback fast: only debug is validated on PRs.
+          # Build release in a second Gradle invocation on pushes/manual runs, after debug KSP is finished.
+          if [[ "$GITHUB_EVENT_NAME" != "pull_request" && -n "$ANDROID_KEYSTORE_BASE64" && -n "$ANDROID_KEYSTORE_PASSWORD" && -n "$ANDROID_KEY_ALIAS" && -n "$ANDROID_KEY_PASSWORD" ]]; then
+            gradle :app:assembleRelease --configuration-cache --configuration-cache-problems=warn --no-build-cache
+          fi
 
       - name: Upload debug APK for UI verification
         uses: actions/upload-artifact@v5
