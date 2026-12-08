@@ -125,7 +125,11 @@ fun SettingsScreen(
             label = "settings-category-transition"
         ) { category ->
             if (category == null) {
-            categories.forEach { (key, title, subtitle) ->
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text("РАЗДЕЛЫ НАСТРОЕК", modifier = Modifier.padding(start = 4.dp, top = 2.dp, bottom = 2.dp),
+                    color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelMedium,
+                    fontWeight = FontWeight.Bold, letterSpacing = 0.8.sp)
+                categories.forEach { (key, title, subtitle) ->
                 val icon: @Composable () -> Unit = {
                     when (key) {
                         "appearance" -> Icon(Icons.Rounded.Palette, contentDescription = "Внешний вид")
@@ -136,6 +140,7 @@ fun SettingsScreen(
                     }
                 }
                 SettingsCategoryEntry(icon, title, subtitle) { selectedCategory = key }
+                }
             }
             } else {
             when (category) {
