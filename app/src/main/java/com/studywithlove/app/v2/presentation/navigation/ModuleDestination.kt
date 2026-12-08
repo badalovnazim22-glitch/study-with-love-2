@@ -33,6 +33,7 @@ import com.studywithlove.app.v2.presentation.planner.PlannerScreen
 import com.studywithlove.app.v2.presentation.progress.ProgressScreen
 import com.studywithlove.app.v2.presentation.quiz.QuizScreen
 import com.studywithlove.app.v2.presentation.study.LessonsScreen
+import com.studywithlove.app.v2.presentation.navigation.LocalBottomBarPadding
 
 @Composable
 fun ModuleDestination(
@@ -133,6 +134,11 @@ fun ModuleDestination(
             Button(onClick = onBack) {
                 Text("На главную")
             }
+        }
+        if (module == StudyModule.PROGRESS || module == StudyModule.ACHIEVEMENTS ||
+            module == StudyModule.ATMOSPHERE || module == StudyModule.EXAM || module == StudyModule.STUDY
+        ) {
+            Spacer(Modifier.height(LocalBottomBarPadding.current + 16.dp))
         }
     }
 }
