@@ -189,7 +189,25 @@ private fun StudyWithLoveApp(settingsViewModel: SettingsViewModel) {
     var showFirstRunIntro by rememberSaveable {
         mutableStateOf(!introPreferences.getBoolean("completed", false))
     }
-    var introStep by rememberSaveable { mutableStateOf(0) }
+    var onboardingReminderHour by rememberSaveable { mutableStateOf(18) }
+    var onboardingReminderMinute by rememberSaveable { mutableStateOf(0) }
+    val onboardingNotificationPermission = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        if (granted) {
+            settingsViewModel.setStudyReminders(true)
+            StudyReminderScheduler.schedule(
+                context,
+                onboardingReminderHour,
+                onboardingReminderMinute,
+                setOf(1, 2, 3, 4, 5, 6, 7)
+            )
+        } else {
+            settingsViewModel.setStudyReminders(false)
+            StudyReminderScheduler.cancel(context)
+            introPreferences.edit().putBoolean("reminders_enabled", false).apply()
+        }
+    }
     var updateDownloadInfo by remember(context) { mutableStateOf(AppUpdateManager.getDownloadInfo(context)) }
     val backupScope = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }
@@ -562,10 +580,48 @@ private fun StudyWithLoveApp(settingsViewModel: SettingsViewModel) {
 
         if (showFirstRunIntro) {
             FirstRunIntroDialog(
-                introStep = introStep,
-                onIntroStepChange = { introStep = it },
-                onFinish = {
-                    introPreferences.edit().putBoolean("completed", true).apply()
+                initialAccentTheme = accentTheme,
+                initialDarkTheme = darkTheme,
+                onFinish = { goal, subjects, dailyMinutes, remindersEnabled, reminderTime, selectedAccent, selectedDarkTheme ->
+                    val timeParts = reminderTime.split(":")
+                    onboardingReminderHour = timeParts.getOrNull(0)?.toIntOrNull()?.coerceIn(0, 23) ?: 18
+                    onboardingReminderMinute = timeParts.getOrNull(1)?.toIntOrNull()?.coerceIn(0, 59) ?: 0
+
+                    introPreferences.edit()
+                        .putBoolean("completed", true)
+                        .putString("primary_goal", goal)
+                        .putStringSet("study_subjects", subjects.toSet())
+                        .putInt("daily_study_minutes", dailyMinutes)
+                        .putBoolean("reminders_enabled", remindersEnabled)
+                        .putString("reminder_time", reminderTime)
+                        .putString("accent_theme", selectedAccent)
+                        .putBoolean("dark_theme", selectedDarkTheme)
+                        .apply()
+
+                    settingsViewModel.setDefaultSessionMinutes(dailyMinutes)
+                    settingsViewModel.setAccentTheme(selectedAccent)
+                    settingsViewModel.setDarkTheme(selectedDarkTheme)
+                    settingsViewModel.setReminderTime(onboardingReminderHour, onboardingReminderMinute)
+                    settingsViewModel.setReminderDays(setOf(1, 2, 3, 4, 5, 6, 7))
+
+                    if (remindersEnabled) {
+                        if (Build.VERSION.SDK_INT >= 33 &&
+                            ContextCompat.checkSelfPermission(context, android.Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+                        ) {
+                            onboardingNotificationPermission.launch(android.Manifest.permission.POST_NOTIFICATIONS)
+                        } else {
+                            settingsViewModel.setStudyReminders(true)
+                            StudyReminderScheduler.schedule(
+                                context,
+                                onboardingReminderHour,
+                                onboardingReminderMinute,
+                                setOf(1, 2, 3, 4, 5, 6, 7)
+                            )
+                        }
+                    } else {
+                        settingsViewModel.setStudyReminders(false)
+                        StudyReminderScheduler.cancel(context)
+                    }
                     showFirstRunIntro = false
                 }
             )
