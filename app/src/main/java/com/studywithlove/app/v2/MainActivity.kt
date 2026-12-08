@@ -582,13 +582,15 @@ private fun StudyWithLoveApp(settingsViewModel: SettingsViewModel) {
             FirstRunIntroDialog(
                 initialAccentTheme = accentTheme,
                 initialDarkTheme = darkTheme,
-                onFinish = { goal, subjects, dailyMinutes, remindersEnabled, reminderTime, selectedAccent, selectedDarkTheme ->
+                onFinish = { userName, userGender, goal, subjects, dailyMinutes, remindersEnabled, reminderTime, selectedAccent, selectedDarkTheme ->
                     val timeParts = reminderTime.split(":")
                     onboardingReminderHour = timeParts.getOrNull(0)?.toIntOrNull()?.coerceIn(0, 23) ?: 18
                     onboardingReminderMinute = timeParts.getOrNull(1)?.toIntOrNull()?.coerceIn(0, 59) ?: 0
 
                     introPreferences.edit()
                         .putBoolean("completed", true)
+                        .putString("user_name", userName)
+                        .putString("user_gender", userGender)
                         .putString("primary_goal", goal)
                         .putStringSet("study_subjects", subjects.toSet())
                         .putInt("daily_study_minutes", dailyMinutes)
